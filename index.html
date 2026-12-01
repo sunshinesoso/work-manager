@@ -911,6 +911,68 @@ ul{margin:0;padding:0;list-style:none}
   .vx-filters .vx-q{flex:1 1 180px;min-width:130px}
   .vx-filters>label>select,.vx-filters>label>input{width:100%;min-width:0}
 }
+/* ---------- 프로젝트 일괄 등록 · 영수증 자동 채우기 (2026-12-01) ---------- */
+.px-modal{display:flex;flex-direction:column;gap:13px}
+.px-tabs{margin-bottom:0}
+.px-label{display:block;font-size:12px;font-weight:800;color:#64748B;margin-bottom:7px}
+.px-textarea{width:100%;min-height:132px;border:1px solid #DCE4EF;border-radius:12px;padding:11px 12px;font-family:inherit;font-size:12.5px;line-height:1.75;color:#0F1E36;background:#fff;resize:vertical;outline:none;box-sizing:border-box}
+.px-textarea:focus{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.px-drop,.rcv-drop{border:1.5px dashed #C7D6EC;border-radius:14px;background:#F8FAFF;padding:20px 16px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer;color:#334155;font-size:12px;line-height:1.5}
+.px-drop:hover,.px-drop.over,.rcv-drop:hover,.rcv-drop.over{border-color:#2563EB;background:#EFF5FF}
+.px-drop b,.rcv-drop b{font-size:13px;color:#0F1E36}
+.px-drop .muted,.rcv-drop .muted{max-width:520px}
+.px-file-info{font-size:11.5px;color:#64748B;font-weight:700;text-align:right}
+.px-opts{display:flex;flex-wrap:wrap;gap:9px 20px}
+.px-check{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#334155;cursor:pointer;line-height:1.4}
+.px-check input{width:16px;height:16px;accent-color:#2563EB;flex:0 0 auto}
+.px-preview-head{display:flex;align-items:center;gap:10px;border-top:1px solid #F1F4F9;padding-top:12px;flex-wrap:wrap}
+.px-preview-head b{font-size:13px;color:#0F1E36}
+.px-preview-head .muted{font-size:11.5px;font-weight:700}
+.px-preview{max-height:246px;overflow:auto;border:1px solid #E9EEF5;border-radius:12px;background:#fff}
+.px-preview .px-table{min-width:0;width:100%}
+.px-preview .px-table th{padding:8px 12px;font-size:11px;position:sticky;top:0;z-index:1}
+.px-preview .px-table td{padding:7px 12px;font-size:12.5px}
+.px-preview .px-table tr.px-row-none td,.px-preview .px-table tr.px-row-skip td{color:#94A3B8}
+.px-empty{padding:22px 16px;text-align:center;color:#94A3B8;font-size:12px}
+.ai-badge{gap:5px}
+.rcv-modal{display:flex;flex-direction:column;gap:12px}
+.rcv-head{display:flex;gap:10px;align-items:flex-start}
+.rcv-head .ic{color:#2563EB;flex:0 0 auto;margin-top:2px}
+.rcv-head b{font-size:13.5px;color:#0F1E36}
+.rcv-head .muted{font-size:11.5px;line-height:1.6;margin-top:3px}
+.ai-set{border:1px solid #E3E9F2;border-radius:12px;background:#F8FAFC;padding:0 13px}
+.ai-set summary{cursor:pointer;padding:10px 0;font-size:12.5px;font-weight:800;color:#334155;display:flex;align-items:center;gap:8px;flex-wrap:wrap;list-style:none}
+.ai-set summary::-webkit-details-marker{display:none}
+.ai-set summary:before{content:'▸';color:#94A3B8;font-size:11px}
+.ai-set[open] summary:before{content:'▾'}
+.ai-set-body{padding:4px 0 13px;border-top:1px solid #EAEFF6}
+.ai-set-row{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap;margin-top:11px}
+.ai-set-row .trv-field{flex:1 1 190px;min-width:150px}
+.ai-check-msg{font-size:11.5px;font-weight:700;line-height:1.6;margin-top:9px;color:#64748B}
+.ai-check-msg.good{color:#15803D}
+.ai-check-msg.bad{color:#DC2626}
+.ai-help{font-size:11.5px;line-height:1.85;color:#475569;margin-top:11px;background:#fff;border:1px solid #EAEFF6;border-radius:10px;padding:10px 12px}
+.ai-help code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:5px;padding:1px 5px;font-size:11px;color:#0F1E36;word-break:break-all}
+.rcv-progress{display:flex;flex-direction:column;gap:6px}
+.rcv-bar{height:7px;border-radius:99px;background:#EEF2F8;overflow:hidden}
+.rcv-bar span{display:block;height:100%;background:linear-gradient(90deg,#2563EB,#60A5FA);transition:width .25s}
+.rcv-step{font-size:11.5px;font-weight:700;color:#64748B;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rcv-err{display:flex;gap:8px;align-items:flex-start;background:#FDECEC;border:1px solid #F8D4D4;border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:700;color:#B91C1C;line-height:1.6}
+.rcv-err .ic{flex:0 0 auto;margin-top:1px}
+.rcv-preview{max-height:280px;overflow:auto;border:1px solid #E9EEF5;border-radius:12px;background:#fff}
+.rcv-preview .rcv-table{min-width:640px;width:100%}
+.rcv-preview .rcv-table th{padding:8px 10px;font-size:11px;position:sticky;top:0;z-index:1}
+.rcv-preview .rcv-table td{padding:6px 8px;font-size:12.5px;vertical-align:middle}
+.rcv-preview .rcv-table tr.off{opacity:.45}
+.rcv-preview .rcv-table input[type=text],.rcv-preview .rcv-table input[type=date],.rcv-preview .rcv-table select{width:100%;height:32px;border:1px solid #DCE4EF;border-radius:8px;padding:0 8px;font-size:12.5px;font-weight:700;color:#0F1E36;background:#fff;outline:none;font-family:inherit;box-sizing:border-box}
+.rcv-preview .rcv-table input:focus,.rcv-preview .rcv-table select:focus{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.rcv-preview .rcv-table .num input{text-align:right;font-variant-numeric:tabular-nums}
+.rcv-preview .rcv-table th.num,.rcv-preview .rcv-table td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+.rcv-preview .rcv-table tfoot td{background:#F8FAFC;font-weight:800;border-top:1px solid #E2E8F0}
+.rcv-chk{width:34px;text-align:center}
+.rcv-chk input{width:16px;height:16px;accent-color:#2563EB}
+.rcv-empty{padding:22px 16px;text-align:center;color:#94A3B8;font-size:12px;line-height:1.7}
+@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}}
 </style>
 </head>
 <body>
@@ -2573,6 +2635,7 @@ function viewProjects() {
     + (filtering ? ' · ' + list.length + '개 표시' : '');
   return '<div class="view-head"><p class="view-sub">' + sub + '</p>'
     + '<div class="view-head-actions">' + toggle
+    + '<button class="btn btn-ghost" data-action="px-open">' + icon('upload', 16) + ' 일괄 등록</button>'
     + '<button class="btn btn-primary" data-action="new-project">' + icon('plus', 16) + ' 프로젝트 등록</button></div></div>'
     + toolbar
     + bulkBar('projects', list.length)
@@ -6629,6 +6692,8 @@ function travelEditorHead(rep, t) {
     + ' <span class="count">' + won(t.total) + '</span></h2>'
     + '<div class="head-sub" data-trv-period>' + esc(trvRangeFull(rep)) + '</div></div>'
     + '<div class="head-actions">'
+    + aiBadge()
+    + '<button class="btn btn-ghost btn-sm" data-action="rcv-open" title="영수증 사진·PDF를 로컬 AI로 읽어 정산서를 채웁니다">' + icon('receipt', 15) + ' 영수증 자동 채우기</button>'
     + travTypeBadge(rep)
     + '<button class="btn btn-ghost btn-sm" data-action="travel-dup" data-id="' + rep.id + '">' + icon('copy', 15) + ' 복제</button>'
     + '<button class="btn btn-ghost btn-sm" data-action="travel-json" data-id="' + rep.id + '" title="이 정산서 1건만 JSON 파일로 저장">' + icon('save', 15) + ' 파일 저장</button>'
@@ -8492,6 +8557,7 @@ function viewTravel() {
   if (ui.travelEditing && !cur) ui.travelEditing = false;
   if (!ui.travelEditing) return viewTravelList(reports);
   ui.travelNewType = cur.type === TRAVEL_TYPE_STAFF ? TRAVEL_TYPE_STAFF : TRAVEL_TYPE_DAILY;
+  aiAutoCheck();
   return travelTabs() + travelEditorNav(cur) + travelEditor(cur);
 }
 
@@ -10034,6 +10100,1387 @@ function rerenderKeepingFocus(inputId, pos) {
   }
 }
 
+/* =========================================================
+   프로젝트 관리 · 일괄 등록 (bulk project import)
+   ========================================================= */
+var pxBulk = null;
+function pxNewState() {
+  pxBulk = {
+    tab: 'text', text: '', items: [], plan: [], fileName: '', err: '',
+    fill: true, site: true
+  };
+  return pxBulk;
+}
+/* 줄 끝에 붙은 .pdf 확장자(대소문자 무시)와 앞뒤 공백을 지운다 */
+function pxStripPdf(v) { return str(v).replace(/\.pdf\s*$/i, '').trim(); }
+/* 발주처와 프로젝트명을 나누는 첫 하이픈 위치 (-, –, —, －, ‐) */
+function pxSepAt(s) {
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charAt(i), code = s.charCodeAt(i);
+    if (c === '-' || code === 0x2013 || code === 0x2014 || code === 0xFF0D || code === 0x2010) return i;
+  }
+  return -1;
+}
+/* '공사코드 발주처-프로젝트명' 한 줄 → { no, client, name } */
+function pxParseLine(line) {
+  var s = pxStripPdf(line).replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  var no = '', rest = '';
+  var sp = s.indexOf(' ');
+  if (sp > 0) { no = s.slice(0, sp).trim(); rest = s.slice(sp + 1).trim(); }
+  else { no = s; rest = ''; }
+  var client = rest, name = '';
+  var k = pxSepAt(rest);
+  if (k >= 0) {
+    client = rest.slice(0, k).trim();
+    name = rest.slice(k + 1).trim();
+  }
+  return { no: no, client: client, name: name };
+}
+function pxKeyOf(it) {
+  var no = str(it.no).trim();
+  if (no) return 'n:' + no.toLowerCase();
+  return 'c:' + nameKey(it.client) + '|' + nameKey(it.name);
+}
+/* 같은 공사코드는 한 건으로 모으고, 빈 칸은 뒤에 나온 값으로 채운다 */
+function pxDedupeItems(list) {
+  var map = {}, out = [];
+  arr(list).forEach(function (it) {
+    var no = str(it.no).trim(), client = str(it.client).trim(), name = str(it.name).trim();
+    if (!no && !client && !name) return;
+    var item = { no: no, client: client, name: name };
+    var key = pxKeyOf(item);
+    var cur = map[key];
+    if (!cur) { map[key] = item; out.push(item); return; }
+    if (!cur.client && client) cur.client = client;
+    if (!cur.name && name) cur.name = name;
+  });
+  return out;
+}
+function pxParseLines(text) {
+  var items = [];
+  str(text).split(/\r?\n/).forEach(function (line) {
+    var it = pxParseLine(line);
+    if (it) items.push(it);
+  });
+  return pxDedupeItems(items);
+}
+
+/* ---------------- CSV · 엑셀 읽기 ---------------- */
+function pxDecodeText(buf) {
+  var u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  var out = '';
+  try { out = new TextDecoder('utf-8').decode(u8); } catch (e) { out = ''; }
+  if (out && out.indexOf('\uFFFD') < 0) return out.replace(/^\uFEFF/, '');
+  try { return new TextDecoder('euc-kr').decode(u8); } catch (e2) { return out.replace(/^\uFEFF/, ''); }
+}
+function pxGuessDelim(text) {
+  var line = str(text).split(/\r?\n/)[0] || '';
+  var cands = [',', '\t', ';', '|'], best = ',', n = -1;
+  cands.forEach(function (d) {
+    var c = line.split(d).length - 1;
+    if (c > n) { n = c; best = d; }
+  });
+  return n > 0 ? best : ',';
+}
+function pxParseCsv(text) {
+  var s = str(text).replace(/^\uFEFF/, '');
+  var d = pxGuessDelim(s);
+  var rows = [], row = [], field = '', q = false;
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charAt(i);
+    if (q) {
+      if (c === '"') {
+        if (s.charAt(i + 1) === '"') { field += '"'; i++; }
+        else q = false;
+      } else field += c;
+      continue;
+    }
+    if (c === '"') { q = true; continue; }
+    if (c === d) { row.push(field); field = ''; continue; }
+    if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; continue; }
+    if (c === '\r') continue;
+    field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.map(function (r) { return r.map(function (v) { return str(v).trim(); }); });
+}
+function pxColIndex(col) {
+  var n = 0;
+  for (var i = 0; i < col.length; i++) n = n * 26 + (col.charCodeAt(i) - 64);
+  return Math.max(0, n - 1);
+}
+/* 머리글 한 줄에서 공사코드·발주처·프로젝트명 열의 자리를 찾는다 */
+function pxHeaderMap(row) {
+  var map = { no: -1, client: -1, name: -1 }, found = 0, exact = 0;
+  arr(row).forEach(function (v, i) {
+    var h = nameKey(v);
+    if (!h) return;
+    var kind = '';
+    if (/코드|번호|공사no|^no$|^code$|code$/.test(h)) kind = 'no';
+    else if (/발주처|업체|거래처|현장|client|vendor|owner/.test(h)) kind = 'client';
+    else if (/프로젝트|공사명|공사내용|공사|project|name|title|품명/.test(h)) kind = 'name';
+    if (!kind || map[kind] >= 0) return;
+    map[kind] = i;
+    found += 1;
+    if (/^(공사코드|공사번호|코드|프로젝트명|프로젝트|공사명|발주처|발주처명|현장|현장명|no|code|client|project)$/.test(h)) exact += 1;
+  });
+  /* 우연히 '공사'가 들어간 데이터 줄을 머리글로 오해하지 않도록 두 가지를 확인한다 */
+  if (found < 2 && !exact) return { no: -1, client: -1, name: -1 };
+  return map;
+}
+function pxTableToItems(table) {
+  var rows = arr(table).filter(function (r) {
+    return arr(r).some(function (v) { return !!str(v).trim(); });
+  });
+  if (!rows.length) return [];
+  var width = 0;
+  rows.forEach(function (r) { width = Math.max(width, arr(r).length); });
+  if (width <= 1) {
+    return pxParseLines(rows.map(function (r) { return str(r[0]); }).join('\n'));
+  }
+  var hi = -1, map = { no: -1, client: -1, name: -1 };
+  for (var i = 0; i < Math.min(rows.length, 8); i++) {
+    var m = pxHeaderMap(rows[i]);
+    if (m.no >= 0 || m.client >= 0 || m.name >= 0) { hi = i; map = m; break; }
+  }
+  if (hi < 0) { map = { no: 0, client: 1, name: 2 }; }
+  var items = [];
+  for (var k = hi + 1; k < rows.length; k++) {
+    var r = rows[k];
+    var no = map.no >= 0 ? pxStripPdf(r[map.no]) : '';
+    var client = map.client >= 0 ? str(r[map.client]).trim() : '';
+    var name = map.name >= 0 ? str(r[map.name]).trim() : '';
+    if (!no && !client && !name) continue;
+    /* 한 칸에 '코드 발주처-프로젝트명' 이 통째로 들어 있는 경우 */
+    if (!client && !name && /\s/.test(no)) {
+      var one = pxParseLine(no);
+      if (one) { items.push(one); continue; }
+    }
+    items.push({ no: no, client: client, name: name });
+  }
+  return pxDedupeItems(items);
+}
+function pxSharedList(xml) {
+  var shared = [];
+  if (!xml) return shared;
+  var doc = vxParseXml(xml, '공유 문자열');
+  var sis = doc.getElementsByTagName('si');
+  for (var i = 0; i < sis.length; i++) {
+    var ts = sis[i].getElementsByTagName('t'), txt = '';
+    for (var k = 0; k < ts.length; k++) txt += ts[k].textContent;
+    shared.push(txt);
+  }
+  return shared;
+}
+/* 첫 시트를 읽어 [ [A값, B값, ...], ... ] 로 돌려준다 */
+function pxReadXlsxTable(buf) {
+  if (!window.JSZip) return Promise.reject(new Error('엑셀 기능을 불러오지 못했습니다. 페이지를 새로고침해 주세요.'));
+  return window.JSZip.loadAsync(buf).then(function (zip) {
+    var wbFile = zip.file('xl/workbook.xml');
+    if (!wbFile) throw new Error('엑셀 통합문서를 찾지 못했습니다.');
+    return wbFile.async('string').then(function (wbXml) {
+      var doc = vxParseXml(wbXml, '통합문서');
+      var sheets = doc.getElementsByTagName('sheet');
+      var picked = sheets.length ? sheets[0] : null;
+      if (!picked) throw new Error('시트를 찾지 못했습니다.');
+      var rid = picked.getAttribute('r:id') || picked.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      var relFile = zip.file('xl/_rels/workbook.xml.rels');
+      if (!relFile) throw new Error('통합문서 연결 정보를 찾지 못했습니다.');
+      return relFile.async('string').then(function (relXml) {
+        var rdoc = vxParseXml(relXml, '연결 정보');
+        var rels = rdoc.getElementsByTagName('Relationship');
+        var target = '';
+        for (var j = 0; j < rels.length; j++) {
+          if (rels[j].getAttribute('Id') === rid) { target = rels[j].getAttribute('Target') || ''; break; }
+        }
+        if (!target) throw new Error('시트 위치를 찾지 못했습니다.');
+        var path = target.charAt(0) === '/' ? target.slice(1) : 'xl/' + target;
+        var sheetFile = zip.file(path);
+        if (!sheetFile) throw new Error('시트 파일을 찾지 못했습니다.');
+        var sharedP = zip.file('xl/sharedStrings.xml')
+          ? zip.file('xl/sharedStrings.xml').async('string')
+          : Promise.resolve('');
+        return Promise.all([sheetFile.async('string'), sharedP]).then(function (parts) {
+          var shared = pxSharedList(parts[1]);
+          var sdoc = vxParseXml(parts[0], '시트');
+          var rows = sdoc.getElementsByTagName('row');
+          var table = [];
+          for (var r = 0; r < rows.length; r++) {
+            var cs = rows[r].getElementsByTagName('c');
+            var line = [];
+            for (var c = 0; c < cs.length; c++) {
+              var col = vxColOf(cs[c].getAttribute('r'));
+              if (!col) continue;
+              line[pxColIndex(col)] = str(vxCellText(cs[c], shared)).trim();
+            }
+            table.push(line);
+          }
+          return table;
+        });
+      });
+    });
+  });
+}
+function pxReadFile(file) {
+  var name = str(file && file.name).toLowerCase();
+  var isCsv = /\.csv$/.test(name) || /csv|text\/plain/.test(str(file && file.type));
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () { resolve(reader.result); };
+    reader.onerror = function () { reject(new Error('파일을 읽지 못했습니다.')); };
+    reader.readAsArrayBuffer(file);
+  }).then(function (buf) { 
+    if (isCsv) return pxTableToItems(pxParseCsv(pxDecodeText(buf)));
+    return pxReadXlsxTable(buf).then(pxTableToItems);
+  });
+}
+
+/* ---------------- 등록 계획(미리보기) ---------------- */
+function pxPlanRows(items, fill, site, target) {
+  var t = target || db;
+  var out = [];
+  arr(items).forEach(function (it) {
+    var no = str(it.no).trim(), client = str(it.client).trim(), name = str(it.name).trim();
+    if (!no && !client && !name) return;
+    var p = null;
+    if (no) p = projectByNo(no, t);
+    /* 이름으로 잇는 것은 아직 공사코드가 없는 프로젝트일 때만 (다른 공사와 섞지 않는다) */
+    if (!p && name) {
+      var byName = projectByName(name, t);
+      if (byName && (!no || !str(byName.no).trim())) p = byName;
+    }
+    if (!p && !name && client) p = projectByClient(client, t);
+    if (p) {
+      var addNo = !!no && !str(p.no).trim();
+      var addClient = !str(p.client).trim() && !!client;
+      var addName = !str(p.name).trim() && !!name;
+      var linkSite = !!site && !!client && !str(p.siteId).trim();
+      var mode = 'none';
+      if (!fill) mode = 'skip';
+      else if (addNo || addClient || addName || linkSite) mode = 'fill';
+      out.push({
+        mode: mode, id: p.id,
+        no: no || str(p.no).trim(), client: client || str(p.client).trim(), name: name || str(p.name).trim(),
+        addNo: addNo, addClient: addClient, addName: addName, linkSite: linkSite
+      });
+      return;
+    }
+    out.push({
+      mode: 'new', id: '', no: no, client: client, name: name,
+      addNo: false, addClient: false, addName: false, linkSite: !!site && !!client
+    });
+  });
+  return out;
+}
+function pxApplyRows(rows, opts, target) {
+  var t = target || db;
+  var site = !opts || opts.site !== false;
+  var st = { created: 0, filled: 0, linked: 0, skipped: 0 };
+  if (!Array.isArray(t.projects)) t.projects = [];
+  arr(rows).forEach(function (row) {
+    if (row.mode === 'new') {
+      var np = normProject({ no: row.no, client: row.client, name: row.name, status: 'active' });
+      np.id = uid('prj');
+      np.createdAt = new Date().toISOString();
+      if (row.linkSite) {
+        var ns = ensureSiteForClient(row.client, { projectName: row.name || row.client }, t);
+        if (ns) { np.siteId = ns.id; st.linked += 1; }
+      }
+      t.projects.push(np);
+      st.created += 1;
+      return;
+    }
+    if (row.mode === 'fill') {
+      var p = byId(t.projects, row.id);
+      if (!p) { st.skipped += 1; return; }
+      if (row.addNo) p.no = str(row.no).slice(0, 40);
+      if (row.addClient) p.client = str(row.client).slice(0, 100);
+      if (row.addName) p.name = str(row.name).slice(0, 100);
+      if (row.linkSite) {
+        var s = ensureSiteForClient(str(p.client).trim() || row.client, { projectName: p.name }, t);
+        if (s) { p.siteId = s.id; st.linked += 1; }
+      }
+      st.filled += 1;
+      return;
+    }
+    st.skipped += 1;
+  });
+  return st;
+}
+function pxTodoCount(plan) {
+  var n = 0;
+  arr(plan).forEach(function (r) { if (r.mode === 'new' || r.mode === 'fill') n += 1; });
+  return n;
+}
+function pxModeBadge(mode) {
+  if (mode === 'new') return '<span class="badge blue">신규</span>';
+  if (mode === 'fill') return '<span class="badge orange">보완</span>';
+  if (mode === 'skip') return '<span class="badge gray">제외</span>';
+  return '<span class="badge gray">변경 없음</span>';
+}
+function pxPreviewHTML(plan) {
+  if (!arr(plan).length) {
+    return '<div class="px-empty">붙여넣은 내용이 여기에 표로 나옵니다.</div>';
+  }
+  var rows = plan.slice(0, 400).map(function (r) {
+    return '<tr class="px-row-' + r.mode + '"><td>' + pxModeBadge(r.mode) + '</td>'
+      + '<td class="nowrap">' + (r.no ? esc(r.no) : '<span class="muted">-</span>') + '</td>'
+      + '<td>' + (r.client ? esc(r.client) : '<span class="muted">-</span>') + '</td>'
+      + '<td>' + (r.name ? esc(r.name) : '<span class="muted">-</span>') + '</td></tr>';
+  }).join('');
+  var more = plan.length > 400
+    ? '<tfoot><tr><td colspan="4" class="muted">앞 400건만 표시합니다. (전체 ' + plan.length + '건)</td></tr></tfoot>'
+    : '';
+  return '<table class="table px-table"><thead><tr><th style="width:86px">구분</th><th>공사코드</th><th>발주처</th><th>프로젝트명</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody>' + more + '</table>';
+}
+function pxSummaryText(plan) {
+  var c = { new: 0, fill: 0, none: 0, skip: 0 };
+  arr(plan).forEach(function (r) { c[r.mode] = (c[r.mode] || 0) + 1; });
+  var parts = [];
+  parts.push('신규 ' + c.new + '건');
+  parts.push('보완 ' + c.fill + '건');
+  if (c.none) parts.push('변경 없음 ' + c.none + '건');
+  if (c.skip) parts.push('제외 ' + c.skip + '건');
+  return parts.join(' · ');
+}
+
+/* ---------------- 화면 ---------------- */
+function pxBody() {
+  var st = pxBulk || pxNewState();
+  return '<div class="modal-body px-modal">'
+    + '<div class="labor-tabs px-tabs" role="tablist">'
+    + '<button type="button" role="tab" class="labor-tab' + (st.tab === 'text' ? ' on' : '') + '" aria-selected="' + (st.tab === 'text') + '" data-action="px-tab" data-tab="text">텍스트 붙여넣기</button>'
+    + '<button type="button" role="tab" class="labor-tab' + (st.tab === 'file' ? ' on' : '') + '" aria-selected="' + (st.tab === 'file') + '" data-action="px-tab" data-tab="file">엑셀 / CSV 업로드</button>'
+    + '</div>'
+    + '<div class="px-pane" data-px-pane="text"' + (st.tab === 'text' ? '' : ' hidden') + '>'
+    + '<label class="px-label" for="pxText">공사코드 발주처-프로젝트명 순서로 한 줄에 한 건씩 붙여넣으세요.</label>'
+    + '<textarea id="pxText" class="px-textarea" rows="6" spellcheck="false" placeholder="202601007 용두농협-용두농협 물류창고 신축.pdf&#10;202601008 ○○건설-○○현장 골조공사.pdf">' + esc(st.text) + '</textarea>'
+    + '<div class="note">예) <b>202601007 용두농협-용두농협 물류창고 신축.pdf</b> → 공사코드 <b>202601007</b> · 발주처 <b>용두농협</b> · 프로젝트명 <b>용두농협 물류창고 신축</b><br>'
+    + '뒤에 붙은 .pdf 는 지우고, 첫 공백으로 공사코드를 나눈 뒤 첫 하이픈(-)으로 발주처와 프로젝트명을 나눕니다.</div>'
+    + '</div>'
+    + '<div class="px-pane" data-px-pane="file"' + (st.tab === 'file' ? '' : ' hidden') + '>'
+    + '<div class="px-drop" id="pxDrop" data-action="px-pick" role="button" tabindex="0" aria-label="엑셀 또는 CSV 파일 선택">'
+    + icon('upload', 22)
+    + '<b>엑셀(.xlsx)·CSV 파일을 끌어다 놓거나 눌러서 선택하세요</b>'
+    + '<span class="muted">공사코드 · 발주처 · 프로젝트명 열을 읽습니다. 머리글이 없으면 A=공사코드, B=발주처, C=프로젝트명 순서로 읽습니다.</span>'
+    + '</div>'
+    + '<div id="pxFileInfo" class="px-file-info">' + esc(st.fileName ? (st.fileName + ' · ' + st.items.length + '건 불러옴') : '아직 올린 파일이 없습니다.') + '</div>'
+    + '<input type="file" id="pxFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'
+    + '</div>'
+    + '<div class="px-opts">'
+    + '<label class="px-check"><input type="checkbox" id="pxOptFill" data-px-opt="fill"' + (st.fill ? ' checked' : '') + '><span>같은 공사코드가 있으면 비어 있는 프로젝트명·발주처 보완</span></label>'
+    + '<label class="px-check"><input type="checkbox" id="pxOptSite" data-px-opt="site"' + (st.site ? ' checked' : '') + '><span>발주처 이름으로 현장 자동 생성·연결</span></label>'
+    + '</div>'
+    + '<div class="px-preview-head"><b>미리보기</b><span id="pxSummary" class="muted"></span></div>'
+    + '<div id="pxPreview" class="px-preview"><div class="px-empty">붙여넣은 내용이 여기에 표로 나옵니다.</div></div>'
+    + '</div>';
+}
+function pxFoot() {
+  return '<button type="button" class="btn btn-ghost" data-action="close-modal">취소</button>'
+    + '<button type="button" class="btn btn-primary" id="pxApplyBtn" data-action="px-apply">0건 일괄 등록</button>';
+}
+function pxRefresh() {
+  if (!pxBulk) return;
+  pxBulk.plan = pxPlanRows(pxBulk.items, pxBulk.fill, pxBulk.site, db);
+  var target = document.getElementById('pxPreview');
+  var sum = document.getElementById('pxSummary');
+  var btn = document.getElementById('pxApplyBtn');
+  if (target) target.innerHTML = pxPreviewHTML(pxBulk.plan);
+  if (sum) sum.textContent = pxSummaryText(pxBulk.plan);
+  if (btn) {
+    var n = pxTodoCount(pxBulk.plan);
+    btn.textContent = n + '건 일괄 등록';
+    btn.disabled = !n;
+  }
+}
+function pxRenderModal() {
+  openModal({ title: '프로젝트 일괄 등록', wide: true, body: pxBody(), foot: pxFoot() });
+  pxBindDrop();
+  pxRefresh();
+}
+function pxOpen() {
+  pxNewState();
+  pxRenderModal();
+}
+function pxBindDrop() {
+  var drop = document.getElementById('pxDrop');
+  if (!drop || drop.getAttribute('data-bound') === '1' || !drop.addEventListener) return;
+  drop.setAttribute('data-bound', '1');
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      if (ev === 'drop') drop.classList.remove('over');
+    });
+  });
+  drop.addEventListener('drop', function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length ? e.dataTransfer.files[0] : null;
+    if (f) pxLoadFile(f);
+  });
+}
+function pxPickFile() {
+  var el = document.getElementById('pxFile');
+  if (el) el.click();
+}
+function pxLoadFile(file) {
+  if (!file) return;
+  var name = str(file.name).toLowerCase();
+  if (!/\.(xlsx|csv)$/.test(name)) { toast('엑셀(.xlsx) 또는 CSV 파일만 올릴 수 있습니다.', 'alert'); return; }
+  toast('파일에서 공사 목록을 읽는 중입니다...');
+  pxReadFile(file).then(function (items) {
+    pxBulk.fileName = file.name;
+    pxBulk.items = arr(items);
+    pxBulk.tab = 'file';
+    pxRenderModal();
+    toast(pxBulk.items.length
+      ? (pxBulk.items.length + '건을 읽었습니다. 미리보기를 확인해 주세요.')
+      : '파일에서 공사코드·발주처·프로젝트명을 찾지 못했습니다.', pxBulk.items.length ? '' : 'alert');
+  }).catch(function (e) {
+    toast('파일을 읽지 못했습니다: ' + ((e && e.message) || e), 'alert');
+  });
+}
+function pxSwitchTab(tab) {
+  if (!pxBulk) return;
+  var ta = document.getElementById('pxText');
+  if (ta) pxBulk.text = ta.value;
+  pxBulk.tab = tab === 'file' ? 'file' : 'text';
+  pxRenderModal();
+}
+function pxSyncText(value) {
+  if (!pxBulk) return;
+  pxBulk.text = str(value);
+  pxBulk.items = pxParseLines(pxBulk.text);
+  pxRefresh();
+}
+function pxApplyNow() {
+  if (!pxBulk) return;
+  var plan = arr(pxBulk.plan);
+  if (!pxTodoCount(plan)) { toast('등록하거나 보완할 프로젝트가 없습니다.', 'alert'); return null; }
+  var st = pxApplyRows(plan, { site: pxBulk.site }, db);
+  saveDB();
+  closeModal();
+  ui.project = { q: '', status: 'all' };
+  render();
+  var parts = [];
+  if (st.created) parts.push('신규 ' + st.created + '건');
+  if (st.filled) parts.push('보완 ' + st.filled + '건');
+  if (st.linked) parts.push('현장 연결 ' + st.linked + '건');
+  toast('프로젝트를 일괄 등록했습니다. (' + parts.join(' · ') + ')');
+  return st;
+}
+
+/* =========================================================
+   영수증 자동 채우기 — 내 PC의 로컬 AI(Ollama)
+   ========================================================= */
+var AI_CFG_KEY = 'construction_work_manager_localai_v1';
+var AI_DEFAULT_ENDPOINT = 'http://localhost:11434';
+var AI_DEFAULT_MODEL = 'qwen2.5vl:7b';
+function aiLoadCfg() {
+  var out = { endpoint: AI_DEFAULT_ENDPOINT, model: AI_DEFAULT_MODEL, split: true };
+  try {
+    var raw = window.localStorage.getItem(AI_CFG_KEY);
+    if (raw) {
+      var p = JSON.parse(raw) || {};
+      if (str(p.endpoint).trim()) out.endpoint = str(p.endpoint).trim();
+      if (str(p.model).trim()) out.model = str(p.model).trim();
+      out.split = p.split !== false;
+    }
+  } catch (e) { }
+  return out;
+}
+function aiSaveCfg() {
+  try {
+    window.localStorage.setItem(AI_CFG_KEY, JSON.stringify({
+      endpoint: aiCfg.endpoint, model: aiCfg.model, split: !!aiCfg.split
+    }));
+  } catch (e) { }
+}
+var aiCfg = aiLoadCfg();
+var aiState = { status: 'unknown', models: [], at: 0, msg: '' };
+var aiAutoTried = false;
+
+function aiBase() { return str(aiCfg.endpoint).replace(/\/+$/, ''); }
+function aiModelNames(data) {
+  var out = [];
+  arr(data && data.models).forEach(function (m) {
+    var n = str(m && (m.name || m.model)).trim();
+    if (n) out.push(n);
+  });
+  return out;
+}
+function aiModelReady() {
+  var want = str(aiCfg.model).trim().toLowerCase();
+  if (!want) return false;
+  var wantBase = want.split(':')[0];
+  return arr(aiState.models).some(function (n) {
+    var got = str(n).toLowerCase();
+    return got === want || got.split(':')[0] === wantBase;
+  });
+}
+/* Ollama 호출: GET/POST + 시간 제한 */
+function aiRequest(path, body, ms) {
+  var ctrl = null;
+  try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) { ctrl = null; }
+  var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, ms || 5000) : null;
+  var opts = { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
+  if (body) opts.body = JSON.stringify(body);
+  if (ctrl) opts.signal = ctrl.signal;
+  return fetch(aiBase() + path, opts).then(function (r) {
+    if (timer) clearTimeout(timer);
+    if (!r.ok) {
+      var err = new Error('HTTP ' + r.status);
+      err.status = r.status;
+      throw err;
+    }
+    return r.json();
+  }).catch(function (e) {
+    if (timer) clearTimeout(timer);
+    throw e;
+  });
+}
+function aiBadgeText() {
+  if (aiState.status === 'ok') return aiModelReady() ? ('로컬 AI 연결됨 · ' + aiCfg.model) : ('로컬 AI 연결됨 · ' + aiCfg.model + ' 없음');
+  if (aiState.status === 'off') return '로컬 AI 연결 안 됨';
+  if (aiState.status === 'checking') return '로컬 AI 확인 중…';
+  return '로컬 AI 연결 상태 확인 전';
+}
+function aiBadgeCls() {
+  if (aiState.status === 'ok') return aiModelReady() ? 'green' : 'orange';
+  if (aiState.status === 'off') return 'red';
+  if (aiState.status === 'checking') return 'blue';
+  return 'gray';
+}
+function aiBadge() {
+  return '<span class="badge ' + aiBadgeCls() + ' ai-badge" data-ai-badge title="' + esc(aiCfg.endpoint) + ' · ' + esc(aiCfg.model) + '">'
+    + icon('dot', 8) + esc(aiBadgeText()) + '</span>';
+}
+function aiPaintBadges() {
+  var list = document.querySelectorAll('[data-ai-badge]');
+  for (var i = 0; i < list.length; i++) {
+    var el = list[i];
+    if (!el || !el.parentNode) continue;
+    var wrap = document.createElement('span');
+    wrap.innerHTML = aiBadge();
+    var next = wrap.firstChild;
+    if (next) el.parentNode.replaceChild(next, el);
+  }
+  var msg = document.getElementById('aiCheckMsg');
+  if (msg) {
+    msg.innerHTML = aiState.msg ? esc(aiState.msg) : '';
+    msg.className = 'ai-check-msg ' + (aiState.status === 'off' ? 'bad' : (aiState.status === 'ok' ? 'good' : ''));
+  }
+  var sel = document.querySelector('.ai-set summary .badge');
+  if (sel) {
+    sel.className = 'badge ' + aiBadgeCls();
+    sel.innerHTML = esc(aiBadgeText());
+  }
+}
+function aiCheck(quiet) {
+  aiState.status = 'checking';
+  aiState.msg = aiBase() + ' 에 연결하는 중…';
+  aiPaintBadges();
+  return aiRequest('/api/tags', null, 4000).then(function (data) {
+    aiState.status = 'ok';
+    aiState.models = aiModelNames(data);
+    aiState.at = Date.now();
+    var ready = aiModelReady();
+    aiState.msg = ready
+      ? ('연결됐습니다. 사용할 모델: ' + aiCfg.model + ' (설치된 모델 ' + aiState.models.length + '개)')
+      : ('Ollama는 연결됐지만 "' + aiCfg.model + '" 모델이 없습니다. 명령 프롬프트에서 ollama pull ' + aiCfg.model + ' 을 실행해 주세요.' + (aiState.models.length ? ' (설치된 모델: ' + aiState.models.join(', ') + ')' : ''));
+    aiPaintBadges();
+    if (!quiet) toast(ready ? '로컬 AI에 연결했습니다.' : aiState.msg, ready ? '' : 'alert');
+    return ready;
+  }).catch(function (e) {
+    aiState.status = 'off';
+    aiState.models = [];
+    aiState.at = Date.now();
+    aiState.msg = '연결하지 못했습니다 (' + ((e && e.message) || '연결 실패') + '). Ollama가 실행 중인지, 주소 ' + aiBase() + ' 가 맞는지 확인해 주세요.';
+    aiPaintBadges();
+    if (!quiet) toast('로컬 AI에 연결하지 못했습니다. Ollama가 켜져 있는지 확인해 주세요.', 'alert');
+    return false;
+  });
+}
+/* 정산서를 열 때 한 번만 조용히 확인한다 */
+function aiAutoCheck() {
+  if (aiAutoTried) return;
+  aiAutoTried = true;
+  if (aiState.status !== 'unknown') return;
+  setTimeout(function () { aiCheck(true); }, 30);
+}
+
+/* ---------------- 영수증 인식 상태 ---------------- */
+var rcv = null;
+var RCV_CATS = [
+  ['fuel', '유류/통행료'],
+  ['stay', '숙박대'],
+  ['meal', '식대'],
+  ['etc', '기타경비']
+];
+function rcvNewState() {
+  rcv = {
+    pieces: [], results: [], busy: false, cancel: false, step: '', err: '',
+    pdfLoading: null, pdfLib: null
+  };
+  return rcv;
+}
+function rcvBaseName(n) {
+  var s = str(n).replace(/\.[^.]+$/, '').trim();
+  return s ? s.slice(0, 30) : '영수증';
+}
+function rcvIsSupported(f) {
+  var n = str(f && f.name).toLowerCase();
+  var t = str(f && f.type).toLowerCase();
+  return /\.(jpg|jpeg|png|webp|pdf)$/.test(n) || /^image\/(jpeg|png|webp)$/.test(t) || t === 'application/pdf';
+}
+/* 이미지를 캔버스에 흰 배경으로 그려 크기를 줄인다 */
+function rcvScaleCanvas(img, maxSide) {
+  var w = img.naturalWidth || img.width || 1;
+  var h = img.naturalHeight || img.height || 1;
+  var scale = Math.min(1, maxSide / Math.max(w, h));
+  var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+  var cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  var ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.drawImage(img, 0, 0, cw, ch);
+  return cv;
+}
+function rcvCropCanvas(cv, box, pad) {
+  var x = Math.max(0, Math.round(box.x - (pad || 0)));
+  var y = Math.max(0, Math.round(box.y - (pad || 0)));
+  var w = Math.min(cv.width - x, Math.round(box.w + (pad || 0) * 2));
+  var h = Math.min(cv.height - y, Math.round(box.h + (pad || 0) * 2));
+  if (w < 1) w = 1;
+  if (h < 1) h = 1;
+  var out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  var ctx = out.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(cv, x, y, w, h, 0, 0, w, h);
+  return out;
+}
+/* 흑백 잉크 지도: 글씨가 있는 픽셀을 1로 (Otsu 이진화) */
+function rcvInkMask(cv) {
+  var ctx = cv.getContext('2d');
+  var W = cv.width, H = cv.height, n = W * H;
+  var data = ctx.getImageData(0, 0, W, H).data;
+  var lum = new Uint8Array(n);
+  var hist = new Uint32Array(256);
+  for (var i = 0; i < n; i++) {
+    var o = i * 4;
+    var v = (data[o] * 0.299 + data[o + 1] * 0.587 + data[o + 2] * 0.114) | 0;
+    lum[i] = v;
+    hist[v] += 1;
+  }
+  var thr = rcvOtsu(hist, n);
+  if (thr > 200) thr = 200;
+  if (thr < 50) thr = 50;
+  var mask = new Uint8Array(n);
+  for (i = 0; i < n; i++) mask[i] = (lum[i] < thr && lum[i] < 245) ? 1 : 0;
+  return { mask: mask, W: W, H: H, thr: thr };
+}
+function rcvOtsu(hist, total) {
+  var sum = 0, i;
+  for (i = 0; i < 256; i++) sum += i * hist[i];
+  var sumB = 0, wB = 0, best = -1, thr = 127;
+  for (i = 0; i < 256; i++) {
+    wB += hist[i];
+    if (!wB) continue;
+    var wF = total - wB;
+    if (!wF) break;
+    sumB += i * hist[i];
+    var mB = sumB / wB;
+    var mF = (sum - sumB) / wF;
+    var between = wB * wF * (mB - mF) * (mB - mF);
+    if (between > best) { best = between; thr = i; }
+  }
+  return thr;
+}
+function rcvRowInk(mask, W, H, y0, y1, x0, x1) {
+  var out = new Int32Array(y1 - y0);
+  for (var y = y0; y < y1; y++) {
+    var c = 0, base = y * W;
+    for (var x = x0; x < x1; x++) if (mask[base + x]) c++;
+    out[y - y0] = c;
+  }
+  return out;
+}
+function rcvColInk(mask, W, x0, x1, y0, y1) {
+  var out = new Int32Array(x1 - x0);
+  for (var x = x0; x < x1; x++) {
+    var c = 0;
+    for (var y = y0; y < y1; y++) if (mask[y * W + x]) c++;
+    out[x - x0] = c;
+  }
+  return out;
+}
+/* 여백(잉크 없는 줄)으로 나눈 구간 목록 → [{x,y,w,h}] */
+function rcvSplitMask(mask, W, H, opt) {
+  opt = opt || {};
+  var minGap = opt.minGap || Math.max(10, Math.round(H * 0.022));
+  var minSegH = opt.minSegH || Math.max(24, Math.round(H * 0.055));
+  var emptyRows = opt.emptyRows || Math.max(1, Math.round(W * 0.004));
+  var maxSegs = opt.maxSegs || 8;
+  if (!W || !H) return [];
+
+  var rows = rcvRowInk(mask, W, H, 0, H, 0, W);
+  var empty = new Uint8Array(H);
+  for (var y = 0; y < H; y++) empty[y] = rows[y] <= emptyRows ? 1 : 0;
+
+  /* 내용이 있는 위/아래 끝으로 자른다 */
+  var top = 0, bottom = H - 1;
+  while (top < H && empty[top]) top++;
+  while (bottom >= 0 && empty[bottom]) bottom--;
+  if (top >= bottom) return [];
+
+  /* 빈 줄이 minGap 이상 이어지는 곳을 자를 자리로 */
+  var cuts = [], run = 0, runStart = 0;
+  for (y = top; y <= bottom; y++) {
+    if (empty[y]) {
+      if (!run) runStart = y;
+      run += 1;
+    } else {
+      if (run >= minGap) cuts.push(Math.round(runStart + run / 2));
+      run = 0;
+    }
+  }
+  var ranges = [], prev = top;
+  cuts.forEach(function (c) {
+    if (c - prev > 3) { ranges.push({ y0: prev, y1: c }); prev = c; }
+  });
+  ranges.push({ y0: prev, y1: bottom + 1 });
+
+  /* 다시 각 구간의 실제 글씨 범위로 다듬는다 */
+  ranges = ranges.map(function (r) {
+    var a = r.y0, b = r.y1 - 1;
+    while (a < b && empty[a]) a++;
+    while (b > a && empty[b]) b--;
+    return { y0: a, y1: b + 1 };
+  }).filter(function (r) { return r.y1 - r.y0 >= 4; });
+
+  /* 너무 작은 구간은 붙어 있는 구간과 합친다 */
+  var guard = 0;
+  while (ranges.length > 1 && guard++ < 40) {
+    var small = -1;
+    for (var i = 0; i < ranges.length; i++) {
+      if (ranges[i].y1 - ranges[i].y0 < minSegH) { small = i; break; }
+    }
+    if (small < 0) break;
+    if (small === 0) { ranges[1].y0 = ranges[0].y0; ranges.shift(); continue; }
+    if (small === ranges.length - 1) { ranges[small - 1].y1 = ranges[small].y1; ranges.pop(); continue; }
+    var prevGap = ranges[small].y0 - ranges[small - 1].y1;
+    var nextGap = ranges[small + 1].y0 - ranges[small].y1;
+    if (prevGap <= nextGap) { ranges[small - 1].y1 = ranges[small].y1; ranges.splice(small, 1); }
+    else { ranges[small + 1].y0 = ranges[small].y0; ranges.splice(small, 1); }
+  }
+  /* 너무 많으면 가장 좁은 틈부터 합친다 */
+  guard = 0;
+  while (ranges.length > maxSegs && guard++ < 40) {
+    var gap = -1, at = -1;
+    for (var j = 1; j < ranges.length; j++) {
+      var g = ranges[j].y0 - ranges[j - 1].y1;
+      if (at < 0 || g < gap) { gap = g; at = j; }
+    }
+    ranges[at - 1].y1 = ranges[at].y1;
+    ranges.splice(at, 1);
+  }
+
+  /* 가로로 나란히 붙은 영수증(2개)은 세로 빈 칸으로 한 번 더 나눈다 */
+  var out = [];
+  ranges.forEach(function (r) {
+    var parts = rcvSplitHoriz(mask, W, H, r, opt);
+    parts.forEach(function (p) { out.push(p); });
+  });
+  return out;
+}
+/* 한 줄 안에 좌우로 붙은 영수증 2개를 나눈다.
+   영수증 안쪽의 빈 칸(품명과 금액 사이)과 진짜 두 장의 틈을 구별하려고
+   가운데에 가까운 틈을 고르고, 좌우 폭·잉크 밀도가 비슷할 때만 나눈다. */
+function rcvSplitHoriz(mask, W, H, r, opt) {
+  opt = opt || {};
+  var y0 = r.y0, y1 = r.y1, hh = y1 - y0, y = 0, x = 0;
+  var single = [{ x: r.x, y: y0, w: r.w, h: hh }];
+  var minGap = opt.minGapX || Math.max(10, Math.round(W * 0.02));
+  var emptyCols = opt.emptyCols !== undefined ? opt.emptyCols : Math.max(0, Math.round(hh * 0.0015));
+  var cols = rcvColInk(mask, W, 0, W, y0, y1);
+  var empty = new Uint8Array(W);
+  for (x = 0; x < W; x++) empty[x] = cols[x] <= emptyCols ? 1 : 0;
+  var left = 0, right = W - 1;
+  while (left < W && empty[left]) left++;
+  while (right >= 0 && empty[right]) right--;
+  if (left >= right) return single;
+  var bands = [], run = 0, runStart = 0;
+  for (x = left; x <= right; x++) {
+    if (empty[x]) { if (!run) runStart = x; run += 1; }
+    else { if (run >= minGap) bands.push({ a: runStart, b: x - 1 }); run = 0; }
+  }
+  if (!bands.length) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  var center = (left + right) / 2, pick = null;
+  bands.forEach(function (b) {
+    var m = (b.a + b.b) / 2;
+    if (!pick || Math.abs(m - center) < Math.abs(pick.m - center)) pick = { b: b, m: m };
+  });
+  var cut = Math.round((pick.b.a + pick.b.b) / 2);
+  var wL = cut - left, wR = right - cut;
+  if (wL < (right - left) * 0.25 || wR < (right - left) * 0.25) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  if (Math.min(wL, wR) / Math.max(wL, wR) < 0.6) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  var inkL = 0, inkR = 0;
+  for (y = y0; y < y1; y++) {
+    for (x = left; x < cut; x++) inkL += mask[y * W + x];
+    for (x = cut; x <= right; x++) inkR += mask[y * W + x];
+  }
+  var total = inkL + inkR;
+  if (!total) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  if (inkL < total * 0.03 || inkR < total * 0.03) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  var dL = inkL / (wL * hh), dR = inkR / (wR * hh);
+  if (Math.min(dL, dR) < 0.02) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  if (Math.min(dL, dR) < Math.max(dL, dR) * 0.35) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
+  return [
+    { x: left, y: y0, w: cut - left, h: hh },
+    { x: cut, y: y0, w: right - cut + 1, h: hh }
+  ];
+}
+function rcvSplitCanvas(cv, split) {
+  if (!split) return [rcvCropCanvas(cv, { x: 0, y: 0, w: cv.width, h: cv.height }, 0)];
+  var info;
+  try { info = rcvInkMask(cv); } catch (e) { info = null; }
+  var segs = info ? rcvSplitMask(info.mask, info.W, info.H, {}) : [];
+  if (!segs.length) segs = [{ x: 0, y: 0, w: cv.width, h: cv.height }];
+  return segs.map(function (s) { return rcvCropCanvas(cv, s, 8); });
+}
+function rcvPushPieces(cv, label) {
+  var list = rcvSplitCanvas(cv, aiCfg.split);
+  list.forEach(function (piece, i) {
+    rcv.pieces.push({
+      id: uid('rcv'),
+      label: label + (list.length > 1 ? ' · ' + (i + 1) + '/' + list.length : ''),
+      dataUrl: piece.toDataURL('image/jpeg', 0.86)
+    });
+  });
+}
+function rcvLoadImage(file) {
+  return new Promise(function (resolve, reject) {
+    var url = window.URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      try { window.URL.revokeObjectURL(url); } catch (e) { }
+      try {
+        rcvPushPieces(rcvScaleCanvas(img, 1600), rcvBaseName(file.name));
+        resolve();
+      } catch (e2) { reject(new Error('이미지를 처리하지 못했습니다: ' + file.name)); }
+    };
+    img.onerror = function () {
+      try { window.URL.revokeObjectURL(url); } catch (e) { }
+      reject(new Error('이미지를 읽지 못했습니다: ' + file.name));
+    };
+    img.src = url;
+  });
+}
+/* PDF는 브라우저에서 페이지별 이미지로 바꾼다 (pdf.js 1회 내려받기, 오프라인이면 안내) */
+function rcvLoadPdfJs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (rcv.pdfLoading) return rcv.pdfLoading;
+  rcv.pdfLoading = new Promise(function (resolve, reject) {
+    var urls = [
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
+      'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'
+    ];
+    var i = 0;
+    function next() {
+      if (i >= urls.length) {
+        reject(new Error('PDF를 이미지로 바꾸는 기능을 내려받지 못했습니다. 인터넷이 없거나 차단된 상태면 PDF 화면을 캡처한 이미지(jpg·png)로 올려 주세요.'));
+        return;
+      }
+      var url = urls[i++];
+      var s = document.createElement('script');
+      s.src = url;
+      s.async = true;
+      s.onload = function () {
+        if (window.pdfjsLib) {
+          try {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = url.replace('pdf.min.js', 'pdf.worker.min.js');
+          } catch (e) { }
+          resolve(window.pdfjsLib);
+        } else next();
+      };
+      s.onerror = function () { next(); };
+      (document.head || document.body).appendChild(s);
+    }
+    next();
+  });
+  return rcv.pdfLoading;
+}
+function rcvPdfToCanvases(file) {
+  return rcvLoadPdfJs().then(function (lib) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(new Error('PDF를 읽지 못했습니다.')); };
+      reader.readAsArrayBuffer(file);
+    }).then(function (buf) {
+      return lib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (pdf) {
+      var out = [];
+      var total = Math.min(pdf.numPages, 30);
+      var chain = Promise.resolve();
+      for (var p = 1; p <= total; p++) {
+        (function (no) {
+          chain = chain.then(function () {
+            return pdf.getPage(no).then(function (page) {
+              var base = page.getViewport({ scale: 1 });
+              var scale = Math.min(2.4, 2000 / Math.max(base.width, base.height));
+              var vp = page.getViewport({ scale: scale > 0 ? scale : 1 });
+              var cv = document.createElement('canvas');
+              cv.width = Math.max(1, Math.round(vp.width));
+              cv.height = Math.max(1, Math.round(vp.height));
+              var ctx = cv.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, cv.width, cv.height);
+              return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
+                out.push({ canvas: cv, page: no });
+              });
+            });
+          });
+        })(p);
+      }
+      return chain.then(function () { return out; });
+    });
+  });
+}
+function rcvLoadPdf(file) {
+  return rcvPdfToCanvases(file).then(function (pages) {
+    if (!pages.length) throw new Error('PDF에서 페이지를 찾지 못했습니다.');
+    pages.forEach(function (p) {
+      rcvPushPieces(p.canvas, rcvBaseName(file.name) + ' p' + p.page);
+    });
+  });
+}
+function rcvLoadOne(file) {
+  var name = str(file.name).toLowerCase();
+  if (/\.pdf$/.test(name) || str(file.type).indexOf('pdf') >= 0) return rcvLoadPdf(file);
+  return rcvLoadImage(file);
+}
+
+/* ---------------- AI 응답 정리 ---------------- */
+function rcvNormDate(v) {
+  var s = str(v).trim();
+  if (!s) return '';
+  var m = /(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
+  if (m) {
+    var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return y + '-' + pad2(mo) + '-' + pad2(d);
+  }
+  m = /(\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
+  if (m) {
+    var y2 = 2000 + Number(m[1]), mo2 = Number(m[2]), d2 = Number(m[3]);
+    if (mo2 >= 1 && mo2 <= 12 && d2 >= 1 && d2 <= 31) return y2 + '-' + pad2(mo2) + '-' + pad2(d2);
+  }
+  m = /(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
+  if (m) {
+    var mo3 = Number(m[1]), d3 = Number(m[2]);
+    if (mo3 >= 1 && mo3 <= 12 && d3 >= 1 && d3 <= 31) return String(new Date().getFullYear()) + '-' + pad2(mo3) + '-' + pad2(d3);
+  }
+  m = /(20\d{2})(\d{2})(\d{2})/.exec(s);
+  if (m) return m[1] + '-' + m[2] + '-' + m[3];
+  return '';
+}
+function rcvNormCat(v) {
+  var s = str(v).replace(/\s+/g, '').toLowerCase();
+  if (!s) return '';
+  if (s === 'fuel' || s === 'stay' || s === 'meal' || s === 'etc') return s;
+  if (/유류|주유|기름|통행|주차|톨게|하이패스|fuel|gas|oil|toll|parking/.test(s)) return 'fuel';
+  if (/숙박|숙소|호텔|모텔|펜션|여관|stay|hotel|lodg/.test(s)) return 'stay';
+  if (/식대|식사|음식|밥|커피|카페|식당|meal|food|lunch|dinner|cafe/.test(s)) return 'meal';
+  if (/기타|잡비|기타경비|etc|other|misc/.test(s)) return 'etc';
+  return '';
+}
+function rcvAmountNum(v) {
+  var s = str(v).replace(/[,\s원₩]/g, '');
+  var n = Number(s);
+  return isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+function rcvParseJson(text) {
+  var s = str(text).trim();
+  if (!s) return null;
+  s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+  var i = s.indexOf('{'), j = s.lastIndexOf('}');
+  var body = (i >= 0 && j > i) ? s.slice(i, j + 1) : s;
+  var o = null;
+  try { o = JSON.parse(body); } catch (e) { o = null; }
+  if (!o || typeof o !== 'object') return null;
+  var amount = o.amount != null ? o.amount : (o.total != null ? o.total : (o['금액'] != null ? o['금액'] : ''));
+  var memo = o.memo != null ? o.memo : (o['상호'] != null ? o['상호'] : (o['상호명'] != null ? o['상호명'] : (o['내역'] != null ? o['내역'] : (o.vendor != null ? o.vendor : ''))));
+  var date = o.date != null ? o.date : (o['날짜'] != null ? o['날짜'] : (o['결제일'] != null ? o['결제일'] : ''));
+  var cat = o.category != null ? o.category : (o['분류'] != null ? o['분류'] : (o.type != null ? o.type : ''));
+  return {
+    date: rcvNormDate(date),
+    cat: rcvNormCat(cat) || 'etc',
+    amount: rcvAmountNum(amount) ? String(rcvAmountNum(amount)) : '',
+    memo: str(memo).replace(/\s+/g, ' ').trim().slice(0, 40)
+  };
+}
+function rcvPrompt() {
+  return 'You read ONE Korean receipt (photo or scan) and answer with JSON only. '
+    + 'Fields: "date" (payment date as YYYY-MM-DD; if the year is missing use ' + new Date().getFullYear() + '), '
+    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비"), '
+    + '"amount" (integer in Korean won, digits only, no commas), '
+    + '"memo" (store name or a short description, at most 20 characters). '
+    + 'Use "" when a value is not visible. Do not add any text outside the JSON. '
+    + 'Example: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국"}';
+}
+function rcvRecognize(piece) {
+  var b64 = str(piece.dataUrl).split(',')[1] || '';
+  if (!b64) return Promise.reject(new Error('이미지를 준비하지 못했습니다.'));
+  var prompt = rcvPrompt();
+  var body = {
+    model: aiCfg.model,
+    stream: false,
+    format: 'json',
+    options: { temperature: 0 },
+    messages: [
+      { role: 'system', content: prompt },
+      { role: 'user', content: '이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요.', images: [b64] }
+    ]
+  };
+  return aiRequest('/api/chat', body, 180000).catch(function (e) {
+    if (e && e.status === 404) {
+      return aiRequest('/api/generate', {
+        model: aiCfg.model, stream: false, format: 'json',
+        options: { temperature: 0 },
+        prompt: prompt + '\n\n이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요.',
+        images: [b64]
+      }, 180000);
+    }
+    throw e;
+  }).then(function (data) {
+    var text = '';
+    if (data && data.message && typeof data.message.content === 'string') text = data.message.content;
+    else if (data && typeof data.response === 'string') text = data.response;
+    var out = rcvParseJson(text);
+    if (!out) throw new Error('AI 응답을 이해하지 못했습니다.');
+    out.label = piece.label;
+    out.checked = !!(out.amount || out.memo || out.date);
+    return out;
+  });
+}
+function rcvCheckedTotal() {
+  var t = 0;
+  arr(rcv && rcv.results).forEach(function (r) {
+    if (r.checked) t += rcvAmountNum(r.amount);
+  });
+  return t;
+}
+function rcvProgressHTML() {
+  if (!rcv) return '';
+  if (rcv.err) return '<div class="rcv-err">' + icon('alert', 15) + '<span>' + esc(rcv.err) + '</span></div>';
+  if (!rcv.pieces.length) return '';
+  var done = 0;
+  rcv.pieces.forEach(function (p) { if (p.done) done += 1; });
+  var total = rcv.pieces.length;
+  var pct = total ? Math.round(done / total * 100) : 0;
+  var msg = rcv.busy
+    ? ('영수증을 읽는 중입니다… ' + done + ' / ' + total + (rcv.step ? ' · ' + esc(rcv.step) : ''))
+    : (done ? ('조각 ' + total + '개 · 인식 완료 ' + done + '개') : (total + '개 조각을 찾았습니다. 이제 로컬 AI로 읽습니다.'));
+  return '<div class="rcv-bar"><span style="width:' + pct + '%"></span></div>'
+    + '<div class="rcv-step">' + msg + (rcv.busy ? ' <button type="button" class="link" data-action="rcv-cancel">중지</button>' : '') + '</div>';
+}
+function rcvPreviewHTML() {
+  if (!rcv || !rcv.results.length) {
+    return '<div class="rcv-empty">아직 인식한 영수증이 없습니다.'
+      + (rcv && rcv.pieces.length && !rcv.busy ? '<br>인식 결과가 없으면 위 설정에서 연결 상태를 확인해 주세요.' : '') + '</div>';
+  }
+  var rows = rcv.results.map(function (r, i) {
+    return '<tr' + (r.checked ? '' : ' class="off"') + '>'
+      + '<td class="rcv-chk"><input type="checkbox" data-rc-check="' + i + '"' + (r.checked ? ' checked' : '') + ' aria-label="이 영수증 반영"></td>'
+      + '<td class="nowrap"><input type="date" data-rc-field="date" data-i="' + i + '" value="' + esc(r.date) + '" aria-label="날짜"></td>'
+      + '<td><select data-rc-field="cat" data-i="' + i + '" aria-label="분류">' + options(RCV_CATS, r.cat || 'etc') + '</select></td>'
+      + '<td class="num"><input type="text" inputmode="numeric" data-rc-field="amount" data-i="' + i + '" value="' + esc(r.amount) + '" aria-label="금액"></td>'
+      + '<td><input type="text" data-rc-field="memo" data-i="' + i + '" value="' + esc(r.memo) + '" maxlength="40" aria-label="상호 또는 내역"></td>'
+      + '<td class="muted" style="font-size:11px">' + esc(r.label) + '</td>'
+      + '</tr>';
+  }).join('');
+  return '<div class="rcv-table-wrap"><table class="table rcv-table"><thead><tr>'
+    + '<th class="rcv-chk"></th><th style="min-width:130px">날짜</th><th style="min-width:110px">분류</th>'
+    + '<th class="num" style="min-width:100px">금액</th><th style="min-width:150px">상호 / 내역</th><th>조각</th>'
+    + '</tr></thead><tbody>' + rows + '</tbody>'
+    + '<tfoot><tr><td colspan="3">선택한 금액 합계</td><td class="num" id="rcvTotal">' + won(rcvCheckedTotal()) + '</td><td colspan="2"></td></tr></tfoot>'
+    + '</table></div>';
+}
+function rcvSyncApply() {
+  var btn = document.getElementById('rcvApplyBtn');
+  if (btn) {
+    var n = 0;
+    arr(rcv && rcv.results).forEach(function (r) { if (r.checked) n += 1; });
+    btn.textContent = n + '건 정산서에 채우기';
+    btn.disabled = !n;
+  }
+  var tot = document.getElementById('rcvTotal');
+  if (tot) tot.textContent = won(rcvCheckedTotal());
+}
+function rcvPaint() {
+  if (!rcv) return;
+  var det = document.querySelector('.ai-set');
+  if (det && rcv.err && det.setAttribute) det.setAttribute('open', 'open');
+  var prog = document.getElementById('rcvProgress');
+  if (prog) prog.innerHTML = rcvProgressHTML();
+  var prev = document.getElementById('rcvPreview');
+  if (prev) prev.innerHTML = rcvPreviewHTML();
+  rcvSyncApply();
+}
+function rcvBody() {
+  var rep = travelCur();
+  var staff = travIsStaff(rep);
+  var kind = staff ? '상용직' : '일용직';
+  var who = rep ? (trvPersonBare(rep) || '이름 미입력') : '';
+  return '<div class="modal-body rcv-modal">'
+    + '<div class="rcv-head">' + icon('receipt', 18)
+    + '<div><b>' + esc(who) + ' · ' + esc(kind) + ' 정산서에 채웁니다</b>'
+    + '<div class="muted">영수증 사진·PDF를 올리면 이 PC의 로컬 AI(Ollama)가 날짜·분류·금액·상호를 읽습니다. 읽은 내용은 표에서 확인·수정한 뒤에 정산서에 들어갑니다.'
+    + (staff ? '' : '<br>일용직 양식에는 상호 칸이 없어, 상호명은 비고(데이터)로 저장되고 엑셀에는 금액만 들어갑니다.')
+    + '</div></div></div>'
+    + '<details class="ai-set"' + ((rcv && rcv.err) || aiState.status === 'off' ? ' open' : '') + '>'
+    + '<summary>로컬 AI 설정 (Ollama) <span class="badge ' + aiBadgeCls() + '">' + esc(aiBadgeText()) + '</span></summary>'
+    + '<div class="ai-set-body">'
+    + '<div class="ai-set-row">'
+    + '<label class="trv-field"><span>Ollama 주소</span><input type="text" id="aiEndpoint" value="' + esc(aiCfg.endpoint) + '" placeholder="http://localhost:11434" autocomplete="off"></label>'
+    + '<label class="trv-field"><span>모델명</span><input type="text" id="aiModel" value="' + esc(aiCfg.model) + '" placeholder="qwen2.5vl:7b" autocomplete="off"></label>'
+    + '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-check">' + icon('refresh', 14) + ' 연결 확인</button>'
+    + '</div>'
+    + '<div id="aiCheckMsg" class="ai-check-msg ' + (aiState.status === 'off' ? 'bad' : (aiState.status === 'ok' ? 'good' : '')) + '">' + esc(aiState.msg) + '</div>'
+    + '<div class="ai-help">'
+    + '<b>Windows에서 한 번만 준비하면 됩니다.</b><br>'
+    + '1) Ollama를 설치한 뒤 명령 프롬프트에서 <code>ollama pull ' + esc(aiCfg.model) + '</code> 를 실행해 모델을 받습니다.<br>'
+    + '2) 브라우저에서 이 앱이 로컬 AI를 부를 수 있도록 환경 변수 <code>OLLAMA_ORIGINS=*</code> 를 넣고 Ollama를 다시 시작합니다. (명령 프롬프트에서 <code>setx OLLAMA_ORIGINS *</code> 실행 후 Ollama 재시작)<br>'
+    + '3) <b>연결 확인</b>을 눌러 위 배지가 <b>로컬 AI 연결됨</b>으로 바뀌면 사용할 수 있습니다.<br>'
+    + '<span class="muted">https 주소(github.io)에서 localhost 연결이 막히면 이 페이지를 PC에 내려받아 파일로 열어 쓰면 확실합니다. 회사 보안 프로그램이 막는 경우도 있습니다.</span>'
+    + '</div></div></details>'
+    + '<div class="rcv-drop" id="rcvDrop" data-action="rcv-pick" role="button" tabindex="0" aria-label="영수증 이미지 또는 PDF 올리기">'
+    + icon('upload', 22)
+    + '<b>영수증 이미지·PDF를 끌어다 놓거나 눌러서 고르세요</b>'
+    + '<span class="muted">jpg · jpeg · png · webp · pdf · 여러 개를 한 번에 올릴 수 있습니다.</span>'
+    + '</div>'
+    + '<input type="file" id="rcvFile" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" multiple hidden>'
+    + '<label class="px-check"><input type="checkbox" id="rcvSplit" data-rc-opt="split"' + (aiCfg.split ? ' checked' : '') + '><span>한 페이지에 영수증이 여러 개면 여백을 보고 자동으로 나눠 인식</span></label>'
+    + '<div id="rcvProgress" class="rcv-progress"></div>'
+    + '<div id="rcvPreview" class="rcv-preview"></div>'
+    + '</div>';
+}
+function rcvFoot() {
+  return '<button type="button" class="btn btn-ghost" data-action="close-modal">취소</button>'
+    + '<button type="button" class="btn btn-primary" id="rcvApplyBtn" data-action="rcv-apply">0건 정산서에 채우기</button>';
+}
+function rcvRenderModal() {
+  openModal({ title: '영수증 자동 채우기 (로컬 AI)', wide: true, body: rcvBody(), foot: rcvFoot() });
+  rcvBindDrop();
+  rcvPaint();
+}
+function rcvOpen() {
+  if (!travelCur()) { toast('정산서를 먼저 열어 주세요.', 'alert'); return; }
+  rcvNewState();
+  rcvRenderModal();
+  if (aiState.status !== 'ok') {
+    aiCheck(true).then(function () {
+      /* 확인이 끝날 때까지 창을 닫았다면 다시 열지 않는다 */
+      if (document.querySelector('.rcv-modal') && rcv && !rcv.pieces.length) rcvRenderModal();
+    });
+  }
+}
+function rcvBindDrop() {
+  var drop = document.getElementById('rcvDrop');
+  if (!drop || !drop.addEventListener || drop.getAttribute('data-bound') === '1') return;
+  drop.setAttribute('data-bound', '1');
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      if (ev === 'drop') drop.classList.remove('over');
+    });
+  });
+  drop.addEventListener('drop', function (e) {
+    var files = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files : null;
+    if (files && files.length) rcvAddFiles(files);
+  });
+}
+function rcvPickFiles() {
+  var el = document.getElementById('rcvFile');
+  if (el) el.click();
+}
+function rcvAddFiles(files) {
+  if (!rcv) return;
+  var list = [];
+  for (var i = 0; i < files.length; i++) list.push(files[i]);
+  list = list.filter(rcvIsSupported);
+  if (!list.length) { toast('이미지(jpg·png·webp)와 PDF만 올릴 수 있습니다.', 'alert'); return; }
+  if (rcv.busy) { toast('인식이 끝난 뒤에 올려 주세요.', 'alert'); return; }
+  rcv.err = '';
+  rcv.busy = true;
+  rcv.step = '파일을 여는 중';
+  rcvPaint();
+  var chain = Promise.resolve();
+  list.forEach(function (f) {
+    chain = chain.then(function () {
+      rcv.step = f.name;
+      rcvPaint();
+      return rcvLoadOne(f);
+    });
+  });
+  chain.then(function () {
+    rcv.busy = false;
+    rcv.step = '';
+    rcvPaint();
+    return rcvRun();
+  }).catch(function (e) {
+    rcv.busy = false;
+    rcv.step = '';
+    rcv.err = (e && e.message) || '영수증을 읽지 못했습니다.';
+    rcvPaint();
+    toast(rcv.err, 'alert');
+  });
+}
+function rcvRun() {
+  if (!rcv || !rcv.pieces.length) return Promise.resolve();
+  if (aiState.status !== 'ok') {
+    rcv.err = '로컬 AI에 연결되어 있지 않습니다. 위 설정에서 Ollama 주소를 확인하고 연결 확인을 눌러 주세요.';
+    rcvPaint();
+    return Promise.resolve();
+  }
+  if (!aiModelReady()) {
+    rcv.err = 'Ollama는 연결됐지만 "' + aiCfg.model + '" 모델이 없습니다. 명령 프롬프트에서 ollama pull ' + aiCfg.model + ' 을 실행해 주세요.';
+    rcvPaint();
+    return Promise.resolve();
+  }
+  var todo = rcv.pieces.filter(function (p) { return !p.done; });
+  if (!todo.length) return Promise.resolve();
+  rcv.busy = true;
+  rcv.cancel = false;
+  rcv.err = '';
+  rcvPaint();
+  var chain = Promise.resolve();
+  todo.forEach(function (piece) {
+    chain = chain.then(function () {
+      if (rcv.cancel) return null;
+      rcv.step = piece.label;
+      rcvPaint();
+      return rcvRecognize(piece).then(function (res) {
+        piece.done = true;
+        piece.error = '';
+        if (res) rcv.results.push(res);
+      }).catch(function (e) {
+        piece.done = true;
+        piece.error = (e && e.message) || '인식 실패';
+      }).then(function () { rcvPaint(); });
+    });
+  });
+  return chain.then(function () {
+    rcv.busy = false;
+    rcv.step = '';
+    var fails = rcv.pieces.filter(function (p) { return p.error; });
+    if (fails.length && !rcv.results.length) rcv.err = '인식하지 못했습니다: ' + fails[0].error;
+    rcvPaint();
+  });
+}
+function rcvSetField(i, field, value) {
+  if (!rcv || !rcv.results[i]) return;
+  var r = rcv.results[i];
+  if (field === 'cat') r.cat = rcvNormCat(value) || 'etc';
+  else if (field === 'amount') r.amount = str(value).replace(/[^0-9]/g, '').slice(0, 12);
+  else if (field === 'date') r.date = isISODate(value) ? value : '';
+  else if (field === 'memo') r.memo = str(value).slice(0, 40);
+  rcvSyncApply();
+}
+function rcvToggle(i, on) {
+  if (rcv && rcv.results[i]) rcv.results[i].checked = !!on;
+  var box = document.querySelector('[data-rc-check="' + i + '"]');
+  if (box && box.closest) {
+    var tr = box.closest('tr');
+    if (tr && tr.classList) tr.classList.toggle('off', !on);
+  }
+  rcvSyncApply();
+}
+/* 금액·공사·비고가 모두 비어 있는 행(새 정산서의 기본 줄) */
+function rcvRowBlank(r) {
+  if (!r) return false;
+  if (str(r.no).trim() || str(r.client).trim() || str(r.note).trim() || trvNum(r.people)) return false;
+  for (var i = 0; i < TRAVEL_AMOUNTS.length; i++) {
+    if (str(r[TRAVEL_AMOUNTS[i].key]).trim()) return false;
+  }
+  return true;
+}
+/* 정산서의 빈 칸을 채우고, 칸이 없으면 행을 추가한다 (기존 값은 건드리지 않는다) */
+function rcvFindTargetRow(rep, date, cat) {
+  var rows = arr(rep.rows), i, r;
+  /* 1) 같은 날짜 행의 빈 칸 */
+  if (date) {
+    for (i = 0; i < rows.length; i++) {
+      r = rows[i];
+      if (r.date === date && !str(r[cat]).trim()) return r;
+    }
+  }
+  /* 2) 아직 아무것도 안 적은 행 — 날짜도 비었거나 오늘(새 정산서 기본 줄)이면 날짜를 맞춰 쓴다 */
+  for (i = 0; i < rows.length; i++) {
+    r = rows[i];
+    if (!rcvRowBlank(r)) continue;
+    if (!date) return r;
+    if (!str(r.date).trim() || r.date === todayISO()) { r.date = date; return r; }
+  }
+  return null;
+}
+function rcvFillReport(rep, items) {
+  var max = travMaxRows(rep);
+  var staff = travIsStaff(rep);
+  var st = { applied: 0, added: 0, skipped: 0 };
+  var list = arr(items).slice().sort(function (a, b) { return str(a.date).localeCompare(str(b.date)); });
+  list.forEach(function (it) {
+    var cat = rcvNormCat(it.cat) || 'etc';
+    if (staff && cat === 'material') cat = 'etc';
+    var amt = rcvAmountNum(it.amount);
+    var memo = str(it.memo).trim().slice(0, 40);
+    var date = isISODate(it.date) ? it.date : '';
+    if (!amt && !memo) { st.skipped += 1; return; }
+    var row = rcvFindTargetRow(rep, date, cat);
+    if (!row) {
+      if (arr(rep.rows).length >= max) { st.skipped += 1; return; }
+      row = emptyTravelRow(date);
+      rep.rows.push(row);
+      st.added += 1;
+    }
+    if (amt) row[cat] = String(amt);
+    if (memo && !str(row.note).trim()) row.note = memo;
+    st.applied += 1;
+  });
+  return st;
+}
+function rcvApplyNow() {
+  var rep = travelCur();
+  if (!rep) { toast('정산서를 먼저 열어 주세요.', 'alert'); return; }
+  var items = arr(rcv && rcv.results).filter(function (r) { return r.checked; });
+  if (!items.length) { toast('반영할 영수증을 골라 주세요.', 'alert'); return; }
+  var st = rcvFillReport(rep, items);
+  if (!st.applied) {
+    toast('정산서에 채울 영수증이 없습니다. 날짜와 금액을 확인해 주세요.', 'alert');
+    return;
+  }
+  saveTravel();
+  closeModal();
+  render();
+  toast('정산서에 ' + st.applied + '건을 채웠습니다.'
+    + (st.added ? ' (행 ' + st.added + '개 추가)' : '')
+    + (st.skipped ? ' · 날짜·금액이 없어 ' + st.skipped + '건은 건너뜀' : ''));
+}
+function rcvCancelRun() {
+  if (!rcv) return;
+  rcv.cancel = true;
+  toast('인식을 중지했습니다. 지금까지 읽은 결과는 그대로 남습니다.');
+}
+
 /* ------------------------- events ------------------------- */
 function closestBy(el, sel) {
   while (el && el.nodeType === 1) {
@@ -10114,6 +11561,15 @@ document.addEventListener('click', function (e) {
     case 'edit-task': openTaskModal(id); break;
     case 'del-task': deleteTask(id); break;
     case 'new-project': openProjectModal(); break;
+    case 'px-open': pxOpen(); break;
+    case 'px-tab': pxSwitchTab(el.getAttribute('data-tab')); break;
+    case 'px-pick': pxPickFile(); break;
+    case 'px-apply': pxApplyNow(); break;
+    case 'rcv-open': rcvOpen(); break;
+    case 'rcv-pick': rcvPickFiles(); break;
+    case 'rcv-apply': rcvApplyNow(); break;
+    case 'rcv-cancel': rcvCancelRun(); break;
+    case 'ai-check': aiCheck(false); break;
     case 'project-view': setProjectViewMode(el.getAttribute('data-mode')); break;
     case 'project-sort': sortProjectsByNo(); break;
     case 'reset-project-filter': resetProjectFilter(); break;
@@ -10271,6 +11727,49 @@ document.addEventListener('change', function (e) {
     el.value = '';
     return;
   }
+  if (el.id === 'pxFile') {
+    if (el.files && el.files[0]) pxLoadFile(el.files[0]);
+    el.value = '';
+    return;
+  }
+  if (el.id === 'rcvFile') {
+    if (el.files && el.files.length) rcvAddFiles(el.files);
+    el.value = '';
+    return;
+  }
+  if (el.getAttribute && el.getAttribute('data-px-opt')) {
+    if (!pxBulk) return;
+    pxBulk[el.getAttribute('data-px-opt')] = !!el.checked;
+    pxRefresh();
+    return;
+  }
+  if (el.getAttribute && el.getAttribute('data-rc-opt')) {
+    aiCfg.split = !!el.checked;
+    aiSaveCfg();
+    return;
+  }
+  if (el.getAttribute && el.getAttribute('data-rc-field')) {
+    rcvSetField(Number(el.getAttribute('data-i')), el.getAttribute('data-rc-field'), el.value);
+    return;
+  }
+  if (el.getAttribute && el.getAttribute('data-rc-check') !== null && el.getAttribute('data-rc-check') !== undefined) {
+    rcvToggle(Number(el.getAttribute('data-rc-check')), el.checked);
+    return;
+  }
+  if (el.id === 'aiEndpoint') {
+    aiCfg.endpoint = str(el.value).trim() || AI_DEFAULT_ENDPOINT;
+    aiSaveCfg();
+    aiState.status = 'unknown';
+    aiPaintBadges();
+    return;
+  }
+  if (el.id === 'aiModel') {
+    aiCfg.model = str(el.value).trim() || AI_DEFAULT_MODEL;
+    aiSaveCfg();
+    aiState.status = 'unknown';
+    aiPaintBadges();
+    return;
+  }
   if (el.id === 'laborWorkerImportFile') {
     if (el.files && el.files[0]) laborWorkerImportFile(el.files[0]);
     el.value = '';
@@ -10349,6 +11848,10 @@ document.addEventListener('input', function (e) {
   if (el.getAttribute) {
     var vxField = el.getAttribute('data-vx');
     if (vxField) { vendorFormCalc(el.form); return; }
+    var rcField = el.getAttribute('data-rc-field');
+    if (rcField) { rcvSetField(Number(el.getAttribute('data-i')), rcField, el.value); return; }
+    var pxOpt = el.getAttribute('data-px-opt');
+    if (pxOpt) { if (pxBulk) { pxBulk[pxOpt] = !!el.checked; pxRefresh(); } return; }
     var tField = el.getAttribute('data-trv');
     if (tField === 'person' && (el.tagName || '').toUpperCase() === 'SELECT') return;  /* 목록 선택은 change 에서 처리 */
     if (tField) { travelSetField(tField, el.value); return; }
@@ -10358,6 +11861,7 @@ document.addEventListener('input', function (e) {
     if (rField) { travelSetRowField(Number(el.getAttribute('data-i')), rField, el.value); return; }
   }
   if (!el.id) return;
+  if (el.id === 'pxText') { pxSyncText(el.value); return; }
   if (el.id === 'globalSearch') { renderSearchPop(el.value); return; }
   if (el.id === 'vendorSearch') {
     var vfs = vendorFilterState();
