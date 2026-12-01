@@ -980,6 +980,29 @@ ul{margin:0;padding:0;list-style:none}
 .f-hint{font-size:11px;font-weight:700;color:#94A3B8;min-height:0}
 .f-hint:empty{display:none}
 @media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}.f textarea.note-area{min-height:130px}}
+
+/* ============ 검색형 프로젝트 선택 ============ */
+.ss{position:relative;display:block;width:100%;min-width:0}
+select.ss-native{display:none!important}
+.ss-input{padding-right:36px!important;text-overflow:ellipsis}
+.ss-input.is-picked{font-weight:700}
+.ss-input:disabled{background:#F8FAFC;color:#94A3B8;cursor:not-allowed}
+.ss-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#94A3B8;font-size:12px;line-height:1;font-weight:800}
+.ss-clear:hover{background:#F1F5F9;color:#475569}
+.ss-clear[hidden]{display:none}
+.ss-panel{position:fixed;z-index:420;background:#fff;border:1px solid #D8E1EE;border-radius:12px;box-shadow:0 18px 44px rgba(15,30,54,.18);padding:5px;max-height:272px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ss-panel[hidden]{display:none}
+.ss-count{display:block;font-size:10.5px;font-weight:800;color:#94A3B8;padding:4px 10px 5px;letter-spacing:.2px}
+.ss-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:9px 10px;border-radius:9px;font-family:inherit;font-size:13px;font-weight:700;color:#22314A;line-height:1.35;cursor:pointer}
+.ss-item .ss-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ss-item .ss-code{flex:0 0 auto;font-size:11px;font-weight:800;color:#1D4ED8;background:#EFF6FF;border:1px solid #DCE9FB;border-radius:6px;padding:2px 6px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.ss-item:hover,.ss-item.on{background:#EEF4FE;color:#1D4ED8}
+.ss-item.on .ss-code{background:#fff}
+.ss-item.sel{background:#F6F9FF}
+.ss-item.sel .ss-name{color:#1D4ED8}
+.ss-item .ss-name.none{color:#94A3B8;font-weight:700}
+.ss-empty{padding:16px 12px;text-align:center;font-size:12.5px;font-weight:700;color:#94A3B8;line-height:1.6}
+@media (max-width:640px){.ss-item{padding:10px}.ss-panel{max-height:260px}}
 </style>
 </head>
 <body>
@@ -2124,7 +2147,7 @@ function siteOptions(current, placeholder) {
 function projectOptions(current) {
   var out = '<option value="">프로젝트 선택 안 함</option>';
   db.projects.forEach(function (p) {
-    out += '<option value="' + p.id + '"' + (p.id === current ? ' selected' : '') + '>' + esc(projectPickLabel(p)) + '</option>';
+    out += '<option value="' + p.id + '"' + (p.id === current ? ' selected' : '') + '>' + esc(projectComboLabel(p)) + '</option>';
   });
   return out;
 }
@@ -2534,6 +2557,17 @@ function projectPickLabel(p) {
   if (nm) return nm;
   if (cl) return no ? (cl + ' (' + no + ')') : cl;
   return no || '(이름 없음)';
+}
+/* 프로젝트 선택 드롭다운의 한 줄 이름 — [공사코드] 발주처 · 프로젝트명 */
+function projectComboLabel(p) {
+  if (!p) return '';
+  var nm = str(p.name).trim(), cl = str(p.client).trim(), no = str(p.no).trim();
+  var head = no ? '[' + no + '] ' : '';
+  var body;
+  if (cl && nm && cl !== nm) body = cl + ' · ' + nm;
+  else body = cl || nm || '';
+  if (!body) body = '(이름 없음)';
+  return head + body;
 }
 /* 표·카드의 프로젝트명 칸 — 비어 있으면 '-' (업체 결제 현황에서 온 항목) */
 function projectNameCell(p) {
@@ -3491,7 +3525,7 @@ function openTaskModal(id, preset) {
     + '</div></div>'
     + '<div class="f"><label for="taskSite">현장</label><select id="taskSite" name="siteId">' + siteOptions(d.siteId) + '</select>'
     + '<span class="f-hint" data-site-hint></span></div>'
-    + '<div class="f"><label for="taskProject">프로젝트</label><select id="taskProject" name="projectId">' + projectOptions(d.projectId) + '</select></div>'
+    + '<div class="f"><label for="taskProject">프로젝트</label><select id="taskProject" name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select></div>'
     + newProjectField()
     + '<div class="f full"><div class="f-label-row"><label for="taskNote">메모</label>'
     + '<button type="button" class="note-clear" data-action="clear-note" title="메모 내용을 한 번에 지웁니다" aria-label="메모 지우기">'
@@ -3885,7 +3919,7 @@ function openDocModal(id, preset) {
     + '<div class="f"><label>제출상태</label><select name="status">'
     + options([['writing', '작성중'], ['submitted', '제출완료'], ['fix', '보완필요']], d.status) + '</select></div>'
     + '<div class="f"><label>마감일</label><input type="date" name="due" value="' + esc(d.due) + '"></div>'
-    + '<div class="f"><label>프로젝트</label><select name="projectId">' + projectOptions(d.projectId) + '</select></div>'
+    + '<div class="f"><label>프로젝트</label><select name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select></div>'
     + newProjectField()
     + '<div class="f full"><label>메모</label><textarea name="memo" maxlength="500" placeholder="제출처·보완 요청 등">' + esc(d.memo) + '</textarea></div>'
     + '</div></form>';
@@ -3928,7 +3962,7 @@ function openEventModal(id, presetDate) {
     + '<input name="title" maxlength="100" value="' + esc(d.title) + '" placeholder="예) 발주처 미팅"></div>'
     + '<div class="f"><label>날짜 <span class="req">*</span></label><input type="date" name="date" value="' + esc(d.date) + '"></div>'
     + '<div class="f"><label>구분</label><select name="type">' + options([['company', '회사'], ['personal', '개인']], d.type) + '</select></div>'
-    + '<div class="f"><label>프로젝트</label><select name="projectId">' + projectOptions(d.projectId) + '</select></div>'
+    + '<div class="f"><label>프로젝트</label><select name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select></div>'
     + newProjectField()
     + '<div class="f full"><label>메모</label><textarea name="memo" maxlength="500" placeholder="장소·준비물 등">' + esc(d.memo) + '</textarea></div>'
     + '<div class="f full"><label class="check-line"><input type="checkbox" name="done" value="1"' + (d.done ? ' checked' : '') + '> 완료한 일정으로 표시</label></div>'
@@ -4909,7 +4943,7 @@ function viewLaborFind() {
     + '<span class="labor-find-tilde">~</span>'
     + '<label class="labor-find-field"><span>종료일</span><input type="date" value="' + esc(f.end) + '" data-action="labor-find-date" data-role="end" aria-label="조회 종료일"></label>'
     + '<div class="labor-find-field"><span>빠른 기간</span><div class="labor-presets">' + presetBtns + '</div></div>'
-    + '<div class="labor-find-field grow"><span>프로젝트(공사)</span><select data-action="labor-find-project" aria-label="프로젝트(공사) 선택"'
+    + '<div class="labor-find-field grow"><span>프로젝트(공사)</span><select data-action="labor-find-project" data-ss="project" aria-label="프로젝트(공사) 선택"'
     + (cands.length ? '' : ' disabled') + '>' + options(pairs, f.project) + '</select></div>'
     + '</div>';
   var matchText = '';
@@ -8390,7 +8424,7 @@ function viewTravelFind() {
     + '<span class="labor-find-tilde">~</span>'
     + '<label class="labor-find-field"><span>종료일</span><input type="date" value="' + esc(f.end) + '" data-action="travel-find-date" data-role="end" aria-label="조회 종료일"></label>'
     + '<div class="labor-find-field"><span>빠른 기간</span><div class="labor-presets">' + presetBtns + '</div></div>'
-    + '<div class="labor-find-field grow"><span>프로젝트(공사)</span><select data-action="travel-find-project" aria-label="프로젝트(공사) 선택"'
+    + '<div class="labor-find-field grow"><span>프로젝트(공사)</span><select data-action="travel-find-project" data-ss="project" aria-label="프로젝트(공사) 선택"'
     + (cands.length ? '' : ' disabled') + '>' + options(pairs, f.project) + '</select></div>'
     + '</div>';
   var bits = ['<span>조회 기간 <b>' + esc(travelFindRangeText(f)) + '</b></span>'];
@@ -9242,7 +9276,7 @@ function openVendorModal(id) {
     amt1: '', amt2: '', amt3: '', date1: '', date2: '', date3: '',
     billed: '', submit: '', attach: '', tax: '', warrantyNo: '', updated: ''
   };
-  var projects = vendorProjectList();
+  var projects = vendorModalProjects();
   var pick = '<option value="">직접 입력</option>' + projects.map(function (p) {
     var val = (p.code || '') + '||' + (p.name || '');
     var label = (p.code ? '[' + p.code + '] ' : '') + (p.name || p.client || '이름 없음') + (p.client && p.name && p.client !== p.name ? ' · ' + p.client : '');
@@ -9253,7 +9287,7 @@ function openVendorModal(id) {
   var body = '<form id="vendorForm" class="modal-body vx-form" data-id="' + (x ? x.id : '') + '" novalidate>'
     + '<div class="form-grid">'
     + '<div class="f full"><label>등록 프로젝트에서 선택</label>'
-    + '<select id="vendorProjectPick" name="projectPick">' + pick + '</select>'
+    + '<select id="vendorProjectPick" name="projectPick" data-ss="project">' + pick + '</select>'
     + '<span class="hint">선택하면 프로젝트 코드와 공사명이 자동으로 채워집니다. 직접 입력해도 됩니다.</span></div>'
     + '<div class="f"><label>프로젝트(공사코드)</label>'
     + '<input name="code" maxlength="40" value="' + esc(vxVal(d, 'code')) + '" placeholder="예) 202601006" autocomplete="off"></div>'
@@ -9343,6 +9377,21 @@ function vendorFormCalc(form) {
       + '<span>청구후잔액 <b>' + vxWon(c.V) + '</b></span>'
       + '<span>하자증권 <b>' + esc(c.warranty) + '</b></span>';
   }
+}
+/* 업체 결제 모달의 '등록 프로젝트에서 선택' 목록 — 프로젝트 관리에서 온 항목도 공사코드를 붙인다 */
+function vendorModalProjects() {
+  var seen = {};
+  return vendorProjectList().map(function (p) {
+    if (p.code || !p.projectId) return p;
+    var pr = byId(db.projects, p.projectId);
+    var no = pr ? str(pr.no).trim() : '';
+    return no ? { code: no, name: p.name, client: p.client, projectId: p.projectId } : p;
+  }).filter(function (p) {
+    var k = (p.code || '') + '||' + (p.name || '');
+    if (seen[k]) return false;
+    seen[k] = true;
+    return true;
+  });
 }
 function vendorPickProject(sel) {
   var form = document.getElementById('vendorForm');
@@ -12057,6 +12106,314 @@ window.addEventListener('storage', function (e) {
   }
 });
 
+/* =========================================================
+   검색형 프로젝트 선택 (search select)
+   · <select data-ss="project"> 는 값을 그대로 담는 숨은 상자로 두고,
+     그 옆에 검색 입력창과 목록을 붙인다. 항목을 고르면 select 의 값이 바뀌고
+     change 이벤트가 그대로 올라가므로 현장 자동 선택 같은 기존 동작이 손대지 않고 돈다.
+   · 목록은 화면 맨 위(body)에 fixed 로 띄워 카드·모달의 overflow 에 잘리지 않게 한다.
+   ========================================================= */
+var ssSeq = 0;
+var ssOpenCtx = null;
+
+function ssText(v) { return str(v).replace(/\s+/g, ' ').trim(); }
+/* 띄어쓰기를 지운 검색용 문자열 — '영암 건설' 과 '영암건설' 을 같이 찾는다 */
+function ssKey(v) { return ssText(v).replace(/\s+/g, '').toLowerCase(); }
+
+function ssSelectedLabel(sel) {
+  if (!sel || sel.selectedIndex < 0) return '';
+  return ssText(sel.options[sel.selectedIndex].textContent);
+}
+/* 입력창·✕ 버튼을 지금 select 의 선택값에 맞춥니다 */
+function ssSync(st) {
+  if (!st) return;
+  var label = st.select.value ? ssSelectedLabel(st.select) : '';
+  st.input.value = label;
+  st.input.classList.toggle('is-picked', !!label);
+  st.clear.hidden = !st.select.value;
+}
+function ssStateOf(el) {
+  if (!el || !el._ss) return null;
+  var st = el._ss;
+  if (!st.select || !st.select.isConnected || !st.input || !st.input.isConnected) return null;
+  return st;
+}
+
+/* select 하나를 검색형으로 바꿉니다 */
+function enhanceSearchSelect(sel) {
+  if (!sel || sel.getAttribute('data-ss-done') === '1' || !sel.parentNode) return;
+  sel.setAttribute('data-ss-done', '1');
+  sel.classList.add('ss-native');
+  var id = 'ssPanel' + (++ssSeq);
+  var wrap = document.createElement('span');
+  wrap.className = 'ss';
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'ss-input';
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('spellcheck', 'false');
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', id);
+  input.placeholder = sel.getAttribute('data-ss-placeholder') || '공사코드·발주처·프로젝트명으로 검색';
+  if (sel.disabled) input.disabled = true;
+  if (sel.id) {
+    input.id = sel.id + '-search';
+    var lab = document.querySelector('label[for="' + sel.id + '"]');
+    if (lab) lab.setAttribute('for', input.id);
+  }
+  var clear = document.createElement('button');
+  clear.type = 'button';
+  clear.className = 'ss-clear';
+  clear.setAttribute('aria-label', '프로젝트 선택 지우기');
+  clear.title = '선택 지우기';
+  clear.textContent = '✕';
+  var panel = document.createElement('div');
+  panel.className = 'ss-panel';
+  panel.id = id;
+  panel.setAttribute('role', 'listbox');
+  panel.hidden = true;
+  wrap.appendChild(input);
+  wrap.appendChild(clear);
+  sel.parentNode.insertBefore(wrap, sel.nextSibling);
+  var st = { select: sel, input: input, clear: clear, panel: panel, query: '', active: -1 };
+  input._ss = st;
+  ssSync(st);
+}
+
+/* 검색어에 맞는 항목만 목록에 그립니다 */
+function ssBuild(st, query) {
+  var sel = st.select, q = ssKey(query), html = '', n = 0, total = 0;
+  for (var i = 0; i < sel.options.length; i++) {
+    var o = sel.options[i];
+    var raw = ssText(o.textContent);
+    var isClear = o.value === '';
+    if (!isClear) total++;
+    if (q && isClear) continue;
+    if (q && ssKey(raw).indexOf(q) < 0) continue;
+    n++;
+    var code = '', rest = raw;
+    if (raw.charAt(0) === '[') {
+      var end = raw.indexOf(']');
+      if (end > 1) { code = raw.slice(1, end); rest = raw.slice(end + 1).replace(/^[\s·]+/, ''); }
+    }
+    var picked = !!sel.value && o.value === sel.value;
+    html += '<button type="button" class="ss-item' + (picked ? ' sel' : '') + '" role="option" data-v="' + esc(o.value) + '"'
+      + ' aria-selected="' + (picked ? 'true' : 'false') + '">'
+      + (code ? '<span class="ss-code">' + esc(code) + '</span>' : '')
+      + '<span class="ss-name' + (isClear ? ' none' : '') + '">' + esc(rest || raw) + '</span>'
+      + '</button>';
+  }
+  var head = n ? '<div class="ss-count">' + (q ? '검색 결과 ' + n + '개' : '프로젝트 ' + total + '개') + '</div>' : '';
+  st.panel.innerHTML = head + (n ? html
+    : '<div class="ss-empty">' + (q ? '“' + esc(ssText(query)) + '”에 맞는 프로젝트가 없습니다' : '등록된 프로젝트가 없습니다') + '</div>');
+  st.active = -1;
+}
+
+/* 입력창 바로 아래에 목록을 띄웁니다 (아래가 좁으면 위로) */
+function ssPlace(st) {
+  if (!st) return;
+  if (!st.input.isConnected) { ssClose(); return; }
+  var r = st.input.getBoundingClientRect();
+  var vw = document.documentElement.clientWidth || window.innerWidth || 0;
+  var vh = document.documentElement.clientHeight || window.innerHeight || 0;
+  var w = Math.min(Math.max(Math.round(r.width), 220), Math.max(220, vw - 16));
+  var left = Math.min(Math.max(8, Math.round(r.left)), Math.max(8, vw - w - 8));
+  st.panel.style.width = w + 'px';
+  st.panel.style.left = left + 'px';
+  st.panel.style.top = Math.round(r.bottom + 4) + 'px';
+  var ph = st.panel.offsetHeight;
+  var below = vh - r.bottom - 10;
+  if (ph > below && r.top - 10 > below) {
+    st.panel.style.top = Math.max(8, Math.round(r.top - ph - 4)) + 'px';
+  }
+}
+function ssShow(st, query) {
+  if (!st || st.input.disabled) return;
+  if (!st.input.isConnected) return;
+  if (ssOpenCtx && ssOpenCtx !== st) ssClose();
+  st.query = str(query || '');
+  ssBuild(st, st.query);
+  if (st.panel.parentNode !== document.body) document.body.appendChild(st.panel);
+  st.panel.hidden = false;
+  st.input.setAttribute('aria-expanded', 'true');
+  ssOpenCtx = st;
+  ssPlace(st);
+}
+function ssClose() {
+  var st = ssOpenCtx;
+  if (!st) return;
+  ssOpenCtx = null;
+  st.panel.hidden = true;
+  if (st.panel.parentNode) st.panel.parentNode.removeChild(st.panel);
+  if (st.input) st.input.setAttribute('aria-expanded', 'false');
+}
+/* ↑↓ 로 목록의 항목을 옮겨 다닙니다 */
+function ssGoto(st, dir) {
+  var items = st.panel.querySelectorAll('.ss-item');
+  if (!items.length) return;
+  var i = st.active;
+  if (i < 0) i = dir > 0 ? 0 : items.length - 1;
+  else i = (i + dir + items.length) % items.length;
+  st.active = i;
+  for (var k = 0; k < items.length; k++) items[k].classList.toggle('on', k === i);
+  if (items[i].scrollIntoView) items[i].scrollIntoView({ block: 'nearest' });
+}
+/* 항목을 고르면 select 값을 바꾸고 change 를 그대로 보낸다 */
+function ssChoose(st, value) {
+  if (!st || !st.select || !st.select.isConnected) { ssClose(); return; }
+  var sel = st.select;
+  var changed = sel.value !== value;
+  ssClose();
+  sel.value = value;
+  ssSync(st);
+  if (changed) {
+    try { sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    catch (err) {
+      var ev = document.createEvent('HTMLEvents');
+      ev.initEvent('change', true, true);
+      sel.dispatchEvent(ev);
+    }
+  }
+  if (st.input.isConnected) { try { st.input.focus(); } catch (err2) { } }
+}
+
+/* 문서 전체에 한 번만 거는 위임 처리 */
+/* 목록 안을 누를 때 입력창의 포커스가 빠지지 않게 한다 (스크롤바 끌기는 그대로) */
+document.addEventListener('mousedown', function (e) {
+  var t = e.target;
+  if (t && t.closest && t.closest('.ss-panel') && !t.classList.contains('ss-panel')) e.preventDefault();
+}, true);
+
+document.addEventListener('focusin', function (e) {
+  var st = ssStateOf(e.target);
+  if (!st) return;
+  if (ssOpenCtx === st && !st.panel.hidden) return;
+  ssShow(st, '');
+  if (st.select.value) { try { st.input.select(); } catch (err) { } }
+});
+
+document.addEventListener('input', function (e) {
+  var st = ssStateOf(e.target);
+  if (!st) return;
+  var q = st.input.value;
+  var label = ssSelectedLabel(st.select);
+  /* 선택된 이름 뒤에 글자를 이어 치면 앞의 이름은 검색어에서 뺀다 */
+  if (label && q.indexOf(label) === 0 && q.length > label.length) q = q.slice(label.length);
+  if (label && ssKey(q) === ssKey(label)) q = '';
+  ssShow(st, q);
+});
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  var item = t.closest('.ss-item');
+  if (item) {
+    var st = ssOpenCtx;
+    if (st && item.closest('.ss-panel') === st.panel) ssChoose(st, item.getAttribute('data-v'));
+    return;
+  }
+  var clr = t.closest('.ss-clear');
+  if (clr) {
+    var host = clr.parentNode;
+    var st2 = ssStateOf(host ? host.querySelector('.ss-input') : null);
+    if (st2) ssChoose(st2, '');
+    return;
+  }
+  var inp = t.closest('.ss-input');
+  if (inp) {
+    var st3 = ssStateOf(inp);
+    if (!st3) return;
+    if (ssOpenCtx !== st3 || st3.panel.hidden) ssShow(st3, '');
+  }
+});
+
+/* 키보드: ↑↓ 이동, Enter 선택, Esc 닫기 (모달이 같이 닫히지 않게 capture 에서 먼저 받는다) */
+document.addEventListener('keydown', function (e) {
+  var st = ssStateOf(e.target);
+  if (!st) return;
+  if (e.isComposing || e.keyCode === 229) return;   /* 한글 조합 중 Enter·방향키는 입력기 몫 */
+  var open = ssOpenCtx === st && !st.panel.hidden;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); e.stopPropagation();
+    if (!open) ssShow(st, '');
+    ssGoto(st, e.key === 'ArrowDown' ? 1 : -1);
+    return;
+  }
+  if (e.key === 'Enter') {
+    if (!open) return;
+    e.preventDefault(); e.stopPropagation();
+    var items = st.panel.querySelectorAll('.ss-item');
+    if (!items.length) return;
+    var idx = st.active;
+    /* 검색어 없이 Enter 면 지금 골라둔 항목을 그대로 둔다(처음 항목=선택 안 함을 고르지 않게) */
+    if (idx < 0 && !ssKey(st.query)) {
+      var cur = st.panel.querySelector('.ss-item.sel');
+      for (var c = 0; c < items.length; c++) { if (cur && items[c] === cur) { idx = c; break; } }
+    }
+    if (idx < 0 || idx >= items.length) idx = 0;
+    ssChoose(st, items[idx].getAttribute('data-v'));
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (!open) return;
+    e.preventDefault(); e.stopPropagation();
+    ssClose(); ssSync(st);
+    return;
+  }
+  if (e.key === 'Tab') { ssClose(); ssSync(st); }
+}, true);
+
+document.addEventListener('focusout', function (e) {
+  var st = ssStateOf(e.target);
+  if (!st) return;
+  setTimeout(function () {
+    if (ssOpenCtx !== st) return;
+    if (document.activeElement === st.input) return;
+    ssClose(); ssSync(st);
+  }, 120);
+});
+
+window.addEventListener('scroll', function () {
+  if (ssOpenCtx) ssPlace(ssOpenCtx);
+}, true);
+window.addEventListener('resize', function () {
+  if (ssOpenCtx) ssPlace(ssOpenCtx);
+});
+
+/* 새로 그려진 화면·모달의 select 를 자동으로 검색형으로 바꾼다 */
+function enhanceAllSearchSelects(root) {
+  var list = [], i;
+  if (root && root.nodeType === 1 && root.matches && root.matches('select[data-ss]')) list.push(root);
+  var scope = root && root.querySelectorAll ? root : document;
+  var found = scope.querySelectorAll ? scope.querySelectorAll('select[data-ss]:not([data-ss-done])') : [];
+  for (i = 0; i < found.length; i++) list.push(found[i]);
+  for (i = 0; i < list.length; i++) enhanceSearchSelect(list[i]);
+}
+function ssWatch() {
+  if (typeof MutationObserver === 'undefined' || ssWatch.on) return;
+  ssWatch.on = true;
+  var ob = new MutationObserver(function (records) {
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      if (r.addedNodes) {
+        for (var j = 0; j < r.addedNodes.length; j++) {
+          var n = r.addedNodes[j];
+          if (n && n.nodeType === 1) enhanceAllSearchSelects(n);
+        }
+      }
+      if (r.removedNodes && ssOpenCtx) {
+        for (var k = 0; k < r.removedNodes.length; k++) {
+          var m = r.removedNodes[k];
+          if (m && m.nodeType === 1 && m.contains && m.contains(ssOpenCtx.input)) { ssClose(); break; }
+        }
+      }
+    }
+  });
+  ob.observe(document.body, { childList: true, subtree: true });
+}
+
 /* ------------------------- init ------------------------- */
 function init() {
   hydrateIcons();
@@ -12067,7 +12424,9 @@ function init() {
   /* 새로고침만 해도 업체 결제 현황의 모든 공사가 프로젝트 관리에 들어오도록 1회 동기화한다.
      이미 등록된 프로젝트는 건드리지 않고 비어 있는 칸만 채우므로 몇 번을 실행해도 늘지 않는다. */
   try { syncVendorProjectsToProjects(db, { silent: true }); } catch (e) { }
+  ssWatch();
   render();
+  enhanceAllSearchSelects();
 }
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', init);
