@@ -972,7 +972,14 @@ ul{margin:0;padding:0;list-style:none}
 .rcv-chk{width:34px;text-align:center}
 .rcv-chk input{width:16px;height:16px;accent-color:#2563EB}
 .rcv-empty{padding:22px 16px;text-align:center;color:#94A3B8;font-size:12px;line-height:1.7}
-@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}}
+.f-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.note-clear{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid #E2E8F0;border-radius:7px;background:#fff;font-family:inherit;font-size:11px;font-weight:800;color:#64748B;cursor:pointer;transition:.15s}
+.note-clear:hover{border-color:#F3B4B4;background:#FFF8F8;color:#DC2626}
+.note-clear:active{transform:translateY(1px)}
+.f textarea.note-area{height:auto;min-height:152px;padding:11px 12px;line-height:1.7;resize:vertical}
+.f-hint{font-size:11px;font-weight:700;color:#94A3B8;min-height:0}
+.f-hint:empty{display:none}
+@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}.f textarea.note-area{min-height:130px}}
 </style>
 </head>
 <body>
@@ -3387,6 +3394,55 @@ function formFoot(submitLabel, formId) {
 /* ------------------------- task form ------------------------- */
 /* 마감 시간을 따로 고르지 않으면 오후 5시 30분으로 저장한다 */
 var TASK_DEFAULT_DUE_TIME = '17:30';
+/* ---- 프로젝트를 고르면 그 프로젝트에 연결된 현장만 보여 준다 ---- */
+function taskSiteList(projectId, current) {
+  var p = projectId ? byId(db.projects, projectId) : null;
+  if (!p) return null;                 /* 프로젝트를 고르지 않았으면 전체 현장 */
+  var out = [], seen = {};
+  function add(s) { if (s && !seen[s.id]) { seen[s.id] = 1; out.push(s); } }
+  if (p.siteId) add(byId(db.sites, p.siteId));
+  add(siteByName(p.client));
+  add(siteByName(p.name));
+  /* 프로젝트에 현장이 붙어 있지 않아도 같은 발주처 현장은 함께 보여 준다 */
+  var ck = nameKey(p.client);
+  if (ck) db.sites.forEach(function (s) { if (nameKey(s.client) === ck) add(s); });
+  var cur = current ? byId(db.sites, current) : null;
+  if (cur) add(cur);                   /* 지금 고른 현장이 목록에서 사라지지 않게 뒤에 붙인다 */
+  return out;
+}
+function taskSiteOptionsFor(projectId, current) {
+  var list = taskSiteList(projectId, current);
+  if (!list) return siteOptions(current);
+  var html = '<option value="">' + (list.length ? '현장 선택 안 함' : '연결된 현장 없음') + '</option>';
+  list.forEach(function (s) {
+    html += '<option value="' + s.id + '"' + (s.id === current ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+  });
+  return html;
+}
+/* auto=true 는 사용자가 프로젝트를 직접 바꾼 경우 — 연결된 현장이 1개면 자동 선택한다 */
+function applyTaskSiteFilter(form, auto) {
+  if (!form || !form.elements) return;
+  var psel = form.elements.projectId, ssel = form.elements.siteId;
+  if (!psel || !ssel) return;
+  var pid = str(psel.value), prev = str(ssel.value);
+  var linked = taskSiteList(pid, '');
+  ssel.innerHTML = taskSiteOptionsFor(pid, prev);
+  applyTaskSiteHint(form, linked);
+  if (!linked) { if (prev) ssel.value = prev; return; }
+  if (!auto) { if (prev) ssel.value = prev; return; }
+  var ids = linked.map(function (s) { return s.id; });
+  if (ids.length === 1) { ssel.value = ids[0]; }
+  else if (prev && ids.indexOf(prev) >= 0) { ssel.value = prev; }
+  else { ssel.value = ''; }
+}
+function applyTaskSiteHint(form, linked) {
+  var el = form.querySelector ? form.querySelector('[data-site-hint]') : null;
+  if (!el) return;
+  if (!linked) { el.textContent = ''; return; }
+  el.textContent = linked.length === 1
+    ? '이 프로젝트에 연결된 현장입니다.'
+    : (linked.length ? '이 프로젝트에 연결된 현장 ' + linked.length + '곳입니다.' : '이 프로젝트에 연결된 현장이 없습니다.');
+}
 function openTaskModal(id, preset) {
   var t = id ? byId(db.tasks, id) : null;
   if (id && !t) return;
@@ -3433,14 +3489,23 @@ function openTaskModal(id, preset) {
     + '<div class="recur-inline"><span class="recur-note">매달 마지막 날(28·29·30·31일)에 반복합니다</span></div></div>'
     + '<div class="recur-hint" data-recur-hint></div>'
     + '</div></div>'
-    + '<div class="f"><label>현장</label><select name="siteId">' + siteOptions(d.siteId) + '</select></div>'
-    + '<div class="f"><label>프로젝트</label><select name="projectId">' + projectOptions(d.projectId) + '</select></div>'
+    + '<div class="f"><label for="taskSite">현장</label><select id="taskSite" name="siteId">' + siteOptions(d.siteId) + '</select>'
+    + '<span class="f-hint" data-site-hint></span></div>'
+    + '<div class="f"><label for="taskProject">프로젝트</label><select id="taskProject" name="projectId">' + projectOptions(d.projectId) + '</select></div>'
     + newProjectField()
-    + '<div class="f"><label>메모</label><input name="note" maxlength="200" value="' + esc(d.note) + '" placeholder="간단한 메모"></div>'
+    + '<div class="f full"><div class="f-label-row"><label for="taskNote">메모</label>'
+    + '<button type="button" class="note-clear" data-action="clear-note" title="메모 내용을 한 번에 지웁니다" aria-label="메모 지우기">'
+    + icon('x', 12) + ' 메모 지우기</button></div>'
+    + '<textarea id="taskNote" name="note" class="note-area" maxlength="1000" rows="7" placeholder="업무에 필요한 내용을 편하게 적어 두세요.&#10;예) 발주처 담당자 연락처, 준비 서류, 현장 상황, 협의 내용">' + esc(d.note) + '</textarea></div>'
     + '</div></form>';
   openModal({ title: t ? '업무 수정' : '업무 등록', body: body, foot: formFoot(t ? '저장' : '등록', 'taskForm') });
   var form = document.getElementById('taskForm');
-  if (form) { updateRecurHint(form); if (recKind !== 'none') applyRecurUI(form, false); }
+  if (form) {
+    updateRecurHint(form);
+    if (recKind !== 'none') applyRecurUI(form, false);
+    /* 새 업무는 프로젝트를 이미 골라 둔 경우 연결된 현장을 바로 선택, 수정은 저장된 현장을 그대로 둔다 */
+    applyTaskSiteFilter(form, !t);
+  }
 }
 /* 폼에서 고른 반복 규칙 읽기 (반복 안 함이면 null) */
 function recurrenceFromForm(form) {
@@ -11561,6 +11626,13 @@ document.addEventListener('click', function (e) {
     case 'edit-task': openTaskModal(id); break;
     case 'del-task': deleteTask(id); break;
     case 'new-project': openProjectModal(); break;
+    case 'clear-note': {
+      var nf = el.closest ? el.closest('form') : null;
+      var area = nf && nf.querySelector ? nf.querySelector('[data-note-area], .note-area') : null;
+      if (!area) area = document.getElementById('taskNote');
+      if (area) { area.value = ''; try { area.focus(); } catch (e2) { } }
+      break;
+    }
     case 'px-open': pxOpen(); break;
     case 'px-tab': pxSwitchTab(el.getAttribute('data-tab')); break;
     case 'px-pick': pxPickFile(); break;
@@ -11717,6 +11789,7 @@ document.addEventListener('change', function (e) {
     }
     return;
   }
+  if (el.id === 'taskProject') { applyTaskSiteFilter(el.form, true); return; }
   if (el.id === 'importFile') {
     if (el.files && el.files[0]) importJSON(el.files[0]);
     el.value = '';
