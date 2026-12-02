@@ -670,6 +670,24 @@ ul{margin:0;padding:0;list-style:none}
 .trv-prj input{flex:0 0 112px;min-width:0;font-size:11px}
 .trv-prj input:last-of-type{flex:1 1 80px;font-size:12px}
 .trv-prj input[data-trv-row-field="no"]{max-width:112px;text-align:center;letter-spacing:-.2px}
+/* 정산 내역 행 순서: 드래그 핸들·이동 버튼 */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.trv-grip-th{width:70px;min-width:70px}
+.trv-grip{width:70px;min-width:70px;padding:0 2px!important;text-align:center}
+.trv-order-tools{display:flex;align-items:center;justify-content:center;gap:0}
+.trv-move{width:21px;height:26px;border-radius:6px}
+.trv-move svg{width:13px;height:13px}
+.trv-drag{border:0;background:transparent;color:#B6C2D2;font-family:inherit;font-size:15px;font-weight:800;line-height:1;letter-spacing:-1px;cursor:grab;padding:0;width:22px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.trv-drag:hover{background:#F1F5F9;color:#475569}
+.trv-drag:active{cursor:grabbing}
+body.trv-dragging{-webkit-user-select:none;user-select:none}
+body.trv-dragging .trv-drag{cursor:grabbing;color:#2563EB}
+tr.trv-row-drag{opacity:.4}
+tr.trv-drop-above{box-shadow:inset 0 3px 0 #2563EB}
+tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
+.trv-row-tools{display:flex;align-items:center;gap:1px;justify-content:flex-end}
+.trv-move[disabled]{opacity:.3;cursor:default}
+@media (max-width:640px){.trv-drag{width:26px;height:34px;font-size:16px}.trv-row-tools{gap:0}}
 .trv-staff-detail{min-width:1080px}
 .dash-row3 .done-where{max-width:120px}
 
@@ -1002,6 +1020,22 @@ select.ss-native{display:none!important}
 .ss-item.sel .ss-name{color:#1D4ED8}
 .ss-item .ss-name.none{color:#94A3B8;font-weight:700}
 .ss-empty{padding:16px 12px;text-align:center;font-size:12.5px;font-weight:700;color:#94A3B8;line-height:1.6}
+/* 좁은 표 칸·툴바·조회 줄에 맞춘 크기 */
+.trv-table td .ss{width:100%;min-width:0}
+.trv-table td .ss .ss-input{padding-right:24px!important;font-size:12px;font-weight:600}
+.trv-table td .ss .ss-clear{width:20px;height:20px;right:3px;font-size:10px;border-radius:6px}
+.trv-prj .ss{flex:1 1 130px;min-width:0}
+.trv-prj .ss .ss-input{padding-right:22px!important;font-size:12px;font-weight:600}
+.trv-prj .ss .ss-clear{width:18px;height:18px;right:2px;font-size:9px;border-radius:6px}
+.att-tools .ss{flex:0 0 auto;width:auto;min-width:134px;max-width:220px}
+.att-tools .ss .ss-input{height:32px;border:1px solid #E2E8F0;border-radius:8px;padding:0 24px 0 7px!important;background:#fff;outline:none;font-family:inherit;font-size:12.5px;font-weight:600;box-sizing:border-box;color:#0F1E36}
+.att-tools .ss .ss-input:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.att-tools .ss .ss-clear{width:20px;height:20px;right:3px;font-size:10px}
+.labor-find-field .ss{width:100%;min-width:0;max-width:520px}
+.labor-find-field .ss .ss-input{padding-right:30px!important;font-size:13px;font-weight:700}
+.labor-find-field .ss .ss-clear{width:24px;height:24px;right:8px}
+.labor-import-q{width:100%;height:38px;border:1px solid #DCE4EF;border-radius:10px;padding:0 12px;font-family:inherit;font-size:13px;font-weight:700;color:#0F1E36;background:#fff;outline:none;box-sizing:border-box;margin-bottom:9px}
+.labor-import-q:focus{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 @media (max-width:640px){.ss-item{padding:10px}.ss-panel{max-height:260px}}
 </style>
 </head>
@@ -4134,6 +4168,17 @@ function normLaborCompany(c) {
     projectId: safeRef(c.projectId)
   };
 }
+/* 공사 선택 목록의 한 줄 — [공사코드] 발주처 · 공사명 (약어) */
+function laborCompanyComboLabel(c) {
+  if (!c) return '';
+  var no = str(c.no).trim(), client = str(c.client).trim(), name = str(c.name).trim(), abbr = str(c.abbr).trim();
+  if (!no && c.projectId) {
+    var p = byId(db.projects || [], c.projectId);
+    if (p) no = str(p.no).trim();
+  }
+  var body = client && name && client !== name ? client + ' · ' + name : (client || name || '공사명 없음');
+  return (no ? '[' + no + '] ' : '') + body + (abbr ? ' (' + abbr + ')' : '');
+}
 function normLaborRow(r) {
   r = r || {};
   var days = {};
@@ -4623,7 +4668,7 @@ function laborAttendanceCard(m) {
       + '<td class="col-name" title="' + esc(name) + '">' + esc(name) + (row.paid ? ' <span class="paid-badge">정산</span>' : '') + '</td>'
       + cells + '</tr>';
   }).join('');
-  var compOpts = m.companies.map(function (c) { return [c.abbr, c.abbr + ' · ' + (c.name || c.client || '')]; });
+  var compOpts = m.companies.map(function (c) { return [c.abbr, laborCompanyComboLabel(c)]; });
   if (!compOpts.length) compOpts = [['', '공사 없음']];
   var tools = '<div class="att-tools" data-labor-root="rows">'
     + '<label class="bulk-all-label"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="rows" aria-label="전체 선택"> 전체 선택</label>'
@@ -4635,7 +4680,7 @@ function laborAttendanceCard(m) {
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-h" data-kind="rows" data-labor-btn="1" disabled>공수 입력</button>'
     + '<div class="sep"></div>'
     + '<span style="font-size:12px;font-weight:700;color:#475569">공사</span>'
-    + '<select id="laborBulkC" aria-label="일괄 공사">' + options(compOpts, compOpts[0][0]) + '</select>'
+    + '<select id="laborBulkC" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색" aria-label="일괄 공사">' + options(compOpts, compOpts[0][0]) + '</select>'
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-c" data-kind="rows" data-labor-btn="1" disabled>공사 지정</button>'
     + '<div class="sep"></div>'
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-paid" data-kind="rows" data-labor-btn="1" disabled>' + icon('check', 14) + ' 정산완료</button>'
@@ -5316,6 +5361,7 @@ function openCompanyModal(id) {
   if (id && !c) return;
   var d = c || { no: '', client: '', abbr: nextAbbr(m), name: '', memo: '' };
   var body = '<form id="laborCompanyForm" class="modal-body" data-id="' + (c ? c.id : '') + '" novalidate><div class="form-grid">'
+    + (c ? '' : '<div class="f full"><label>프로젝트에서 불러오기</label><select id="laborCompanySrc" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색 (고르면 아래 칸이 채워집니다)">' + projectOptions('') + '</select></div>')
     + '<div class="f"><label>공사번호</label><input name="no" maxlength="30" value="' + esc(d.no) + '" placeholder="예) 2026-11-01"></div>'
     + '<div class="f"><label>약어 <span class="req">*</span></label><input name="abbr" maxlength="3" value="' + esc(d.abbr) + '" placeholder="A"></div>'
     + '<div class="f"><label>업체명(발주처)</label><input name="client" maxlength="60" value="' + esc(d.client) + '" placeholder="예) 대성산업"></div>'
@@ -5335,6 +5381,8 @@ function saveLaborCompanyForm(form) {
     no: fv(form, 'no'), client: fv(form, 'client'), abbr: abbr,
     name: fv(form, 'name'), memo: fv(form, 'memo')
   };
+  var srcPid = form.getAttribute ? form.getAttribute('data-project-id') : '';
+  if (srcPid) payload.projectId = srcPid;
   if (!payload.name && !payload.client) return fieldError(form, 'name', '공사명이나 업체명을 입력해 주세요.');
   if (id) {
     var c = byId(m.companies, id);
@@ -5387,7 +5435,9 @@ function openImportCompanies() {
       + '<button class="btn btn-ghost btn-sm" data-action="labor-add-company" data-kind="project" data-id="' + p.id + '">추가</button></div>');
   });
   var body = '<div class="modal-body">'
-    + (items.length ? '<div style="max-height:420px;overflow:auto">' + items.join('') + '</div>' : '<div class="detail-empty">현장·프로젝트에 등록된 자료가 없습니다.</div>')
+    + (items.length ? '<input type="search" id="laborImportQ" class="labor-import-q" placeholder="현장·프로젝트 이름 일부만 처도 찾아집니다" autocomplete="off" aria-label="현장·프로젝트 찾기">' : '')
+    + (items.length ? '<div id="laborImportList" style="max-height:420px;overflow:auto">' + items.join('') + '</div>'
+      + '<div class="detail-empty" id="laborImportEmpty" hidden>찾는 이름이 없습니다.</div>' : '<div class="detail-empty">현장·프로젝트에 등록된 자료가 없습니다.</div>')
     + '<div class="note">현재 공사 ' + m.companies.length + '건 · 엑셀 양식 기준 최대 ' + LABOR_MAX_COMPANIES + '건</div></div>';
   openModal({ title: '현장·프로젝트에서 공사 불러오기', body: body, foot: '<button class="btn btn-ghost" data-action="close-modal">닫기</button>' });
 }
@@ -5750,14 +5800,14 @@ function openLaborDay(workerId, day) {
   var cur = row.days[String(day)] || {};
   var iso = str(ui.laborMonth) + '-' + pad2(day);
   var compOpts = [['', '공사 선택']].concat(m.companies.map(function (c) {
-    return [c.abbr, c.abbr + ' · ' + (c.name || c.client || '')];
+    return [c.abbr, laborCompanyComboLabel(c)];
   }));
   var body = '<form id="laborDayForm" class="modal-body" data-worker="' + workerId + '" data-day="' + day + '" novalidate>'
     + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">'
     + badge('blue', w.name) + '<span class="muted" style="font-size:12.5px">' + fmtFull(iso) + '</span></div>'
     + '<div class="form-grid">'
     + '<div class="f"><label>공수</label><input id="laborDayV" name="v" type="number" step="0.5" min="0" max="3" value="' + esc(cur.v || '') + '" placeholder="0.5 / 1 / 1.5"></div>'
-    + '<div class="f"><label>투입 공사</label><select name="c">' + options(compOpts, cur.c || '') + '</select></div>'
+    + '<div class="f"><label>투입 공사</label><select name="c" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, cur.c || '') + '</select></div>'
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">'
     + '<button type="button" class="btn btn-ghost btn-sm" data-action="labor-quick" data-v="0.5">0.5</button>'
@@ -5780,7 +5830,7 @@ function laborCopyPrev() {
   var vEl = document.getElementById('laborDayV');
   if (vEl) vEl.value = String(prev.v);
   var cEl = form.elements.c;
-  if (cEl) cEl.value = prev.c || '';
+  if (cEl) { cEl.value = prev.c || ''; ssRefreshSelect(cEl); }
   toast('이전 날(' + (day - 1) + '일) 공수를 불러왔습니다.');
 }
 function laborQuickValue(v) {
@@ -5899,10 +5949,10 @@ function openLogModal(id) {
   if (id && !g) return;
   var d = g || { date: ui.laborMonth + '-' + pad2(1), projectNo: '', client: '', name: '', work: '', done: false };
   var compOpts = [['', '공사에서 불러오기']].concat(m.companies.map(function (c) {
-    return [c.id, c.abbr + ' · ' + (c.name || c.client || '')];
+    return [c.id, laborCompanyComboLabel(c)];
   }));
   var body = '<form id="laborLogForm" class="modal-body" data-id="' + (g ? g.id : '') + '" novalidate><div class="form-grid">'
-    + '<div class="f full"><label>공사에서 불러오기</label><select id="logCompanyPick">' + options(compOpts, '') + '</select></div>'
+    + '<div class="f full"><label>공사에서 불러오기</label><select id="logCompanyPick" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, '') + '</select></div>'
     + '<div class="f"><label>작업일 <span class="req">*</span></label><input type="date" name="date" value="' + esc(d.date) + '"></div>'
     + '<div class="f"><label>프로젝트No.</label><input name="projectNo" maxlength="30" value="' + esc(d.projectNo) + '"></div>'
     + '<div class="f"><label>발주처</label><input name="client" maxlength="60" value="' + esc(d.client) + '"></div>'
@@ -6689,9 +6739,36 @@ function trvCandidates() {
     });
   });
   arr(db.projects).forEach(function (p) {
-    out.push({ key: 'prj:' + p.id, no: '', client: str(p.client), work: str(p.name) });
+    var no = str(p.no).trim(), client = str(p.client), work = str(p.name);
+    /* 같은 공사코드가 노무비 대장에 이미 있으면 그 항목에 빈 칸만 보충한다 */
+    var dup = no ? byNo[no] : null;
+    if (dup) {
+      if (!dup.client && client) dup.client = client;
+      if (!dup.work && work) dup.work = work;
+      return;
+    }
+    var o = { key: 'prj:' + p.id, no: no, client: client, work: work };
+    if (no) byNo[no] = o;
+    out.push(o);
   });
   return out;
+}
+/* 목록 한 줄 이름 — [공사코드] 발주처 · 프로젝트명 */
+function trvCandidateLabel(c) {
+  if (!c) return '';
+  var body = c.client && c.work && c.client !== c.work
+    ? c.client + ' · ' + c.work
+    : (c.client || c.work || '이름 없음');
+  return (c.no ? '[' + c.no + '] ' : '') + body;
+}
+/* 프로젝트 목록을 그대로 <option> 으로 (프로젝트 및 코드 검색 칸 등) */
+function trvCandidateOptions(opts) {
+  opts = opts || {};
+  var html = '<option value="">' + esc(opts.placeholder || '프로젝트 선택 안 함') + '</option>';
+  trvCandidates().forEach(function (c) {
+    html += '<option value="' + esc(c.key) + '"' + (opts.current === c.key ? ' selected' : '') + '>' + esc(trvCandidateLabel(c)) + '</option>';
+  });
+  return html;
 }
 function trvPickOptions(rep, i) {
   var cur = rep.purposes[i] || {};
@@ -6699,15 +6776,14 @@ function trvPickOptions(rep, i) {
   var html = '<option value="">직접 입력</option>';
   var matched = false;
   list.forEach(function (c) {
-    var label = (c.no ? '[' + c.no + '] ' : '') + (c.client || '업체 미지정') + (c.work ? ' · ' + c.work : '');
     var sel = '';
     if (c.no && str(cur.no).trim() === c.no) { sel = ' selected'; matched = true; }
     else if (!c.no && !matched && str(cur.work).trim() === c.work && str(cur.client).trim() === c.client) { sel = ' selected'; matched = true; }
-    html += '<option value="' + esc(c.key) + '"' + sel + '>' + esc(label) + '</option>';
+    html += '<option value="' + esc(c.key) + '"' + sel + '>' + esc(trvCandidateLabel(c)) + '</option>';
   });
   if (!matched && (str(cur.no).trim() || str(cur.client).trim() || str(cur.work).trim())) {
     var own = (str(cur.no).trim() ? '[' + str(cur.no).trim() + '] ' : '') + (str(cur.client).trim() || '직접 입력');
-    html += '<option value="" selected>' + esc(own) + '</option>';
+    html += '<option value="own" selected>' + esc(own) + '</option>';
   }
   return html;
 }
@@ -6719,14 +6795,13 @@ function trvRowPickOptions(rep, i) {
   var html = '<option value="">프로젝트 선택</option>';
   var matched = false;
   list.forEach(function (c) {
-    var label = (c.no ? '[' + c.no + '] ' : '') + (c.client || '업체 미지정') + (c.work ? ' · ' + c.work : '');
     var sel = '';
     if (c.no && no === c.no) { sel = ' selected'; matched = true; }
     else if (!matched && !c.no && client && travelFindNorm(c.client) === travelFindNorm(client)) { sel = ' selected'; matched = true; }
-    html += '<option value="' + esc(c.key) + '"' + sel + '>' + esc(label) + '</option>';
+    html += '<option value="' + esc(c.key) + '"' + sel + '>' + esc(trvCandidateLabel(c)) + '</option>';
   });
   if (!matched && (no || client)) {
-    html += '<option value="" selected>' + esc((no ? '[' + no + '] ' : '') + (client || '직접 입력')) + '</option>';
+    html += '<option value="own" selected>' + esc((no ? '[' + no + '] ' : '') + (client || '직접 입력')) + '</option>';
   }
   return html;
 }
@@ -6783,6 +6858,16 @@ function trvField(label, name, value, opts) {
 }
 function travelEditor(rep) {
   return travIsStaff(rep) ? travelStaffEditor(rep) : travelDailyEditor(rep);
+}
+/* 프로젝트 및 코드 칸 — 직접 쓴 글은 그대로 두고, 일부만 처면 프로젝트 목록이 내려온다 */
+function trvCodeField(rep, wide) {
+  return '<label class="trv-field trv-code-field' + (wide ? ' wide' : '') + '">'
+    + '<span>프로젝트 및 코드</span>'
+    + '<input type="text" data-trv="code" maxlength="80" value="' + esc(rep.code) + '"'
+    + ' placeholder="선택 입력 또는 프로젝트 검색" aria-label="프로젝트 및 코드" autocomplete="off">'
+    + '<select data-ss="project" data-ss-fill="code" data-ss-placeholder="공사코드·발주처·프로젝트명 검색" aria-label="프로젝트에서 찾기">'
+    + trvCandidateOptions({ placeholder: '프로젝트 선택 안 함' }) + '</select>'
+    + '</label>';
 }
 function travelEditorHead(rep, t) {
   return '<div class="card-head light">'
@@ -6866,7 +6951,7 @@ function travelDailyEditor(rep) {
     + trvField('출장 선급금액(원)', 'advance', rep.advance, { inputmode: 'numeric', placeholder: '0' })
     + trvField('개인차량 운행(km)', 'km', rep.km, { inputmode: 'numeric', placeholder: '0' })
     + trvField('개인차량 단가(원/km)', 'kmRate', rep.kmRate, { inputmode: 'numeric', placeholder: '250' })
-    + trvField('프로젝트 및 코드', 'code', rep.code, { placeholder: '선택 입력' })
+    + trvCodeField(rep)
     + trvField('첨부', 'attach', rep.attach, { wide: true })
     + trvField('작업자', 'workers', rep.workers, { wide: true, placeholder: '홍영익,윤병성,김성현,김용만' })
     + '</div></div>';
@@ -6880,7 +6965,7 @@ function travelDailyEditor(rep) {
     + '<th style="text-align:right;min-width:100px">사용금액</th><th></th></tr></thead><tbody>'
     + rep.purposes.map(function (p, i) {
       return '<tr data-trv-purpose="' + i + '">'
-        + '<td><select data-trv-purpose-pick="' + i + '" aria-label="프로젝트 선택">' + trvPickOptions(rep, i) + '</select></td>'
+        + '<td><select data-trv-purpose-pick="' + i + '" data-ss="project" data-ss-placeholder="공사코드·발주처·공사내용 검색" aria-label="프로젝트 선택">' + trvPickOptions(rep, i) + '</select></td>'
         + '<td><input type="text" data-trv-purpose-field="no" data-i="' + i + '" value="' + esc(p.no) + '" title="' + esc(p.no) + '" placeholder="공사번호" aria-label="공사번호"></td>'
         + '<td><input type="text" data-trv-purpose-field="client" data-i="' + i + '" value="' + esc(p.client) + '" title="' + esc(p.client) + '" placeholder="업체명" aria-label="업체명"></td>'
         + '<td><input type="text" data-trv-purpose-field="work" data-i="' + i + '" value="' + esc(p.work) + '" title="' + esc(p.work) + '" placeholder="공사내용" aria-label="공사내용"></td>'
@@ -6897,29 +6982,40 @@ function travelDailyEditor(rep) {
     + '<div class="trv-sec-head"><h3>' + icon('clipboard', 15) + ' 일자별 정산 내역</h3>'
     + '<span class="sub">날짜를 고르면 아래 행이 하루씩 이어서 자동으로 채워집니다. 식대 등은 30000+40000 처럼 더하기로 적으면 합계가 계산되고 엑셀에도 수식으로 들어갑니다. Enter 를 누르면 다음 칸으로 넘어가고, 맨 마지막 칸(투입인원)에서 Enter 를 누르면 다음 날 행이 추가됩니다.</span></div>'
     + '<div class="table-scroll trv-detail-scroll"><table class="table trv-table trv-detail"><thead><tr>'
+    + '<th class="trv-grip-th"><span class="sr-only">순서</span></th>'
     + '<th style="min-width:134px">월/일</th>'
     + TRAVEL_AMOUNTS.map(function (f) { return '<th class="num" style="min-width:' + (f.w || 120) + 'px">' + f.label + '</th>'; }).join('')
     + '<th class="num" style="min-width:100px">합계</th><th style="min-width:120px">공사번호</th>'
     + '<th class="num" style="min-width:70px">투입인원</th><th></th></tr></thead><tbody>'
     + rep.rows.map(function (r, i) {
       var sum = trvRowSum(r, rep);
-      var noOpts = [['', '선택']];
-      t.keys.forEach(function (no) { noOpts.push([no, no]); });
-      if (str(r.no).trim() && t.keys.indexOf(str(r.no).trim()) < 0) noOpts.push([str(r.no).trim(), str(r.no).trim()]);
+      var noOpts = [['', '공사번호 선택']];
+      t.keys.forEach(function (no) {
+        var x = t.per[no] || {};
+        var body = x.client && x.work ? x.client + ' · ' + x.work : (x.client || x.work || '');
+        noOpts.push([no, body ? '[' + no + '] ' + body : no]);
+      });
+      var rowNo = str(r.no).trim();
+      if (rowNo && t.keys.indexOf(rowNo) < 0) {
+        var rx = t.per[rowNo] || {};
+        var rbody = rx.client && rx.work ? rx.client + ' · ' + rx.work : (rx.client || rx.work || '');
+        noOpts.push([rowNo, rbody ? '[' + rowNo + '] ' + rbody : rowNo]);
+      }
       return '<tr data-trv-row="' + i + '">'
+        + trvGripCell(i, rep.rows.length)
         + '<td><input type="date" data-trv-row-field="date" data-i="' + i + '" value="' + esc(r.date) + '" aria-label="월/일"></td>'
         + TRAVEL_AMOUNTS.map(function (f) {
           return '<td><input type="text" inputmode="numeric" class="trv-amt' + (isFinite(trvAmount(r[f.key])) ? '' : ' bad') + '"'
             + ' data-trv-row-field="' + f.key + '" data-i="' + i + '" value="' + esc(r[f.key]) + '" title="' + esc(r[f.key]) + '" aria-label="' + f.label + '"></td>';
         }).join('')
         + '<td class="num" data-trv-row-sum="' + i + '">' + won(sum) + '</td>'
-        + '<td><select data-trv-row-field="no" data-i="' + i + '" aria-label="공사번호">' + options(noOpts, str(r.no).trim()) + '</select></td>'
+        + '<td><select data-trv-row-field="no" data-i="' + i + '" data-ss="project" data-ss-placeholder="공사코드·발주처·공사내용 검색" aria-label="공사번호">' + options(noOpts, str(r.no).trim()) + '</select></td>'
         + '<td><input type="number" min="0" step="1" class="trv-people" data-trv-row-field="people" data-i="' + i + '" value="' + (trvNum(r.people) || '') + '" aria-label="투입인원"></td>'
-        + '<td><button class="icon-sm danger" data-action="travel-del-row" data-i="' + i + '" aria-label="행 삭제">' + icon('x', 14) + '</button></td>'
+        + '<td>' + trvRowTools(i, rep.rows.length) + '</td>'
         + '</tr>';
     }).join('')
     + '</tbody><tfoot><tr>'
-    + '<td>소계</td>'
+    + '<td></td><td>소계</td>'
     + TRAVEL_AMOUNTS.map(function (f) { return '<td class="num" data-trv-total="' + f.key + '">' + won(t[f.key]) + '</td>'; }).join('')
     + '<td class="num" data-trv-total="total">' + won(t.total) + '</td>'
     + '<td></td><td class="num" data-trv-total="people">' + t.people + '명</td><td></td>'
@@ -6957,7 +7053,7 @@ function travelStaffEditor(rep) {
     + trvField('개인차량 도착 km', 'kmTo', rep.kmTo, { inputmode: 'numeric', placeholder: '0' })
     + trvField('개인차량 단가(원/km)', 'kmRate', rep.kmRate, { inputmode: 'numeric', placeholder: '250' })
     + trvField('출장목적', 'purposeText', rep.purposeText, { wide: true, placeholder: '발주처 대응 및 현장체크' })
-    + trvField('프로젝트 및 코드', 'code', rep.code, { wide: true, placeholder: '선택 입력' })
+    + trvCodeField(rep, true)
     + trvField('첨부', 'attach', rep.attach, { wide: true })
     + '</div></div>';
 
@@ -6965,12 +7061,14 @@ function travelStaffEditor(rep) {
     + '<div class="trv-sec-head"><h3>' + icon('clipboard', 15) + ' 일자별 정산 내역</h3>'
     + '<span class="sub">날짜를 고르면 아래 행이 하루씩 이어서 자동으로 채워집니다. 식대 등은 30000+40000 처럼 더하기로 적으면 합계가 계산되고 엑셀에도 수식으로 들어갑니다. Enter 를 누르면 다음 칸으로 넘어가고, 맨 마지막 칸(비고)에서 Enter 를 누르면 다음 날 행이 추가됩니다.</span></div>'
     + '<div class="table-scroll trv-detail-scroll"><table class="table trv-table trv-detail trv-staff-detail"><thead><tr>'
+    + '<th class="trv-grip-th"><span class="sr-only">순서</span></th>'
     + '<th style="min-width:120px">월/일</th>'
     + amounts.map(function (f) { return '<th class="num" style="min-width:' + (f.w || 120) + 'px">' + f.label + '</th>'; }).join('')
     + '<th class="num" style="min-width:84px">합계</th><th style="min-width:360px">프로젝트</th><th style="min-width:120px">비고</th><th></th></tr></thead><tbody>'
     + rep.rows.map(function (r, i) {
       var sum = trvRowSum(r, rep);
       return '<tr data-trv-row="' + i + '">'
+        + trvGripCell(i, rep.rows.length)
         + '<td><input type="date" data-trv-row-field="date" data-i="' + i + '" value="' + esc(r.date) + '" aria-label="월/일"></td>'
         + amounts.map(function (f) {
           return '<td><input type="text" inputmode="numeric" class="trv-amt' + (isFinite(trvAmount(r[f.key])) ? '' : ' bad') + '"'
@@ -6978,16 +7076,16 @@ function travelStaffEditor(rep) {
         }).join('')
         + '<td class="num" data-trv-row-sum="' + i + '">' + won(sum) + '</td>'
         + '<td><div class="trv-prj">'
-        + '<select data-trv-row-pick="' + i + '" aria-label="프로젝트 선택">' + trvRowPickOptions(rep, i) + '</select>'
+        + '<select data-trv-row-pick="' + i + '" data-ss="project" data-ss-placeholder="공사코드·발주처·프로젝트명 검색" aria-label="프로젝트 선택">' + trvRowPickOptions(rep, i) + '</select>'
         + '<input type="text" data-trv-row-field="no" data-i="' + i + '" value="' + esc(r.no) + '" title="' + esc(r.no) + '" placeholder="코드" aria-label="프로젝트 코드">'
         + '<input type="text" data-trv-row-field="client" data-i="' + i + '" value="' + esc(r.client) + '" title="' + esc(r.client) + '" placeholder="업체명" aria-label="프로젝트 업체명">'
         + '</div></td>'
         + '<td><input type="text" data-trv-row-field="note" data-i="' + i + '" value="' + esc(r.note) + '" title="' + esc(r.note) + '" placeholder="비고" aria-label="비고"></td>'
-        + '<td><button class="icon-sm danger" data-action="travel-del-row" data-i="' + i + '" aria-label="행 삭제">' + icon('x', 14) + '</button></td>'
+        + '<td>' + trvRowTools(i, rep.rows.length) + '</td>'
         + '</tr>';
     }).join('')
     + '</tbody><tfoot><tr>'
-    + '<td>소계</td>'
+    + '<td></td><td>소계</td>'
     + amounts.map(function (f) { return '<td class="num" data-trv-total="' + f.key + '">' + won(t[f.key]) + '</td>'; }).join('')
     + '<td class="num" data-trv-total="total">' + won(t.total) + '</td>'
     + '<td></td><td></td><td></td>'
@@ -7542,6 +7640,109 @@ function trvPersonPickRefresh() {
   var nm = document.querySelector('[data-trv-name]');
   if (nm) nm.textContent = cur || '성명 미입력';
 }
+/* ---- 정산 내역 행 순서 옮기기 (↑↓ 버튼 + 드래그) ---- */
+function trvRowTools(i, n) {
+  return '<div class="trv-row-tools">'
+    + '<button type="button" class="icon-sm danger" data-action="travel-del-row" data-i="' + i + '" aria-label="행 삭제" title="행 삭제">' + icon('x', 14) + '</button>'
+    + '</div>';
+}
+function trvGripCell(i, n) {
+  return '<td class="trv-grip"><div class="trv-order-tools">'
+    + '<button type="button" class="trv-drag" data-trv-drag="' + i + '" aria-label="끌어서 순서 바꾸기 (위·아래)" title="끌어서 순서 바꾸기">⋮⋮</button>'
+    + '<button type="button" class="icon-sm trv-move" data-action="travel-row-up" data-i="' + i + '" aria-label="위로 이동" title="위로 이동"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up', 14) + '</button>'
+    + '<button type="button" class="icon-sm trv-move" data-action="travel-row-down" data-i="' + i + '" aria-label="아래로 이동" title="아래로 이동"' + (i >= n - 1 ? ' disabled' : '') + '>' + icon('chevron-down', 14) + '</button>'
+    + '</div></td>';
+}
+function travelMoveRow(i, dir) {
+  var rep = travelCur();
+  if (!rep || !rep.rows[i]) return;
+  var j = i + dir;
+  if (j < 0 || j >= rep.rows.length) return;
+  var row = rep.rows[i];
+  rep.rows[i] = rep.rows[j];
+  rep.rows[j] = row;
+  saveTravel();
+  render();
+  travelScrollRow(j);
+}
+var trvDrag = null;
+function trvDragStart(ev, i) {
+  var rep = travelCur();
+  if (!rep || !rep.rows[i]) return;
+  ev.preventDefault();
+  var row = ev.target && ev.target.closest ? ev.target.closest('tr[data-trv-row]') : null;
+  trvDrag = { from: i, insert: -1, moved: false, el: row };
+  if (row && row.classList) row.classList.add('trv-row-drag');
+  if (document.body && document.body.classList) document.body.classList.add('trv-dragging');
+  try { if (ev.target && ev.target.setPointerCapture && ev.pointerId != null) ev.target.setPointerCapture(ev.pointerId); } catch (e) { }
+}
+function trvDragOver(x, y) {
+  var st = trvDrag;
+  if (!st) return;
+  var rows = document.querySelectorAll('.trv-detail tbody tr[data-trv-row]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) { rows[k].classList.remove('trv-drop-above'); rows[k].classList.remove('trv-drop-below'); }
+  }
+  var el = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+  var tr = el && el.closest ? el.closest('tr[data-trv-row]') : null;
+  if (!tr) { st.insert = -1; return; }
+  var r = tr.getBoundingClientRect();
+  var below = y > r.top + r.height / 2;
+  if (tr.classList) tr.classList.add(below ? 'trv-drop-below' : 'trv-drop-above');
+  st.insert = Number(tr.getAttribute('data-trv-row')) + (below ? 1 : 0);
+  st.moved = true;
+}
+function trvDragEnd() {
+  var st = trvDrag;
+  if (!st) return;
+  trvDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove('trv-dragging');
+  var rows = document.querySelectorAll('.trv-detail tbody tr[data-trv-row]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) {
+      rows[k].classList.remove('trv-row-drag');
+      rows[k].classList.remove('trv-drop-above');
+      rows[k].classList.remove('trv-drop-below');
+    }
+  }
+  var rep = travelCur();
+  if (!rep || !st.moved || st.insert < 0) return;
+  var to = st.insert;
+  if (to > st.from) to -= 1;
+  if (to === st.from || to < 0 || to >= rep.rows.length) return;
+  var row = rep.rows.splice(st.from, 1)[0];
+  rep.rows.splice(to, 0, row);
+  saveTravel();
+  render();
+  travelScrollRow(to);
+  toast('행 순서를 옮겼습니다.');
+}
+document.addEventListener('pointerdown', function (e) {
+  var h = e.target && e.target.closest ? e.target.closest('[data-trv-drag]') : null;
+  if (!h) return;
+  if (e.button != null && e.button !== 0) return;
+  trvDragStart(e, Number(h.getAttribute('data-trv-drag')));
+});
+document.addEventListener('pointermove', function (e) {
+  if (!trvDrag) return;
+  if (e.cancelable) e.preventDefault();
+  trvDragOver(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', function () { trvDragEnd(); });
+document.addEventListener('pointercancel', function () {
+  if (!trvDrag) return;
+  var st = trvDrag;
+  trvDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove('trv-dragging');
+  var rows = document.querySelectorAll('.trv-detail tbody tr[data-trv-row]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) {
+      rows[k].classList.remove('trv-row-drag');
+      rows[k].classList.remove('trv-drop-above');
+      rows[k].classList.remove('trv-drop-below');
+    }
+  }
+});
 function travelSetRowField(i, field, value) {
   var rep = travelCur();
   if (!rep || !rep.rows[i]) return;
@@ -7590,12 +7791,17 @@ function travelPickPurpose(i, value) {
   var rep = travelCur();
   if (!rep || !rep.purposes[i]) return;
   var p = rep.purposes[i];
-  if (value && value.indexOf('no:') === 0) {
+  if (value === '') { p.no = ''; p.client = ''; p.work = ''; }
+  else if (value && value.indexOf('no:') === 0) {
     var c = trvCompanyByNo(value.slice(3));
     if (c) { p.no = str(c.no); p.client = str(c.client); p.work = str(c.name); }
   } else if (value && value.indexOf('prj:') === 0) {
     var pr = byId(db.projects, value.slice(4));
-    if (pr) { p.client = str(pr.client); p.work = str(pr.name); }
+    if (pr) {
+      p.client = str(pr.client);
+      p.work = str(pr.name);
+      if (str(pr.no).trim()) p.no = str(pr.no).trim();
+    }
   }
   saveTravel();
   render();
@@ -7605,12 +7811,16 @@ function travelPickRowProject(i, value) {
   var rep = travelCur();
   if (!rep || !rep.rows[i]) return;
   var row = rep.rows[i];
-  if (value && value.indexOf('no:') === 0) {
+  if (value === '') { row.no = ''; row.client = ''; }
+  else if (value && value.indexOf('no:') === 0) {
     var c = trvCompanyByNo(value.slice(3));
     if (c) { row.no = str(c.no); row.client = str(c.client); }
   } else if (value && value.indexOf('prj:') === 0) {
     var pr = byId(db.projects, value.slice(4));
-    if (pr) { row.no = ''; row.client = str(pr.client) || str(pr.name); }
+    if (pr) {
+      row.no = str(pr.no).trim();
+      row.client = str(pr.client) || str(pr.name);
+    }
   }
   saveTravel();
   render();
@@ -10934,131 +11144,197 @@ function rcvColInk(mask, W, x0, x1, y0, y1) {
   }
   return out;
 }
-/* 여백(잉크 없는 줄)으로 나눈 구간 목록 → [{x,y,w,h}] */
+/* 영수증 낱장 분할 (XY-Cut)
+   · 잉크가 비는 줄(가로 여백)로 먼저 나누고, 나뉜 줄마다 잉크가 비는 칸(세로 여백)으로
+     2장·3장·그 이상이 나란히 있어도 각각 낱장으로 나눈다.
+   · 한 칸 안에 위아래로 두 장이 겹쳐 있으면 아주 큰 틈일 때만 한 번 더 나눈다.
+   · 영수증 안쪽의 좁은 틈(품명·금액 사이)은 최소 여백·최소 크기·잉크 비율 조건으로 거른다. */
+function rcvBoxInk(mask, W, box) {
+  var n = 0;
+  for (var y = box.y; y < box.y + box.h; y++) {
+    var base = y * W;
+    for (var x = box.x; x < box.x + box.w; x++) if (mask[base + x]) n++;
+  }
+  return n;
+}
+function rcvUnionBox(a, b) {
+  var x1 = Math.min(a.x, b.x), y1 = Math.min(a.y, b.y);
+  var x2 = Math.max(a.x + a.w, b.x + b.w), y2 = Math.max(a.y + a.h, b.y + b.h);
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1, ink: (a.ink || 0) + (b.ink || 0) };
+}
+/* 잉크가 있는 실제 범위로 사방을 다듬는다 */
+function rcvTrimBox(mask, W, box, rowThr, colThr) {
+  if (!box || box.w < 2 || box.h < 2) return null;
+  var rows = rcvRowInk(mask, W, 0, box.y, box.y + box.h, box.x, box.x + box.w);
+  var a = 0, b = rows.length - 1;
+  while (a <= b && rows[a] <= rowThr) a++;
+  while (b >= a && rows[b] <= rowThr) b--;
+  if (a > b) return null;
+  var y = box.y + a, h = b - a + 1;
+  var cols = rcvColInk(mask, W, box.x, box.x + box.w, y, y + h);
+  var c = 0, d = cols.length - 1;
+  while (c <= d && cols[c] <= colThr) c++;
+  while (d >= c && cols[d] <= colThr) d--;
+  if (c > d) return null;
+  return { x: box.x + c, y: y, w: d - c + 1, h: h };
+}
+/* 잉크가 비는 구간(틈) 목록 */
+function rcvEmptyRuns(counts, thr, minGap) {
+  var runs = [], run = 0, start = 0;
+  for (var i = 0; i < counts.length; i++) {
+    if (counts[i] <= thr) { if (!run) start = i; run += 1; }
+    else { if (run >= minGap) runs.push({ a: start, b: i - 1 }); run = 0; }
+  }
+  if (run >= minGap) runs.push({ a: start, b: counts.length - 1 });
+  return runs;
+}
+/* 어떤 영역에서 충분히 채워진 칸만 보고 잉크의 좌우 끝을 잰다
+   (영수증 위에 비친 희미한 글씨 몇 줄은 무시하려고 칸마다 최소 잉크 양을 둔다) */
+function rcvZoneExtent(mask, W, box, y0, y1) {
+  var a = Math.max(box.y, y0), b = Math.min(box.y + box.h, y1);
+  if (b - a < 2) return null;
+  var w = box.w, arr = new Int32Array(w), y, x;
+  for (y = a; y < b; y++) {
+    var base = y * W;
+    for (x = box.x; x < box.x + w; x++) if (mask[base + x]) arr[x - box.x]++;
+  }
+  var need = Math.max(2, Math.round((b - a) * 0.05));
+  var l = -1, r = -1;
+  for (x = 0; x < w; x++) {
+    if (arr[x] < need) continue;
+    if (l < 0) l = x + box.x;
+    r = x + box.x;
+  }
+  return l < 0 ? null : { l: l, r: r };
+}
+/* 한 축(가로 줄 / 세로 칸)에서 틈으로 나눈 조각들. 너무 작거나 잉크가 적은 조각은 이웃과 합친다. */
+function rcvAxisParts(mask, W, box, horizontal, minGap, thr, minSize, inkShare) {
+  if (!box || box.w < 2 || box.h < 2) return [];
+  var counts = horizontal
+    ? rcvRowInk(mask, W, 0, box.y, box.y + box.h, box.x, box.x + box.w)
+    : rcvColInk(mask, W, box.x, box.x + box.w, box.y, box.y + box.h);
+  var runs = rcvEmptyRuns(counts, thr, minGap);
+  if (!runs.length) return [];
+  var origin = horizontal ? box.y : box.x;
+  var total = horizontal ? box.h : box.w;
+  var ranges = [], prev = 0;
+  runs.forEach(function (r) {
+    if (r.a - prev > 2) ranges.push({ a: prev, b: r.a - 1 });
+    prev = r.b + 1;
+  });
+  if (total - prev > 2) ranges.push({ a: prev, b: total - 1 });
+  if (ranges.length < 2) return [];
+  /* 가로로 나눌 때는 위·아래 구간의 좌우 폭이 달라야 진짜 다른 영수증이다.
+     영수증 한 장 안의 빈 줄(위아래 폭이 같은 곳)은 나누지 않는다. */
+  if (horizontal) {
+    ranges.forEach(function (r) { r.ext = rcvZoneExtent(mask, W, box, origin + r.a, origin + r.b + 1); });
+    var keptRanges = [{ a: ranges[0].a, b: ranges[0].b, ext: ranges[0].ext }];
+    for (var ri = 1; ri < ranges.length; ri++) {
+      var pv = keptRanges[keptRanges.length - 1], cv = ranges[ri];
+      var gapLen = cv.a - pv.b - 1;
+      var keep = gapLen >= total * 0.2;
+      if (!keep && pv.ext && cv.ext) {
+        keep = Math.abs(pv.ext.l - cv.ext.l) >= box.w * 0.2 || Math.abs(pv.ext.r - cv.ext.r) >= box.w * 0.2;
+      }
+      /* 납작한 조각(가로가 세로보다 훨씬 긴 조각)은 영수증이 아니라 한 장의 일부다 */
+      if (keep && cv.ext) {
+        var ch = cv.b - cv.a + 1, cw = cv.ext.r - cv.ext.l + 1;
+        if (ch < cw * 0.55 && ch < total * 0.22) keep = false;
+      }
+      if (keep) keptRanges.push({ a: cv.a, b: cv.b, ext: cv.ext });
+      else {
+        pv.b = cv.b;
+        if (!pv.ext) pv.ext = cv.ext;
+        else if (cv.ext) pv.ext = { l: Math.min(pv.ext.l, cv.ext.l), r: Math.max(pv.ext.r, cv.ext.r) };
+      }
+    }
+    ranges = keptRanges;
+    if (ranges.length < 2) return [];
+  }
+  var parts = [];
+  ranges.forEach(function (r) {
+    var sub = horizontal
+      ? { x: box.x, y: origin + r.a, w: box.w, h: r.b - r.a + 1 }
+      : { x: origin + r.a, y: box.y, w: r.b - r.a + 1, h: box.h };
+    var t = rcvTrimBox(mask, W, sub, 1, 1);
+    if (t) { t.ink = rcvBoxInk(mask, W, t); parts.push(t); }
+  });
+  if (parts.length < 2) return [];
+  var totalInk = 0, i;
+  for (i = 0; i < parts.length; i++) totalInk += parts[i].ink;
+  function sizeOf(p) { return horizontal ? p.h : p.w; }
+  function gapOf(p, q) { return horizontal ? (q.y - (p.y + p.h)) : (q.x - (p.x + p.w)); }
+  /* 너무 작은 조각·잉크가 거의 없는 조각을 더 가까운 이웃에 붙인다 */
+  var guard = 0;
+  while (parts.length > 1 && guard++ < 60) {
+    var pick = -1;
+    for (i = 0; i < parts.length; i++) {
+      var small = sizeOf(parts[i]) < minSize;
+      var thin = totalInk > 0 && parts[i].ink < totalInk * (inkShare || 0.02);
+      if (!small && !thin) continue;
+      if (pick < 0 || sizeOf(parts[i]) < sizeOf(parts[pick])) pick = i;
+    }
+    if (pick < 0) break;
+    if (pick === 0) { parts[1] = rcvUnionBox(parts[0], parts[1]); parts.splice(0, 1); continue; }
+    if (pick === parts.length - 1) { parts[pick - 1] = rcvUnionBox(parts[pick - 1], parts[pick]); parts.pop(); continue; }
+    var gPrev = gapOf(parts[pick - 1], parts[pick]);
+    var gNext = gapOf(parts[pick], parts[pick + 1]);
+    if (gPrev <= gNext) { parts[pick - 1] = rcvUnionBox(parts[pick - 1], parts[pick]); parts.splice(pick, 1); }
+    else { parts[pick + 1] = rcvUnionBox(parts[pick], parts[pick + 1]); parts.splice(pick, 1); }
+  }
+  return parts;
+}
+/* 여백으로 나눈 낱장 상자 목록 → [{x,y,w,h}] */
 function rcvSplitMask(mask, W, H, opt) {
   opt = opt || {};
-  var minGap = opt.minGap || Math.max(10, Math.round(H * 0.022));
-  var minSegH = opt.minSegH || Math.max(24, Math.round(H * 0.055));
-  var emptyRows = opt.emptyRows || Math.max(1, Math.round(W * 0.004));
-  var maxSegs = opt.maxSegs || 8;
   if (!W || !H) return [];
-
-  var rows = rcvRowInk(mask, W, H, 0, H, 0, W);
-  var empty = new Uint8Array(H);
-  for (var y = 0; y < H; y++) empty[y] = rows[y] <= emptyRows ? 1 : 0;
-
-  /* 내용이 있는 위/아래 끝으로 자른다 */
-  var top = 0, bottom = H - 1;
-  while (top < H && empty[top]) top++;
-  while (bottom >= 0 && empty[bottom]) bottom--;
-  if (top >= bottom) return [];
-
-  /* 빈 줄이 minGap 이상 이어지는 곳을 자를 자리로 */
-  var cuts = [], run = 0, runStart = 0;
-  for (y = top; y <= bottom; y++) {
-    if (empty[y]) {
-      if (!run) runStart = y;
-      run += 1;
-    } else {
-      if (run >= minGap) cuts.push(Math.round(runStart + run / 2));
-      run = 0;
-    }
-  }
-  var ranges = [], prev = top;
-  cuts.forEach(function (c) {
-    if (c - prev > 3) { ranges.push({ y0: prev, y1: c }); prev = c; }
-  });
-  ranges.push({ y0: prev, y1: bottom + 1 });
-
-  /* 다시 각 구간의 실제 글씨 범위로 다듬는다 */
-  ranges = ranges.map(function (r) {
-    var a = r.y0, b = r.y1 - 1;
-    while (a < b && empty[a]) a++;
-    while (b > a && empty[b]) b--;
-    return { y0: a, y1: b + 1 };
-  }).filter(function (r) { return r.y1 - r.y0 >= 4; });
-
-  /* 너무 작은 구간은 붙어 있는 구간과 합친다 */
-  var guard = 0;
-  while (ranges.length > 1 && guard++ < 40) {
-    var small = -1;
-    for (var i = 0; i < ranges.length; i++) {
-      if (ranges[i].y1 - ranges[i].y0 < minSegH) { small = i; break; }
-    }
-    if (small < 0) break;
-    if (small === 0) { ranges[1].y0 = ranges[0].y0; ranges.shift(); continue; }
-    if (small === ranges.length - 1) { ranges[small - 1].y1 = ranges[small].y1; ranges.pop(); continue; }
-    var prevGap = ranges[small].y0 - ranges[small - 1].y1;
-    var nextGap = ranges[small + 1].y0 - ranges[small].y1;
-    if (prevGap <= nextGap) { ranges[small - 1].y1 = ranges[small].y1; ranges.splice(small, 1); }
-    else { ranges[small + 1].y0 = ranges[small].y0; ranges.splice(small, 1); }
-  }
-  /* 너무 많으면 가장 좁은 틈부터 합친다 */
-  guard = 0;
-  while (ranges.length > maxSegs && guard++ < 40) {
-    var gap = -1, at = -1;
-    for (var j = 1; j < ranges.length; j++) {
-      var g = ranges[j].y0 - ranges[j - 1].y1;
-      if (at < 0 || g < gap) { gap = g; at = j; }
-    }
-    ranges[at - 1].y1 = ranges[at].y1;
-    ranges.splice(at, 1);
-  }
-
-  /* 가로로 나란히 붙은 영수증(2개)은 세로 빈 칸으로 한 번 더 나눈다 */
+  var rowThr = opt.rowThr || Math.max(1, Math.round(W * 0.0035));
+  var minGapY = opt.minGapY || Math.max(12, Math.round(H * 0.022));
+  var minGapX = opt.minGapX || Math.max(6, Math.round(W * 0.006));
+  var minSegH = opt.minSegH || Math.max(30, Math.round(H * 0.05));
+  var minSegW = opt.minSegW || Math.max(50, Math.round(W * 0.09));
+  var maxSegs = opt.maxSegs || 10;
+  var box = rcvTrimBox(mask, W, { x: 0, y: 0, w: W, h: H }, rowThr, Math.max(2, Math.round(H * 0.006)));
+  if (!box) return [];
+  /* 1) 가로 여백으로 줄을 나눈다 */
+  var bands = rcvAxisParts(mask, W, box, true, minGapY, rowThr, minSegH, 0.02);
+  if (!bands.length) bands = [box];
+  if (bands.length > 8) bands = bands.slice(0, 8);
+  /* 2) 줄마다 세로 여백으로 낱장을 모두 나눈다 */
   var out = [];
-  ranges.forEach(function (r) {
-    var parts = rcvSplitHoriz(mask, W, H, r, opt);
-    parts.forEach(function (p) { out.push(p); });
+  bands.forEach(function (band) {
+    var bandThr = Math.max(2, Math.round(band.h * 0.006));
+    var cols = rcvAxisParts(mask, W, band, false, minGapX, bandThr, minSegW, 0.02);
+    if (!cols.length) cols = [band];
+    if (cols.length > 6) cols = cols.slice(0, 6);
+    cols.forEach(function (col) {
+      /* 한 칸에 위아래로 두 장이 겹친 경우만 (아주 큰 틈) 한 번 더 */
+      var subs = rcvAxisParts(mask, W, col, true, minGapY * 2, rowThr, minSegH, 0.05);
+      if (subs.length > 1 && subs.length <= 3) {
+        subs.forEach(function (s) { out.push(s); });
+      } else out.push(col);
+    });
   });
+  out.forEach(function (b) { if (b.ink === undefined) b.ink = rcvBoxInk(mask, W, b); });
+  /* 너무 많으면 잉크가 가장 적은 조각부터 이웃과 합친다 */
+  var guard = 0;
+  while (out.length > maxSegs && guard++ < 30) {
+    var at = 0;
+    for (var i = 1; i < out.length; i++) if ((out[i].ink || 0) < (out[at].ink || 0)) at = i;
+    if (at > 0) { out[at - 1] = rcvUnionBox(out[at - 1], out[at]); out.splice(at, 1); }
+    else { out[1] = rcvUnionBox(out[0], out[1]); out.splice(0, 1); }
+  }
   return out;
 }
-/* 한 줄 안에 좌우로 붙은 영수증 2개를 나눈다.
-   영수증 안쪽의 빈 칸(품명과 금액 사이)과 진짜 두 장의 틈을 구별하려고
-   가운데에 가까운 틈을 고르고, 좌우 폭·잉크 밀도가 비슷할 때만 나눈다. */
+/* 한 줄 안에 좌우로 붙은 영수증을 모두 나눈다 (2장·3장·N장) */
 function rcvSplitHoriz(mask, W, H, r, opt) {
   opt = opt || {};
-  var y0 = r.y0, y1 = r.y1, hh = y1 - y0, y = 0, x = 0;
-  var single = [{ x: r.x, y: y0, w: r.w, h: hh }];
-  var minGap = opt.minGapX || Math.max(10, Math.round(W * 0.02));
-  var emptyCols = opt.emptyCols !== undefined ? opt.emptyCols : Math.max(0, Math.round(hh * 0.0015));
-  var cols = rcvColInk(mask, W, 0, W, y0, y1);
-  var empty = new Uint8Array(W);
-  for (x = 0; x < W; x++) empty[x] = cols[x] <= emptyCols ? 1 : 0;
-  var left = 0, right = W - 1;
-  while (left < W && empty[left]) left++;
-  while (right >= 0 && empty[right]) right--;
-  if (left >= right) return single;
-  var bands = [], run = 0, runStart = 0;
-  for (x = left; x <= right; x++) {
-    if (empty[x]) { if (!run) runStart = x; run += 1; }
-    else { if (run >= minGap) bands.push({ a: runStart, b: x - 1 }); run = 0; }
-  }
-  if (!bands.length) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  var center = (left + right) / 2, pick = null;
-  bands.forEach(function (b) {
-    var m = (b.a + b.b) / 2;
-    if (!pick || Math.abs(m - center) < Math.abs(pick.m - center)) pick = { b: b, m: m };
-  });
-  var cut = Math.round((pick.b.a + pick.b.b) / 2);
-  var wL = cut - left, wR = right - cut;
-  if (wL < (right - left) * 0.25 || wR < (right - left) * 0.25) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  if (Math.min(wL, wR) / Math.max(wL, wR) < 0.6) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  var inkL = 0, inkR = 0;
-  for (y = y0; y < y1; y++) {
-    for (x = left; x < cut; x++) inkL += mask[y * W + x];
-    for (x = cut; x <= right; x++) inkR += mask[y * W + x];
-  }
-  var total = inkL + inkR;
-  if (!total) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  if (inkL < total * 0.03 || inkR < total * 0.03) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  var dL = inkL / (wL * hh), dR = inkR / (wR * hh);
-  if (Math.min(dL, dR) < 0.02) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  if (Math.min(dL, dR) < Math.max(dL, dR) * 0.35) return [{ x: left, y: y0, w: right - left + 1, h: hh }];
-  return [
-    { x: left, y: y0, w: cut - left, h: hh },
-    { x: cut, y: y0, w: right - cut + 1, h: hh }
-  ];
+  var box = { x: r.x || 0, y: r.y0, w: r.w || W, h: Math.max(1, r.y1 - r.y0) };
+  var parts = rcvAxisParts(mask, W, box, false,
+    opt.minGapX || Math.max(6, Math.round(W * 0.006)),
+    Math.max(2, Math.round(box.h * 0.006)),
+    opt.minSegW || Math.max(50, Math.round(W * 0.09)), 0.02);
+  return parts.length ? parts : [box];
 }
 function rcvSplitCanvas(cv, split) {
   if (!split) return [rcvCropCanvas(cv, { x: 0, y: 0, w: cv.width, h: cv.height }, 0)];
@@ -11219,16 +11495,33 @@ function rcvAmountNum(v) {
   var n = Number(s);
   return isFinite(n) && n > 0 ? Math.round(n) : 0;
 }
-function rcvParseJson(text) {
-  var s = str(text).trim();
-  if (!s) return null;
-  s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
-  var i = s.indexOf('{'), j = s.lastIndexOf('}');
-  var body = (i >= 0 && j > i) ? s.slice(i, j + 1) : s;
-  var o = null;
-  try { o = JSON.parse(body); } catch (e) { o = null; }
-  if (!o || typeof o !== 'object') return null;
-  var amount = o.amount != null ? o.amount : (o.total != null ? o.total : (o['금액'] != null ? o['금액'] : ''));
+/* 영수증에서 읽은 금액 중 부가세 포함 최종 결제금액을 고른다.
+   금액·공급가(부가세 제외)가 같이 있으면 합계·승인금액을 쓴다. */
+function rcvPickAmount(o) {
+  o = o || {};
+  function pick(keys) {
+    for (var i = 0; i < keys.length; i++) {
+      var v = o[keys[i]];
+      if (v !== undefined && v !== null && str(v).trim() !== '') return v;
+    }
+    return null;
+  }
+  /* 1) 합계·승인금액 같은 최종 결제 금액 */
+  var total = pick(['totalAmount', 'grandTotal', 'total', 'totalPrice', 'amountTotal', 'amount_total', 'paidAmount', 'approvedAmount',
+    '합계금액', '합계', '총액', '승인금액', '결제금액', '받을금액', '지불금액']);
+  var aTotal = total != null ? rcvAmountNum(total) : 0;
+  if (aTotal > 0) return aTotal;
+  /* 2) amount 는 최종 금액(부가세 포함)으로 쓰는 이름 */
+  var aAmount = rcvAmountNum(pick(['amount', '금액']) || '');
+  /* 3) 부가세가 빠진 금액만 있으면 부가세를 더해 합계로 만든다 */
+  var supply = rcvAmountNum(pick(['supplyAmount', 'supply', 'subtotal', 'netAmount', '공급가액', '공급가', '과세물품가액', '면세물품가액']) || '');
+  var vat = rcvAmountNum(pick(['vat', 'tax', '부가세', '세액']) || '');
+  if (supply > 0 && vat > 0 && supply + vat > aAmount) return supply + vat;
+  if (aAmount > 0) return aAmount;
+  return supply > 0 ? supply + vat : 0;
+}
+function rcvNormItem(o) {
+  var amount = rcvPickAmount(o);
   var memo = o.memo != null ? o.memo : (o['상호'] != null ? o['상호'] : (o['상호명'] != null ? o['상호명'] : (o['내역'] != null ? o['내역'] : (o.vendor != null ? o.vendor : ''))));
   var date = o.date != null ? o.date : (o['날짜'] != null ? o['날짜'] : (o['결제일'] != null ? o['결제일'] : ''));
   var cat = o.category != null ? o.category : (o['분류'] != null ? o['분류'] : (o.type != null ? o.type : ''));
@@ -11239,14 +11532,55 @@ function rcvParseJson(text) {
     memo: str(memo).replace(/\s+/g, ' ').trim().slice(0, 40)
   };
 }
+/* AI 응답 → 영수증 1건 또는 여러 건 목록 (객체·배열 모두 받는다) */
+function rcvParseJsonMany(text) {
+  var s = str(text).trim();
+  if (!s) return [];
+  s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+  var parsed = null;
+  try { parsed = JSON.parse(s); } catch (e) { parsed = null; }
+  if (parsed === null) {
+    /* 설명 글 사이에 섞여 있어도 배열·객체 하나를 찾아 읽는다 */
+    var cand = [];
+    var ai = s.indexOf('['), aj = s.lastIndexOf(']');
+    var oi = s.indexOf('{'), oj = s.lastIndexOf('}');
+    if (ai >= 0 && aj > ai) cand.push(s.slice(ai, aj + 1));
+    if (oi >= 0 && oj > oi) cand.push(s.slice(oi, oj + 1));
+    for (var i = 0; i < cand.length && parsed === null; i++) {
+      try { parsed = JSON.parse(cand[i]); } catch (e2) { parsed = null; }
+    }
+  }
+  var list = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? [parsed] : []);
+  var out = [];
+  list.forEach(function (o) {
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return;
+    var keys = Object.keys(o);
+    if (!keys.length) return;
+    out.push(rcvNormItem(o));
+  });
+  return out;
+}
+function rcvParseJson(text) {
+  var list = rcvParseJsonMany(text);
+  return list.length ? list[0] : null;
+}
 function rcvPrompt() {
-  return 'You read ONE Korean receipt (photo or scan) and answer with JSON only. '
-    + 'Fields: "date" (payment date as YYYY-MM-DD; if the year is missing use ' + new Date().getFullYear() + '), '
+  return 'You read Korean receipts (photo or scan) and answer with JSON only. '
+    + 'If the image shows ONE receipt, answer a single JSON object {...}. '
+    + 'If the image shows TWO OR MORE receipts, answer a JSON array [{...}, {...}] with one object per receipt — '
+    + 'never merge two receipts into one object and never drop any receipt. '
+    + 'Fields of each object: "date" (payment date as YYYY-MM-DD; if the year is missing use ' + new Date().getFullYear() + '), '
     + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비"), '
-    + '"amount" (integer in Korean won, digits only, no commas), '
+    + '"amount" (integer in Korean won, digits only, no commas — the FINAL amount actually paid, VAT INCLUDED. '
+    + 'Take it from the 합계, 합계금액, 총액, 승인금액, 결제금액 or 받을금액 line. '
+    + 'NEVER use 금액, 공급가, 공급가액, 과세물품가액 or 면세물품가액 (VAT excluded) while a 합계/승인금액 line exists; '
+    + 'if only 공급가 and 부가세 are shown, add them (공급가 + 부가세 = 합계). '
+    + 'Example: 금액 32,727 + 부가세 3,273 + 합계 36,000 -> amount 36000, not 32727. '
+    + 'Example: 공급가(부가세) 45,455(4,545) + 합계금액 50,000 -> amount 50000), '
     + '"memo" (store name or a short description, at most 20 characters). '
     + 'Use "" when a value is not visible. Do not add any text outside the JSON. '
-    + 'Example: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국"}';
+    + 'Example one: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국"} '
+    + 'Example many: [{"date":"2026-11-22","category":"유류/통행료","amount":2800,"memo":"남대구영업소"},{"date":"2026-11-23","category":"식대","amount":36000,"memo":"심심식당"}]';
 }
 function rcvRecognize(piece) {
   var b64 = str(piece.dataUrl).split(',')[1] || '';
@@ -11259,7 +11593,7 @@ function rcvRecognize(piece) {
     options: { temperature: 0 },
     messages: [
       { role: 'system', content: prompt },
-      { role: 'user', content: '이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요.', images: [b64] }
+      { role: 'user', content: '이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요. 영수증이 한 장이면 객체로, 여러 장이면 배열로 답하세요.', images: [b64] }
     ]
   };
   return aiRequest('/api/chat', body, 180000).catch(function (e) {
@@ -11267,7 +11601,7 @@ function rcvRecognize(piece) {
       return aiRequest('/api/generate', {
         model: aiCfg.model, stream: false, format: 'json',
         options: { temperature: 0 },
-        prompt: prompt + '\n\n이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요.',
+        prompt: prompt + '\n\n이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요. 영수증이 한 장이면 객체로, 여러 장이면 배열로 답하세요.',
         images: [b64]
       }, 180000);
     }
@@ -11276,11 +11610,13 @@ function rcvRecognize(piece) {
     var text = '';
     if (data && data.message && typeof data.message.content === 'string') text = data.message.content;
     else if (data && typeof data.response === 'string') text = data.response;
-    var out = rcvParseJson(text);
-    if (!out) throw new Error('AI 응답을 이해하지 못했습니다.');
-    out.label = piece.label;
-    out.checked = !!(out.amount || out.memo || out.date);
-    return out;
+    var list = rcvParseJsonMany(text);
+    if (!list.length) throw new Error('AI 응답을 이해하지 못했습니다.');
+    return list.map(function (out, i) {
+      out.label = piece.label + (list.length > 1 ? ' · ' + (i + 1) + '/' + list.length : '');
+      out.checked = !!(out.amount || out.memo || out.date);
+      return out;
+    });
   });
 }
 function rcvCheckedTotal() {
@@ -11486,7 +11822,8 @@ function rcvRun() {
       return rcvRecognize(piece).then(function (res) {
         piece.done = true;
         piece.error = '';
-        if (res) rcv.results.push(res);
+        var list = Array.isArray(res) ? res : (res ? [res] : []);
+        list.forEach(function (r) { rcv.results.push(r); });
       }).catch(function (e) {
         piece.done = true;
         piece.error = (e && e.message) || '인식 실패';
@@ -11798,6 +12135,8 @@ document.addEventListener('click', function (e) {
     case 'travel-del-purpose': travelDelPurpose(Number(el.getAttribute('data-i'))); break;
     case 'travel-add-row': travelAddRow(false); break;
     case 'travel-next-row': travelAddRow(true); break;
+    case 'travel-row-up': travelMoveRow(Number(el.getAttribute('data-i')), -1); break;
+    case 'travel-row-down': travelMoveRow(Number(el.getAttribute('data-i')), 1); break;
     case 'travel-del-row': travelDelRow(Number(el.getAttribute('data-i'))); break;
     case 'travel-people': openTravelPeople(el.getAttribute('data-kind')); break;
     case 'travel-person-add': openTravelPeople(el.getAttribute('data-kind'), true); break;
@@ -11910,6 +12249,19 @@ document.addEventListener('change', function (e) {
     render();
     return;
   }
+  if (el.id === 'laborCompanySrc') {
+    var lf = el.form || document.getElementById('laborCompanyForm');
+    var srcP = byId(db.projects, el.value);
+    if (srcP && lf) {
+      if (lf.elements.no) lf.elements.no.value = str(srcP.no);
+      if (lf.elements.client) lf.elements.client.value = str(srcP.client);
+      if (lf.elements.name) lf.elements.name.value = str(srcP.name);
+      if (lf.setAttribute) lf.setAttribute('data-project-id', srcP.id);
+      if (lf.elements.client && !str(lf.elements.client.value)) lf.elements.client.value = str(srcP.name);
+      toast('프로젝트 정보를 채웠습니다. 약어만 확인해 주세요.');
+    }
+    return;
+  }
   if (el.id === 'logCompanyPick') {
     var m0 = laborMonth();
     var cmp = byId(m0.companies, el.value);
@@ -11983,6 +12335,20 @@ document.addEventListener('input', function (e) {
     if (rField) { travelSetRowField(Number(el.getAttribute('data-i')), rField, el.value); return; }
   }
   if (!el.id) return;
+  if (el.id === 'laborImportQ') {
+    var ibox = document.getElementById('laborImportList');
+    if (ibox) {
+      var iq = ssKey(el.value), irows = ibox.querySelectorAll('.list-row'), ihit = 0;
+      for (var ir = 0; ir < irows.length; ir++) {
+        var on = !iq || ssKey(irows[ir].textContent).indexOf(iq) >= 0;
+        irows[ir].style.display = on ? '' : 'none';
+        if (on) ihit++;
+      }
+      var iempty = document.getElementById('laborImportEmpty');
+      if (iempty) iempty.hidden = !!ihit;
+    }
+    return;
+  }
   if (el.id === 'pxText') { pxSyncText(el.value); return; }
   if (el.id === 'globalSearch') { renderSearchPop(el.value); return; }
   if (el.id === 'vendorSearch') {
@@ -12127,10 +12493,19 @@ function ssSelectedLabel(sel) {
 /* 입력창·✕ 버튼을 지금 select 의 선택값에 맞춥니다 */
 function ssSync(st) {
   if (!st) return;
+  /* 글자를 직접 쓰는 칸(data-ss-fill)은 사용자가 쓴 글자를 건드리지 않는다 */
+  if (st.fill) return;
   var label = st.select.value ? ssSelectedLabel(st.select) : '';
   st.input.value = label;
   st.input.classList.toggle('is-picked', !!label);
-  st.clear.hidden = !st.select.value;
+  if (st.clear) st.clear.hidden = !st.select.value;
+}
+/* 코드로 select 값을 바꾼 뒤 화면의 검색창도 맞춘다 */
+function ssRefreshSelect(sel) {
+  if (!sel || !sel.parentNode || !sel.parentNode.querySelector) return;
+  var inp = sel.parentNode.querySelector('.ss-input');
+  var st = ssStateOf(inp);
+  if (st) ssSync(st);
 }
 function ssStateOf(el) {
   if (!el || !el._ss) return null;
@@ -12142,6 +12517,9 @@ function ssStateOf(el) {
 /* select 하나를 검색형으로 바꿉니다 */
 function enhanceSearchSelect(sel) {
   if (!sel || sel.getAttribute('data-ss-done') === '1' || !sel.parentNode) return;
+  /* 이미 있는 글자 입력칸에 목록을 붙이는 형태(프로젝트 및 코드) */
+  var fillField = sel.getAttribute('data-ss-fill');
+  if (fillField) { enhanceFillSelect(sel, fillField); return; }
   sel.setAttribute('data-ss-done', '1');
   sel.classList.add('ss-native');
   var id = 'ssPanel' + (++ssSeq);
@@ -12181,6 +12559,28 @@ function enhanceSearchSelect(sel) {
   input._ss = st;
   ssSync(st);
 }
+/* 글자 입력칸 하나에 프로젝트 목록을 붙입니다 (select 는 값 보관용으로 숨김) */
+function enhanceFillSelect(sel, target) {
+  var host = sel.parentNode;
+  var input = host && host.querySelector ? host.querySelector('input[data-trv="' + target + '"]') : null;
+  if (!input && host && host.querySelector) input = host.querySelector('input');
+  sel.setAttribute('data-ss-done', '1');
+  sel.classList.add('ss-native');
+  if (!input) return;
+  var id = 'ssPanel' + (++ssSeq);
+  var panel = document.createElement('div');
+  panel.className = 'ss-panel';
+  panel.id = id;
+  panel.setAttribute('role', 'listbox');
+  panel.hidden = true;
+  input.setAttribute('data-ss-input', '1');
+  input.setAttribute('role', 'combobox');
+  input.setAttribute('aria-expanded', 'false');
+  input.setAttribute('aria-autocomplete', 'list');
+  input.setAttribute('aria-controls', id);
+  var st = { select: sel, input: input, clear: null, panel: panel, query: '', active: -1, fill: true, fillField: target };
+  input._ss = st;
+}
 
 /* 검색어에 맞는 항목만 목록에 그립니다 */
 function ssBuild(st, query) {
@@ -12190,6 +12590,7 @@ function ssBuild(st, query) {
     var raw = ssText(o.textContent);
     var isClear = o.value === '';
     if (!isClear) total++;
+    if (st.fill && isClear) continue;
     if (q && isClear) continue;
     if (q && ssKey(raw).indexOf(q) < 0) continue;
     n++;
@@ -12264,6 +12665,26 @@ function ssGoto(st, dir) {
 function ssChoose(st, value) {
   if (!st || !st.select || !st.select.isConnected) { ssClose(); return; }
   var sel = st.select;
+  /* 글자 입력칸에 붙은 목록이면 고른 이름을 입력칸에 쓰고 저장까지 보낸다 */
+  if (st.fill) {
+    ssClose();
+    var flabel = '';
+    for (var fi = 0; fi < sel.options.length; fi++) {
+      if (sel.options[fi].value === value) { flabel = ssText(sel.options[fi].textContent); break; }
+    }
+    sel.value = value;
+    if (st.input.isConnected) {
+      st.input.value = flabel;
+      try { st.input.dispatchEvent(new Event('input', { bubbles: true })); }
+      catch (err) {
+        var ev1 = document.createEvent('HTMLEvents');
+        ev1.initEvent('input', true, true);
+        st.input.dispatchEvent(ev1);
+      }
+      try { st.input.focus(); } catch (err2) { }
+    }
+    return;
+  }
   var changed = sel.value !== value;
   ssClose();
   sel.value = value;
@@ -12291,13 +12712,15 @@ document.addEventListener('focusin', function (e) {
   if (!st) return;
   if (ssOpenCtx === st && !st.panel.hidden) return;
   ssShow(st, '');
-  if (st.select.value) { try { st.input.select(); } catch (err) { } }
+  if (!st.fill && st.select.value) { try { st.input.select(); } catch (err) { } }
 });
 
 document.addEventListener('input', function (e) {
   var st = ssStateOf(e.target);
   if (!st) return;
   var q = st.input.value;
+  /* 프로젝트 및 코드 칸은 쓴 글자 그대로 찾는다 */
+  if (st.fill) { ssShow(st, q); return; }
   var label = ssSelectedLabel(st.select);
   /* 선택된 이름 뒤에 글자를 이어 치면 앞의 이름은 검색어에서 뺀다 */
   if (label && q.indexOf(label) === 0 && q.length > label.length) q = q.slice(label.length);
@@ -12321,7 +12744,7 @@ document.addEventListener('click', function (e) {
     if (st2) ssChoose(st2, '');
     return;
   }
-  var inp = t.closest('.ss-input');
+  var inp = t.closest('.ss-input, [data-ss-input]');
   if (inp) {
     var st3 = ssStateOf(inp);
     if (!st3) return;
