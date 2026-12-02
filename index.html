@@ -412,6 +412,8 @@ ul{margin:0;padding:0;list-style:none}
 .f label{font-size:12.5px;font-weight:700;color:#475569}
 .f input,.f select,.f textarea{width:100%;height:40px;border:1px solid #E2E8F0;border-radius:10px;padding:0 11px;background:#fff;outline:none;transition:.15s}
 .f textarea{height:78px;padding:9px 11px;resize:vertical;line-height:1.55}
+/* 내용에 맞춰 높이가 자동으로 늘어나는 입력창 — 모서리를 끌어 늘릴 필요 없이 resize:none */
+.f textarea[data-autogrow]{min-height:96px;resize:none;overflow-y:hidden;line-height:1.6}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 /* 체크박스 한 줄(.check-line)은 다른 입력칸처럼 100% 폭으로 늘이지 않는다 */
 .f label.check-line{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer;padding:6px 0}
@@ -581,6 +583,60 @@ tr.labor-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .att-cell.sun.on{background:#FFF4F4}
 .att-cell.sat.on{background:#EEF4FE}
 .att-cell:hover{box-shadow:inset 0 0 0 2px #BFD5F7}
+/* ---- 출근현황: 전체(1~말일) / 주간별 합계(월~일) 보기 ---- */
+.att-view-toggle{display:flex;align-items:center;gap:8px;flex:none}
+.att-view-btn{height:34px;padding:0 16px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC;color:#475569;font-family:inherit;font-size:12.5px;font-weight:800;white-space:nowrap;cursor:pointer;transition:.15s}
+.att-view-btn:hover{border-color:#BFD5F7;color:#1D4ED8}
+.att-view-btn.on{background:#2563EB;border-color:#2563EB;color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.24)}
+.att-week-bar{display:flex;align-items:flex-start;gap:12px;padding:13px 16px;background:#F8FAFC;border-bottom:1px solid #EDF1F6}
+.att-week-bar .lbl{flex:none;font-size:12px;font-weight:800;color:#475569;padding-top:9px}
+.att-week-chips{display:flex;flex-wrap:wrap;gap:8px;flex:1;min-width:0}
+.att-week-chip{height:34px;padding:0 15px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;color:#475569;font-family:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:.15s}
+.att-week-chip:hover{border-color:#BFD5F7;color:#1D4ED8}
+.att-week-chip.on{border-color:#2563EB;background:#EFF6FF;color:#1D4ED8;font-weight:800;box-shadow:0 0 0 2px rgba(37,99,235,.10)}
+.att-wk-wrap{overflow:auto;max-height:520px}
+.att-wk{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
+.att-wk th,.att-wk td{border-bottom:1px solid #F1F4F9;border-right:1px solid #F5F8FC;padding:0;background:#fff}
+.att-wk thead th{position:sticky;top:0;z-index:5;background:#F8FAFC;color:#64748B;font-size:11.5px;font-weight:800;padding:8px 6px;text-align:center;white-space:nowrap}
+.att-wk thead th .wd{font-size:10.5px;margin-left:1px;font-weight:800}
+.att-wk thead th.we-sat{color:#2563EB}
+.att-wk thead th.we-sun{color:#DC2626}
+.att-wk .wk-name{position:sticky;left:0;z-index:4;background:#fff;width:86px;min-width:86px;max-width:86px;padding:0 10px;text-align:left;font-weight:800;color:#1E293B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #EEF2F7}
+.att-wk thead .wk-name{z-index:7;background:#F8FAFC;color:#64748B}
+.att-wk tbody td{height:52px;text-align:center;font-weight:700;color:#334155;vertical-align:middle}
+.att-wk td.wk-day{width:46px;min-width:46px;padding:0}
+.att-wk td.wk-day .att-cell{height:52px}
+.att-wk td.wk-total{padding:0 8px;white-space:nowrap}
+.att-wk .wk-badge{display:inline-block;background:#EAF2FE;color:#1D4ED8;font-weight:800;font-size:12px;border-radius:8px;padding:5px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.att-wk td.wk-month{padding:0 10px;white-space:nowrap;font-weight:800;color:#334155;font-variant-numeric:tabular-nums}
+.att-wk th.wk-total-h,.att-wk th.wk-month-h{white-space:nowrap;padding-left:10px;padding-right:10px}
+.att-wk tbody tr.wk-sum td{background:#F8FAFC;font-weight:800;color:#0F1E36;height:40px;border-top:1px solid #E2E8F0}
+.att-wk tbody tr.wk-sum td.wk-name{background:#F8FAFC}
+.att-wk td.wk-num{height:44px;font-variant-numeric:tabular-nums}
+.att-wk td.wk-num.wk-up{color:#334155;font-weight:700}
+.att-wk td.wk-num.wk-up.wk-on{color:#1D4ED8;font-weight:800}
+.att-wk td.wk-num.wk-empty{color:#CBD5E1;font-weight:700}
+.att-wk td.wk-on{background:#EFF6FF}
+.att-wk thead th.wk-on{background:#DBEAFE;color:#1D4ED8}
+.att-wk td.wk-on.wk-up{background:#E4EEFE}
+.att-wk-sum{border-top:1px solid #F1F4F9}
+.att-wk-sumhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:16px 18px 10px}
+.att-wk-sumhead h4{font-size:13.5px;font-weight:800;color:#0F1E36;letter-spacing:-.2px}
+.att-wk-sumhead span{font-size:11.5px;font-weight:600;color:#94A3B8}
+.att-wk-sum .att-wk-wrap{max-height:none}
+@media (max-width:640px){
+  .att-view-toggle{width:100%;gap:6px}
+  .att-view-btn{flex:1 1 0;padding:0 8px;font-size:11.5px;height:32px}
+  .att-week-bar{flex-direction:column;gap:8px;padding:11px 12px}
+  .att-week-bar .lbl{padding-top:0}
+  .att-week-chips{gap:6px}
+  .att-week-chip{height:31px;padding:0 11px;font-size:11.5px}
+  .att-wk .wk-name{width:70px;min-width:70px;max-width:70px;padding:0 8px;font-size:11.5px}
+  .att-wk td.wk-day{width:42px;min-width:42px}
+  .att-wk thead th{padding:7px 4px;font-size:11px}
+  .att-wk-sumhead{padding:13px 12px 8px}
+  .att-wk-sumhead h4{font-size:12.5px}
+}
 .att td.tot{padding:0 7px;text-align:right;font-variant-numeric:tabular-nums;color:#334155;white-space:nowrap;font-weight:600}
 .att td.tot.strong{font-weight:800;color:#0F1E36}
 .att td.tot.money{color:#1D4ED8}
@@ -1756,6 +1812,8 @@ var ui = {
   laborWorkerSort: 'none',
   laborWorkerCollapsed: false,
   laborCopyDay: null,
+  laborAttView: 'full',
+  laborWeek: null,
   laborSel: {},
   travelId: null,
   travelEditing: false,
@@ -3452,6 +3510,23 @@ function renderProfileMenu() {
 }
 
 /* ------------------------- modal core ------------------------- */
+/* 글자 수·줄 수에 맞춰 입력창 높이를 늘린다(스크롤 없이 전체 내용이 보이게) */
+function autoGrowTextarea(el) {
+  if (!el || String(el.tagName || '').toUpperCase() !== 'TEXTAREA') return;
+  var min = Number(el.getAttribute('data-min-h')) || 0;
+  /* border-box 라서 테두리 두께를 더해 주지 않으면 2px씩 잘린다 */
+  var extra = Math.max(0, (el.offsetHeight || 0) - (el.clientHeight || 0));
+  el.style.height = 'auto';
+  var h = el.scrollHeight + extra;
+  if (min && h < min) h = min;
+  if (!h) return;
+  el.style.height = h + 'px';
+  el.style.overflowY = 'hidden';
+}
+function autoGrowTextareas(root) {
+  var list = (root || document).querySelectorAll('textarea[data-autogrow]');
+  for (var i = 0; i < list.length; i++) autoGrowTextarea(list[i]);
+}
 function openModal(opts) {
   var root = document.getElementById('modalRoot');
   if (!root) return;
@@ -3463,6 +3538,8 @@ function openModal(opts) {
     + (opts.foot ? '<div class="modal-foot">' + opts.foot + '</div>' : '')
     + '</div></div>';
   document.body.classList.add('modal-open');
+  /* 이미 들어 있던 긴 내용(수정 화면)도 열자마자 높이를 맞춘다 */
+  autoGrowTextareas(root);
   var first = root.querySelector('input:not([type=hidden]),textarea,select');
   if (first) {
     setTimeout(function () { try { first.focus(); } catch (e) { } }, 40);
@@ -4818,6 +4895,25 @@ function laborWorkerCard(m) {
 }
 function laborAttendanceCard(m) {
   var dim = laborDaysInMonth(ui.laborMonth);
+  var view = ui.laborAttView === 'week' ? 'week' : 'full';
+  var weeks = laborWeeks(ui.laborMonth);
+  var sub = view === 'week'
+    ? esc(monthLabelFull(ui.laborMonth)) + ' · 매주 월요일~일요일 기준 자동 합산'
+    : esc(monthLabelFull(ui.laborMonth)) + ' · 셀을 누르면 공수·공사를 입력할 수 있습니다';
+  return '<div class="card labor-sec">'
+    + '<div class="labor-sec-head"><h3>' + icon('clipboard', 17) + ' 이번 달 출근현황</h3>'
+    + '<span class="sub">' + sub + '</span>'
+    + '<div class="att-view-toggle" role="group" aria-label="출근현황 보기 방식">'
+    + '<button type="button" class="att-view-btn' + (view === 'full' ? ' on' : '') + '" data-action="labor-att-view" data-view="full" aria-pressed="' + (view === 'full') + '">전체 (1~' + dim + '일)</button>'
+    + '<button type="button" class="att-view-btn' + (view === 'week' ? ' on' : '') + '" data-action="labor-att-view" data-view="week" aria-pressed="' + (view === 'week') + '">주간별 합계 (월~일)</button>'
+    + '</div></div>'
+    + (view === 'week' ? laborAttWeekView(m, weeks, laborWeekIndex(weeks)) : laborAttFullView(m))
+    + '<div class="labor-note">※ 갑근세 = (노임단가 − 100,000) × 3.6% × 출근일수, 주민세 = 갑근세의 10%(10원 미만 절사). 세금 공제를 끄면 공제 없이 지급액만 계산됩니다.</div>'
+    + '</div>';
+}
+/* 기존 전체(1~말일) 출근부 표 — 드래그·일괄 입력·세금·합계 기능 그대로 */
+function laborAttFullView(m) {
+  var dim = laborDaysInMonth(ui.laborMonth);
   var p = str(ui.laborMonth).split('-');
   var y = Number(p[0]), mo = Number(p[1]);
   var head = '<tr><th class="col-sel"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="rows" aria-label="출근부 전체 선택"></th>'
@@ -4890,12 +4986,147 @@ function laborAttendanceCard(m) {
   var table = m.rows.length
     ? '<div class="att-wrap"><table class="att"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>'
     : '<div class="labor-empty">이번 달 출근부가 비어 있습니다. 위 <b>근로자 인적사항 DB</b>에서 근로자를 선택해 <b>이번 달 출근부에 추가</b>를 눌러 주세요.</div>';
-  return '<div class="card labor-sec">'
-    + '<div class="labor-sec-head"><h3>' + icon('clipboard', 17) + ' 이번 달 출근현황</h3>'
-    + '<span class="sub">' + esc(monthLabelFull(ui.laborMonth)) + ' · 셀을 누르면 공수·공사를 입력할 수 있습니다</span></div>'
-    + tools + table
-    + '<div class="labor-note">※ 갑근세 = (노임단가 − 100,000) × 3.6% × 출근일수, 주민세 = 갑근세의 10%(10원 미만 절사). 세금 공제를 끄면 공제 없이 지급액만 계산됩니다.</div>'
-    + '</div>';
+  return tools + table;
+}
+
+/* ---- 주간별 합계(월~일) 보기 ---- */
+/* 선택한 달의 달력을 매주 월요일~일요일로 끊는다. 1일이 월요일이 아니면 그 주의 1일~일요일이 1주. */
+function laborWeeks(key) {
+  var k = str(key || ui.laborMonth || currentMonthKey());
+  var p = k.split('-');
+  var y = Number(p[0]), mo = Number(p[1]);
+  var dim = laborDaysInMonth(k);
+  var out = [], start = 1, n = 0;
+  if (!y || !mo) return out;
+  while (start <= dim && n < 6) {
+    var dow = new Date(y, mo - 1, start).getDay();
+    var end = Math.min(dim, start + ((7 - dow) % 7));
+    var days = [];
+    for (var d = start; d <= end; d++) days.push(d);
+    n++;
+    out.push({
+      n: n, start: start, end: end, days: days,
+      label: n + '주 (' + mo + '/' + start + '~' + mo + '/' + end + ')'
+    });
+    start = end + 1;
+  }
+  return out;
+}
+/* 선택 주차 — 저장된 값이 이 달의 주차 범위를 벗어나면 이번 달은 오늘 주차, 아니면 1주 */
+function laborWeekIndex(weeks) {
+  if (!weeks.length) return 0;
+  if (ui.laborWeek !== null && ui.laborWeek !== undefined) {
+    var cur = Math.floor(Number(ui.laborWeek));
+    if (isFinite(cur) && cur >= 0 && cur < weeks.length) return cur;
+  }
+  var today = todayISO();
+  if (today.slice(0, 7) === str(ui.laborMonth)) {
+    var day = Number(today.slice(8, 10));
+    for (var i = 0; i < weeks.length; i++) {
+      if (day >= weeks[i].start && day <= weeks[i].end) return i;
+    }
+  }
+  return 0;
+}
+function laborWeekRows(weeks, wi) {
+  var w = weeks[wi] || weeks[0];
+  var out = [];
+  (w ? w.days : []).forEach(function (d) { out.push(d); });
+  return out;
+}
+function setLaborAttView(view) {
+  ui.laborAttView = view === 'week' ? 'week' : 'full';
+  if (ui.laborAttView === 'full') ui.laborWeek = null;
+  render();
+}
+function setLaborWeek(i) {
+  var n = Number(i);
+  if (!isFinite(n) || n < 0) return;
+  ui.laborAttView = 'week';
+  ui.laborWeek = Math.floor(n);
+  render();
+}
+function laborAttWeekView(m, weeks, wi) {
+  if (!weeks.length) return '';
+  var w = weeks[wi];
+  var p = str(ui.laborMonth).split('-');
+  var y = Number(p[0]), mo = Number(p[1]);
+  var t = laborTotals(m);
+  var chips = weeks.map(function (x, i) {
+    return '<button type="button" class="att-week-chip' + (i === wi ? ' on' : '') + '" data-action="labor-week" data-week="' + i + '" aria-pressed="' + (i === wi) + '">' + esc(x.label) + '</button>';
+  }).join('');
+  /* 위쪽 표: 근로자 | 주차 날짜들 | N주 합계 | 이번 달 누적 */
+  var head = '<tr><th class="wk-name">근로자</th>';
+  w.days.forEach(function (d) {
+    var dow = new Date(y, mo - 1, d).getDay();
+    head += '<th class="' + (dow === 0 ? 'we-sun' : dow === 6 ? 'we-sat' : '') + '" title="' + mo + '월 ' + d + '일 ' + WEEKDAYS[dow] + '요일">'
+      + d + '<span class="wd">' + WEEKDAYS[dow] + '</span></th>';
+  });
+  head += '<th class="wk-total-h">' + w.n + '주 합계</th><th class="wk-month-h">이번 달 누적</th></tr>';
+  var dayTotals = {};
+  var body = m.rows.map(function (row) {
+    var wkr = laborWorker(row.workerId);
+    var name = wkr ? wkr.name : '(삭제된 근로자)';
+    var wsum = 0;
+    var cells = '<td class="wk-name" title="' + esc(name) + '">' + esc(name) + (row.paid ? ' <span class="paid-badge">정산</span>' : '') + '</td>';
+    w.days.forEach(function (d) {
+      var x = row.days[String(d)] || {};
+      var v = Number(x.v) || 0;
+      if (v > 0) { wsum += v; dayTotals[d] = (dayTotals[d] || 0) + v; }
+      var dow = new Date(y, mo - 1, d).getDay();
+      cells += '<td class="wk-day"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
+        + ' data-action="labor-day" data-worker="' + row.workerId + '" data-day="' + d + '"'
+        + ' title="' + esc(name) + ' · ' + mo + '/' + d + (v ? ' · ' + trimNum(v) + '공수 ' + esc(x.c || '') : '') + '">'
+        + '<span class="v">' + (v > 0 ? trimNum(v) : '') + '</span>'
+        + '<span class="a">' + (v > 0 ? esc(x.c || '') : '') + '</span></button></td>';
+    });
+    var rc = laborRowCalc(m, row);
+    cells += '<td class="wk-total"><span class="wk-badge">' + trimNum(wsum) + ' 공수</span></td>'
+      + '<td class="wk-month">' + trimNum(rc.hours) + ' 공수</td>';
+    return '<tr data-row-id="' + row.workerId + '">' + cells + '</tr>';
+  }).join('');
+  /* 표 아래 일별 합계 행 */
+  var weekTotal = 0;
+  var sumCells = '<td class="wk-name">일별 합계</td>';
+  w.days.forEach(function (d) {
+    var v = dayTotals[d] || 0;
+    weekTotal += v;
+    sumCells += '<td class="wk-day">' + trimNum(v) + '</td>';
+  });
+  sumCells += '<td class="wk-total"><span class="wk-badge">' + trimNum(weekTotal) + ' 공수</span></td>'
+    + '<td class="wk-month">' + trimNum(t.hours) + ' 공수</td>';
+  var sumRow = '<tr class="wk-sum">' + sumCells + '</tr>';
+  var detail = m.rows.length
+    ? '<div class="att-wk-wrap"><table class="att-wk"><thead>' + head + '</thead><tbody>' + body + sumRow + '</tbody></table></div>'
+    : '<div class="labor-empty">이번 달 출근부가 비어 있습니다. 위 <b>근로자 인적사항 DB</b>에서 근로자를 선택해 <b>이번 달 출근부에 추가</b>를 눌러 주세요.</div>';
+  /* 아래쪽 표: 월 전체 주차를 나란히 비교 */
+  var sumHead = '<tr><th class="wk-name">근로자</th>';
+  weeks.forEach(function (x, i) {
+    sumHead += '<th class="wk-col' + (i === wi ? ' wk-on' : '') + '" title="' + esc(x.label) + '">' + esc(x.label) + '</th>';
+  });
+  sumHead += '<th class="wk-month-h">월 합계</th></tr>';
+  var sumBody = m.rows.map(function (row) {
+    var wkr = laborWorker(row.workerId);
+    var name = wkr ? wkr.name : '(삭제된 근로자)';
+    var total = 0;
+    var cells = '<td class="wk-name" title="' + esc(name) + '">' + esc(name) + '</td>';
+    weeks.forEach(function (x, i) {
+      var v = 0;
+      x.days.forEach(function (d) { v += Number((row.days[String(d)] || {}).v) || 0; });
+      total += v;
+      cells += '<td class="wk-num' + (v > 0 ? ' wk-up' : ' wk-empty') + (i === wi ? ' wk-on' : '') + '">' + (v > 0 ? trimNum(v) : '-') + '</td>';
+    });
+    cells += '<td class="wk-month">' + trimNum(total) + ' 공수</td>';
+    return '<tr data-row-id="' + row.workerId + '">' + cells + '</tr>';
+  }).join('');
+  var overview = m.rows.length
+    ? '<div class="att-wk-sum">'
+      + '<div class="att-wk-sumhead"><h4>한눈에 보는 주차별 공수 요약 (월~일 기준)</h4><span>월 전체 주차의 근로자별 공수합계를 한 표에서 비교합니다</span></div>'
+      + '<div class="att-wk-wrap"><table class="att-wk"><thead>' + sumHead + '</thead><tbody>' + sumBody + '</tbody></table></div>'
+      + '</div>'
+    : '';
+  return '<div class="att-week-bar"><span class="lbl">주차 선택</span><div class="att-week-chips">' + chips + '</div></div>'
+    + detail + overview;
 }
 /* ---- 출근현황 행 순서 옮기기 (⋮⋮ 드래그 + ⌃⌄ 버튼) ---- */
 function laborGripCell(i, n) {
@@ -6327,7 +6558,7 @@ function openLogModal(id) {
     + '<div class="f"><label>프로젝트No.</label><input name="projectNo" maxlength="30" value="' + esc(d.projectNo) + '"></div>'
     + '<div class="f"><label>발주처</label><input name="client" maxlength="60" value="' + esc(d.client) + '"></div>'
     + '<div class="f"><label>공사명</label><input name="name" maxlength="100" value="' + esc(d.name) + '"></div>'
-    + '<div class="f full"><label>작업내용</label><textarea id="laborLogWork" name="work" maxlength="300" placeholder="예) 1층 슬라브 타설">' + esc(workVal) + '</textarea></div>'
+    + '<div class="f full"><label>작업내용</label><textarea id="laborLogWork" name="work" maxlength="300" data-autogrow data-min-h="96" placeholder="예) 1층 슬라브 타설">' + esc(workVal) + '</textarea></div>'
     + '<div class="f full"><label class="check-line"><input type="checkbox" name="done" value="1"' + (d.done ? ' checked' : '') + '> 작업 완료로 표시</label></div>'
     + '<div class="f full"><p class="labor-note" style="margin:-2px 0 0;text-align:left">공사를 고르면 이번 달 출근현황에 그 공사(약어)가 들어간 날을 모아 작업일자를 자동으로 채웁니다. 직접 고쳐 쓸 수 있습니다.</p></div>'
     + '<input type="hidden" name="date" value="' + esc(d.date) + '">'
@@ -6355,6 +6586,7 @@ function laborLogWorkFocus(e) {
   if (ta.value.trim()) return;
   ta.value = LABOR_LOG_DASH;
   laborLogSetCaret(ta, LABOR_LOG_DASH.length);
+  autoGrowTextarea(ta);
 }
 function laborLogWorkKeydown(e) {
   var ta = e.target;
@@ -6371,11 +6603,13 @@ function laborLogWorkKeydown(e) {
     if (atLineEnd && lineText === LABOR_LOG_DASH) {
       ta.value = v.slice(0, lineStart) + v.slice(s);
       laborLogSetCaret(ta, lineStart);
+      autoGrowTextarea(ta);
       return;
     }
     var next = '\n' + LABOR_LOG_DASH;
     ta.value = v.slice(0, s) + next + v.slice(en);
     laborLogSetCaret(ta, s + next.length);
+    autoGrowTextarea(ta);
     return;
   }
   /* '- ' 바로 뒤에서 백스페이스 → '- '를 통째로 지운다 */
@@ -6385,6 +6619,7 @@ function laborLogWorkKeydown(e) {
       e.preventDefault();
       ta.value = v.slice(0, ls) + v.slice(s);
       laborLogSetCaret(ta, ls);
+      autoGrowTextarea(ta);
     }
   }
 }
@@ -12381,9 +12616,29 @@ function closestBy(el, sel) {
   }
   return null;
 }
+/* 모달 바깥(백드롭)을 눌러 시작해 같은 곳에서 손을 뗀 경우에만 닫는다.
+   모달 안(입력창·글자)에서 드래그를 시작해 백드롭 위에서 버튼을 떼면
+   click 이 백드롭에서 발생하는데, 그대로 닫으면 작업 중인 창이 사라진다. */
+var modalPressOnBackdrop = false;
+function markModalPress(e) {
+  var t = e.target;
+  modalPressOnBackdrop = !!(t && t.classList && t.classList.contains('modal-backdrop'));
+}
+document.addEventListener('pointerdown', markModalPress, true);
+document.addEventListener('mousedown', function (e) {
+  /* pointerdown 이 이미 처리했으면 그대로 둔다(같은 대상) */
+  var t = e.target;
+  if (!modalPressOnBackdrop) markModalPress(e);
+}, true);
 document.addEventListener('click', function (e) {
   var t = e.target;
-  if (t && t.classList && t.classList.contains('modal-backdrop')) { closeModal(); return; }
+  if (t && t.classList && t.classList.contains('modal-backdrop')) {
+    var started = modalPressOnBackdrop;
+    modalPressOnBackdrop = false;
+    if (started) closeModal();
+    return;
+  }
+  modalPressOnBackdrop = false;
   if (!closestBy(t, '.notif-wrap')) { var np = document.getElementById('notifPop'); if (np) np.hidden = true; }
   if (!closestBy(t, '.profile-wrap')) { var pp = document.getElementById('profilePop'); if (pp) pp.hidden = true; }
   if (!closestBy(t, '.search-wrap')) { var sp = document.getElementById('searchPop'); if (sp) sp.hidden = true; }
@@ -12535,6 +12790,8 @@ document.addEventListener('click', function (e) {
     case 'labor-row-up': laborMoveRow(Number(el.getAttribute('data-i')), -1); break;
     case 'labor-row-down': laborMoveRow(Number(el.getAttribute('data-i')), 1); break;
     case 'labor-copy-prev-all': laborCopyPrevAll(); break;
+    case 'labor-att-view': setLaborAttView(el.getAttribute('data-view')); break;
+    case 'labor-week': setLaborWeek(el.getAttribute('data-week')); break;
     case 'labor-import-workers': laborWorkerPickFile(); break;
     case 'labor-edit-worker': openWorkerModal(id); break;
     case 'labor-del-worker': deleteLaborWorker(id); break;
@@ -12882,6 +13139,10 @@ document.addEventListener('submit', function (e) {
   if (form.id === 'vendorForm') { e.preventDefault(); saveVendorForm(form); return; }
 });
 /* 작업일보 작업내용 : 포커스하면 '- ', Enter 마다 새 줄 '- ' */
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (t && t.hasAttribute && t.hasAttribute('data-autogrow')) autoGrowTextarea(t);
+}, true);
 document.addEventListener('focusin', function (e) { laborLogWorkFocus(e); });
 document.addEventListener('keydown', function (e) { laborLogWorkKeydown(e); }, true);
 document.addEventListener('keydown', function (e) {
