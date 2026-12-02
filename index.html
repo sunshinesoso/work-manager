@@ -558,6 +558,12 @@ ul{margin:0;padding:0;list-style:none}
 .att thead th{position:sticky;top:0;z-index:5;background:#F8FAFC;color:#64748B;font-size:11px;font-weight:800;padding:5px 0;text-align:center;white-space:nowrap}
 .att thead th.we-sun{color:#DC2626}
 .att thead th.we-sat{color:#2563EB}
+/* 날짜 머리글 = '이전 날 복사' 기준일 선택기 */
+.att thead th.att-day-head,.att-wk thead th.att-day-head{cursor:pointer;transition:background .12s,color .12s;user-select:none;-webkit-user-select:none}
+.att thead th.att-day-head:hover,.att-wk thead th.att-day-head:hover{background:#E4EEFD;color:#1D4ED8}
+.att thead th.att-day-head.is-copy-day,.att-wk thead th.att-day-head.is-copy-day{background:#2563EB;color:#fff;font-weight:900;outline:2px solid #93C5FD;outline-offset:-2px;box-shadow:inset 0 -3px 0 #1E3A8A}
+.att thead th.att-day-head.is-copy-day.we-sun,.att-wk thead th.att-day-head.is-copy-day.we-sun{color:#FEE2E2}
+.att thead th.att-day-head:focus-visible,.att-wk thead th.att-day-head:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}
 .att .col-sel,.att .col-name,.att .col-move{position:sticky;z-index:4;background:#fff}
 .att .col-sel{left:0;width:36px;min-width:36px;text-align:center;padding:0}
 .att .col-move{left:36px;width:62px;min-width:62px;padding:0 1px;text-align:center}
@@ -575,6 +581,14 @@ body.labor-dragging .labor-drag{cursor:grabbing;color:#2563EB}
 tr.labor-row-drag{opacity:.4}
 tr.labor-drop-above{box-shadow:inset 0 3px 0 #2563EB}
 tr.labor-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
+/* 공사(현장) 목록 행 순서: 드래그 핸들·이동 버튼 */
+.labor-table .col-comp-move{width:62px;min-width:62px;padding:0 1px;text-align:center}
+.labor-comp-order-tools{display:flex;align-items:center;justify-content:center;gap:0}
+body.labor-comp-dragging{-webkit-user-select:none;user-select:none}
+body.labor-comp-dragging .labor-drag{cursor:grabbing;color:#2563EB}
+tr.labor-comp-row-drag{opacity:.4}
+tr.labor-comp-drop-above{box-shadow:inset 0 3px 0 #2563EB}
+tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .att-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:36px;font-weight:800;color:#64748B;gap:0;cursor:pointer;transition:background .1s}
 .att-cell .v{font-size:11.5px;line-height:1.15}
 .att-cell .a{font-size:9px;font-weight:800;color:#2563EB;line-height:1.1}
@@ -879,6 +893,8 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
   .att .col-move{width:26px;min-width:26px}
   .att .col-name{left:62px}
   .labor-move-ar{display:none}
+  .labor-table .col-comp-move{width:32px;min-width:32px;padding:0 2px}
+  .labor-comp-order-tools .labor-drag{width:26px;height:34px;font-size:15px}
   .labor-bar .btn{flex:1 1 auto}
   .labor-tabs{display:flex;width:100%}
   .labor-tab{flex:1 1 auto;justify-content:center;padding:9px 10px;font-size:12.5px}
@@ -4762,8 +4778,9 @@ function viewLabor() {
 function laborCompanyCard(m, t) {
   var rows = m.companies.map(function (c, i) {
     var p = t.per[c.abbr] || { hours: 0, amount: 0 };
-    return '<tr' + (laborSelHas('comp', c.id) ? ' class="is-selected"' : '') + ' data-row-id="' + c.id + '">'
+    return '<tr' + (laborSelHas('comp', c.id) ? ' class="is-selected"' : '') + ' data-row-id="' + c.id + '" data-labor-comp="' + i + '">'
       + '<td class="sel-cell" style="width:38px">' + laborCheck('comp', c.id, c.name || c.abbr || '공사') + '</td>'
+      + laborCompanyGripCell(i, m.companies.length)
       + '<td class="num">' + (i + 1) + '</td>'
       + '<td class="nowrap">' + (c.no ? esc(c.no) : '<span class="muted">-</span>') + '</td>'
       + '<td class="nowrap">' + (c.client ? esc(c.client) : '<span class="muted">-</span>') + '</td>'
@@ -4777,10 +4794,10 @@ function laborCompanyCard(m, t) {
       + '</div></td></tr>';
   }).join('');
   var body = m.companies.length
-    ? '<div class="table-wrap"><table class="labor-table"><thead><tr>'
-    + '<th style="width:38px"></th><th>순번</th><th>공사번호</th><th>업체명</th><th>약어</th><th>공사명</th><th class="num">공수</th><th class="num">금액(원)</th><th></th>'
+    ? '<div class="table-wrap"><table class="labor-table" style="min-width:840px"><thead><tr>'
+    + '<th style="width:38px"></th><th class="col-comp-move"><span class="sr-only">순서</span></th><th>순번</th><th>공사번호</th><th>업체명</th><th>약어</th><th>공사명</th><th class="num">공수</th><th class="num">금액(원)</th><th></th>'
     + '</tr></thead><tbody>' + rows + '</tbody>'
-    + '<tfoot><tr><td colspan="6" style="text-align:right;font-weight:800;background:#F8FAFC">합계</td>'
+    + '<tfoot><tr><td colspan="7" style="text-align:right;font-weight:800;background:#F8FAFC">합계</td>'
     + '<td class="num" style="background:#F8FAFC;font-weight:800">' + trimNum(t.hours) + '</td>'
     + '<td class="num" style="background:#F8FAFC;font-weight:800">' + Number(t.gross || 0).toLocaleString('ko-KR') + '</td><td style="background:#F8FAFC"></td></tr></tfoot>'
     + '</table></div>'
@@ -4793,6 +4810,111 @@ function laborCompanyCard(m, t) {
     + '<div class="bulk-wrap">' + laborBulkBar('comp', m.companies.length, [{ action: 'labor-bulk-del', label: '일괄 삭제', cls: 'btn-bulk-del', icon: 'trash' }]) + '</div>'
     + body + '</div>';
 }
+/* ---- 공사(현장) 목록 행 순서 옮기기 (⋮⋮ 드래그 + ⌃/⌄ 버튼) ----
+   m.companies 배열 순서만 바꾼다. 각 공사의 abbr·id와 출근 기록 연결은 그대로라 데이터가 섞이지 않는다. */
+function laborCompanyGripCell(i, n) {
+  return '<td class="col-comp-move"><div class="labor-comp-order-tools">'
+    + '<button type="button" class="labor-drag" data-labor-comp-drag="' + i + '" aria-label="끌어서 공사 순서 바꾸기 (위·아래)" title="끌어서 순서 바꾸기">⋮⋮</button>'
+    + '<button type="button" class="icon-sm labor-move-ar" data-action="labor-comp-up" data-i="' + i + '" aria-label="공사 위로 이동" title="위로 이동"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up', 13) + '</button>'
+    + '<button type="button" class="icon-sm labor-move-ar" data-action="labor-comp-down" data-i="' + i + '" aria-label="공사 아래로 이동" title="아래로 이동"' + (i >= n - 1 ? ' disabled' : '') + '>' + icon('chevron-down', 13) + '</button>'
+    + '</div></td>';
+}
+function laborMoveCompany(i, dir) {
+  var m = laborMonth();
+  if (!m.companies[i]) return;
+  var j = i + dir;
+  if (j < 0 || j >= m.companies.length) return;
+  var c = m.companies[i];
+  m.companies[i] = m.companies[j];
+  m.companies[j] = c;
+  saveLabor();
+  render();
+  laborScrollCompanyRow(j);
+  toast('공사 목록 순서를 옮겼습니다.');
+}
+function laborScrollCompanyRow(i) {
+  setTimeout(function () {
+    var el = document.querySelector('tr[data-labor-comp="' + i + '"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }, 0);
+}
+var laborCompDrag = null;
+function laborCompDragStart(ev, i) {
+  var m = laborMonth();
+  if (!m.companies[i]) return;
+  ev.preventDefault();
+  var row = ev.target && ev.target.closest ? ev.target.closest('tr[data-labor-comp]') : null;
+  laborCompDrag = { from: i, insert: -1, moved: false, el: row };
+  if (row && row.classList) row.classList.add('labor-comp-row-drag');
+  if (document.body && document.body.classList) document.body.classList.add('labor-comp-dragging');
+  try { if (ev.target && ev.target.setPointerCapture && ev.pointerId != null) ev.target.setPointerCapture(ev.pointerId); } catch (e) { }
+}
+function laborCompDragOver(x, y) {
+  var st = laborCompDrag;
+  if (!st) return;
+  var rows = document.querySelectorAll('tr[data-labor-comp]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) { rows[k].classList.remove('labor-comp-drop-above'); rows[k].classList.remove('labor-comp-drop-below'); }
+  }
+  var el = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+  var tr = el && el.closest ? el.closest('tr[data-labor-comp]') : null;
+  if (!tr) { st.insert = -1; return; }
+  var r = tr.getBoundingClientRect();
+  var below = y > r.top + r.height / 2;
+  if (tr.classList) tr.classList.add(below ? 'labor-comp-drop-below' : 'labor-comp-drop-above');
+  st.insert = Number(tr.getAttribute('data-labor-comp')) + (below ? 1 : 0);
+  st.moved = true;
+}
+function laborCompDragEnd() {
+  var st = laborCompDrag;
+  if (!st) return;
+  laborCompDrag = null;
+  var rows = document.querySelectorAll('tr[data-labor-comp]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) {
+      rows[k].classList.remove('labor-comp-row-drag');
+      rows[k].classList.remove('labor-comp-drop-above');
+      rows[k].classList.remove('labor-comp-drop-below');
+    }
+  }
+  if (document.body && document.body.classList) document.body.classList.remove('labor-comp-dragging');
+  var m = laborMonth();
+  if (!st.moved || st.insert < 0) return;
+  var to = st.insert;
+  if (to > st.from) to -= 1;
+  if (to === st.from || to < 0 || to >= m.companies.length) return;
+  var c = m.companies.splice(st.from, 1)[0];
+  m.companies.splice(to, 0, c);
+  saveLabor();
+  render();
+  laborScrollCompanyRow(to);
+  toast('공사 목록 순서를 옮겼습니다.');
+}
+document.addEventListener('pointerdown', function (e) {
+  var h = e.target && e.target.closest ? e.target.closest('[data-labor-comp-drag]') : null;
+  if (!h) return;
+  if (e.button != null && e.button !== 0) return;
+  laborCompDragStart(e, Number(h.getAttribute('data-labor-comp-drag')));
+});
+document.addEventListener('pointermove', function (e) {
+  if (!laborCompDrag) return;
+  if (e.cancelable) e.preventDefault();
+  laborCompDragOver(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', function () { laborCompDragEnd(); });
+document.addEventListener('pointercancel', function () {
+  if (!laborCompDrag) return;
+  laborCompDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove('labor-comp-dragging');
+  var rows = document.querySelectorAll('tr[data-labor-comp]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) {
+      rows[k].classList.remove('labor-comp-row-drag');
+      rows[k].classList.remove('labor-comp-drop-above');
+      rows[k].classList.remove('labor-comp-drop-below');
+    }
+  }
+});
 function laborWorkerSortState() {
   return ui.laborWorkerSort === 'asc' || ui.laborWorkerSort === 'desc' ? ui.laborWorkerSort : 'none';
 }
@@ -4919,9 +5041,13 @@ function laborAttFullView(m) {
   var head = '<tr><th class="col-sel"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="rows" aria-label="출근부 전체 선택"></th>'
     + '<th class="col-move"><span class="sr-only">순서</span></th>'
     + '<th class="col-name">근로자</th>';
+  var copyDay = laborCopyDayValue();
   for (var d = 1; d <= dim; d++) {
     var dow = new Date(y, mo - 1, d).getDay();
-    head += '<th class="' + (dow === 0 ? 'we-sun' : dow === 6 ? 'we-sat' : '') + '" title="' + d + '일">' + d + '<br>' + WEEKDAYS[dow] + '</th>';
+    head += '<th class="att-day-head' + (dow === 0 ? ' we-sun' : dow === 6 ? ' we-sat' : '') + (d === copyDay ? ' is-copy-day' : '') + '"'
+      + ' data-action="labor-day-head" data-day="' + d + '" role="button" tabindex="0" aria-pressed="' + (d === copyDay) + '"'
+      + ' title="' + mo + '/' + d + '(' + WEEKDAYS[dow] + ') · 누르면 이전 날 복사 기준일로 선택됩니다"'
+      + ' aria-label="' + mo + '월 ' + d + '일을 이전 날 복사 기준일로 선택">' + d + '<br>' + WEEKDAYS[dow] + '</th>';
   }
   m.companies.forEach(function (c) {
     head += '<th title="' + esc(c.name || c.client) + '">' + esc(c.abbr) + '</th>';
@@ -5057,9 +5183,13 @@ function laborAttWeekView(m, weeks, wi) {
   }).join('');
   /* 위쪽 표: 근로자 | 주차 날짜들 | N주 합계 | 이번 달 누적 */
   var head = '<tr><th class="wk-name">근로자</th>';
+  var copyDay = laborCopyDayValue();
   w.days.forEach(function (d) {
     var dow = new Date(y, mo - 1, d).getDay();
-    head += '<th class="' + (dow === 0 ? 'we-sun' : dow === 6 ? 'we-sat' : '') + '" title="' + mo + '월 ' + d + '일 ' + WEEKDAYS[dow] + '요일">'
+    head += '<th class="att-day-head' + (dow === 0 ? ' we-sun' : dow === 6 ? ' we-sat' : '') + (d === copyDay ? ' is-copy-day' : '') + '"'
+      + ' data-action="labor-day-head" data-day="' + d + '" role="button" tabindex="0" aria-pressed="' + (d === copyDay) + '"'
+      + ' title="' + mo + '/' + d + '(' + WEEKDAYS[dow] + ') · 누르면 이전 날 복사 기준일로 선택됩니다"'
+      + ' aria-label="' + mo + '월 ' + d + '일을 이전 날 복사 기준일로 선택">'
       + d + '<span class="wd">' + WEEKDAYS[dow] + '</span></th>';
   });
   head += '<th class="wk-total-h">' + w.n + '주 합계</th><th class="wk-month-h">이번 달 누적</th></tr>';
@@ -5257,6 +5387,27 @@ function laborCopyDayOptions() {
     out += '<option value="' + d + '"' + (d === cur ? ' selected' : '') + '>' + mo + '/' + d + '(' + WEEKDAYS[dow] + ')</option>';
   }
   return out;
+}
+/* 날짜 머리글을 누르면 그 날짜가 '이전 날 복사' 기준일이 된다(표 머리글 강조도 같이 움직임) */
+function laborSelectCopyDay(day) {
+  var n = Number(day);
+  var dim = laborDaysInMonth(ui.laborMonth);
+  if (!(n >= 1 && n <= dim)) return;
+  ui.laborCopyDay = n;
+  var sel = document.getElementById('laborCopyDay');
+  if (sel) sel.value = String(n);
+  laborSyncCopyDayHeads();
+}
+function laborSyncCopyDayHeads() {
+  var cur = laborCopyDayValue();
+  var cells = document.querySelectorAll('[data-action="labor-day-head"]');
+  for (var i = 0; i < cells.length; i++) {
+    var on = Number(cells[i].getAttribute('data-day')) === cur;
+    if (cells[i].classList) cells[i].classList.toggle('is-copy-day', on);
+    if (cells[i].setAttribute) cells[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  var sel = document.getElementById('laborCopyDay');
+  if (sel && String(sel.value) !== String(cur)) sel.value = String(cur);
 }
 function laborCopyPrevAll() {
   var m = laborMonth();
@@ -12789,7 +12940,10 @@ document.addEventListener('click', function (e) {
     case 'labor-toggle-worker-db': toggleLaborWorkerDb(); break;
     case 'labor-row-up': laborMoveRow(Number(el.getAttribute('data-i')), -1); break;
     case 'labor-row-down': laborMoveRow(Number(el.getAttribute('data-i')), 1); break;
+    case 'labor-comp-up': laborMoveCompany(Number(el.getAttribute('data-i')), -1); break;
+    case 'labor-comp-down': laborMoveCompany(Number(el.getAttribute('data-i')), 1); break;
     case 'labor-copy-prev-all': laborCopyPrevAll(); break;
+    case 'labor-day-head': laborSelectCopyDay(el.getAttribute('data-day')); break;
     case 'labor-att-view': setLaborAttView(el.getAttribute('data-view')); break;
     case 'labor-week': setLaborWeek(el.getAttribute('data-week')); break;
     case 'labor-import-workers': laborWorkerPickFile(); break;
@@ -12937,6 +13091,11 @@ document.addEventListener('change', function (e) {
   if (el.id === 'laborWorkerImportFile') {
     if (el.files && el.files[0]) laborWorkerImportFile(el.files[0]);
     el.value = '';
+    return;
+  }
+  if (el.id === 'laborCopyDay') {
+    /* 드롭다운으로 날짜를 바꾸면 표 머리글 강조도 같이 움직인다 */
+    laborSelectCopyDay(el.value);
     return;
   }
   if (el.id === 'travelImportFile') {
@@ -13171,6 +13330,11 @@ document.addEventListener('keydown', function (e) {
     if (act === 'labor-sort-worker-name') {
       e.preventDefault();
       cycleLaborWorkerSort();
+      return;
+    }
+    if (act === 'labor-day-head') {
+      e.preventDefault();
+      laborSelectCopyDay(e.target.getAttribute('data-day'));
       return;
     }
   }
