@@ -561,8 +561,10 @@ ul{margin:0;padding:0;list-style:none}
 /* 날짜 머리글 = '이전 날 복사' 기준일 선택기 */
 .att thead th.att-day-head,.att-wk thead th.att-day-head{cursor:pointer;transition:background .12s,color .12s;user-select:none;-webkit-user-select:none}
 .att thead th.att-day-head:hover,.att-wk thead th.att-day-head:hover{background:#E4EEFD;color:#1D4ED8}
-.att thead th.att-day-head.is-copy-day,.att-wk thead th.att-day-head.is-copy-day{background:#2563EB;color:#fff;font-weight:900;outline:2px solid #93C5FD;outline-offset:-2px;box-shadow:inset 0 -3px 0 #1E3A8A}
+.att thead th.att-day-head.is-copy-day,.att-wk thead th.att-day-head.is-copy-day{background:#2563EB;color:#fff;font-weight:900;box-shadow:inset 0 0 0 1px #1D4ED8}
 .att thead th.att-day-head.is-copy-day.we-sun,.att-wk thead th.att-day-head.is-copy-day.we-sun{color:#FEE2E2}
+.att td.is-copy-col,.att-wk td.is-copy-col{background:#E8F1FE}
+.att td.is-copy-col .att-cell.on,.att-wk td.is-copy-col .att-cell.on{background:#C7DDFB}
 .att thead th.att-day-head:focus-visible,.att-wk thead th.att-day-head:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}
 .att .col-sel,.att .col-name,.att .col-move{position:sticky;z-index:4;background:#fff}
 .att .col-sel{left:0;width:36px;min-width:36px;text-align:center;padding:0}
@@ -5062,7 +5064,7 @@ function laborAttFullView(m) {
       var x = row.days[String(d)] || {};
       var v = Number(x.v) || 0;
       var dow = new Date(y, mo - 1, d).getDay();
-      cells += '<td style="padding:0"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
+      cells += '<td data-col-day="' + d + '"' + (d === copyDay ? ' class="is-copy-col"' : '') + ' style="padding:0"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
         + ' data-action="labor-day" data-worker="' + row.workerId + '" data-day="' + d + '"'
         + ' title="' + esc(name) + ' · ' + mo + '/' + d + (v ? ' · ' + trimNum(v) + '공수 ' + esc(x.c || '') : '') + '">'
         + '<span class="v">' + (v > 0 ? trimNum(v) : '') + '</span>'
@@ -5204,7 +5206,7 @@ function laborAttWeekView(m, weeks, wi) {
       var v = Number(x.v) || 0;
       if (v > 0) { wsum += v; dayTotals[d] = (dayTotals[d] || 0) + v; }
       var dow = new Date(y, mo - 1, d).getDay();
-      cells += '<td class="wk-day"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
+      cells += '<td class="wk-day' + (d === copyDay ? ' is-copy-col' : '') + '" data-col-day="' + d + '"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
         + ' data-action="labor-day" data-worker="' + row.workerId + '" data-day="' + d + '"'
         + ' title="' + esc(name) + ' · ' + mo + '/' + d + (v ? ' · ' + trimNum(v) + '공수 ' + esc(x.c || '') : '') + '">'
         + '<span class="v">' + (v > 0 ? trimNum(v) : '') + '</span>'
@@ -5405,6 +5407,10 @@ function laborSyncCopyDayHeads() {
     var on = Number(cells[i].getAttribute('data-day')) === cur;
     if (cells[i].classList) cells[i].classList.toggle('is-copy-day', on);
     if (cells[i].setAttribute) cells[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  var cols = document.querySelectorAll('.att tbody td[data-col-day], .att-wk tbody td[data-col-day]');
+  for (var k = 0; k < cols.length; k++) {
+    if (cols[k].classList) cols[k].classList.toggle('is-copy-col', Number(cols[k].getAttribute('data-col-day')) === cur);
   }
   var sel = document.getElementById('laborCopyDay');
   if (sel && String(sel.value) !== String(cur)) sel.value = String(cur);
