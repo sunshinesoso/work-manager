@@ -610,6 +610,24 @@ tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .att-week-chip{height:34px;padding:0 15px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;color:#475569;font-family:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:.15s}
 .att-week-chip:hover{border-color:#BFD5F7;color:#1D4ED8}
 .att-week-chip.on{border-color:#2563EB;background:#EFF6FF;color:#1D4ED8;font-weight:800;box-shadow:0 0 0 2px rgba(37,99,235,.10)}
+/* ---- 조정 전 지급총액 고정 · 차액 비교 바 ---- */
+.att-cmp{display:flex;align-items:center;gap:9px 10px;flex-wrap:wrap;padding:11px 16px;border-bottom:1px solid #EDF1F6;background:#fff}
+.att-cmp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transition:.15s;white-space:nowrap;border:1px solid transparent}
+.att-cmp-lock{background:#0F1E36;border-color:#0F1E36;color:#fff;box-shadow:0 3px 10px rgba(15,30,54,.14)}
+.att-cmp-lock:hover{background:#1C3457}
+.att-cmp-lock.is-locked{background:#1E3A5F;border-color:#1E3A5F;box-shadow:0 3px 10px rgba(30,58,95,.16)}
+.att-cmp-lock:focus-visible{outline:2px solid #93B4F8;outline-offset:2px}
+.att-cmp-unlock{background:#fff;border-color:#DCE4EF;color:#475569}
+.att-cmp-unlock:hover{border-color:#F0B4B4;background:#FFF9F9;color:#DC2626}
+.att-cmp-sep{width:1px;height:20px;background:#E7EDF5;flex:none}
+.att-cmp-stat{display:inline-flex;align-items:baseline;gap:6px;font-size:12px;font-weight:700;color:#64748B;white-space:nowrap}
+.att-cmp-stat b{font-size:14.5px;font-weight:800;color:#0F1E36;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.att-cmp-stat.cur b{color:#1D4ED8}
+.att-cmp-diff{display:inline-flex;align-items:center;gap:4px;padding:5px 11px;border-radius:8px;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid transparent}
+.att-cmp-diff.diff{background:#FEF2F2;border-color:#FBCFCF;color:#DC2626}
+.att-cmp-diff.same{background:#E9F9F0;border-color:#BFEBD1;color:#15803D}
+.att-cmp-diff.none{background:#F1F5F9;border-color:#E2E8F0;color:#94A3B8}
+.att-cmp-when{margin-left:auto;font-size:11.5px;font-weight:600;color:#A3AFBE;white-space:nowrap}
 .att-wk-wrap{overflow:auto;max-height:520px}
 .att-wk{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
 .att-wk th,.att-wk td{border-bottom:1px solid #F1F4F9;border-right:1px solid #F5F8FC;padding:0;background:#fff}
@@ -625,13 +643,36 @@ tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .att-wk td.wk-total{padding:0 8px;white-space:nowrap}
 .att-wk .wk-badge{display:inline-block;background:#EAF2FE;color:#1D4ED8;font-weight:800;font-size:12px;border-radius:8px;padding:5px 9px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .att-wk td.wk-month{padding:0 10px;white-space:nowrap;font-weight:800;color:#334155;font-variant-numeric:tabular-nums}
+.att-wk th .wk-h-sub{font-size:10px;font-weight:700;color:#94A3B8;margin-left:1px}
+.att-wk td.wk-hours{padding:0 8px;white-space:nowrap;text-align:center}
+.att-wk .wk-hbadge{display:inline-block;background:#EAF2FE;color:#1D4ED8;border-radius:8px;padding:5px 9px;font-weight:800;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;border:1px solid transparent}
+.att-wk .wk-hbadge i{font-style:normal;font-size:10.5px;font-weight:700;color:#5C7FB8;margin-left:1px}
+.att-wk .wk-hbadge b{font-weight:800;color:inherit}
+.att-wk .wk-hbadge.over{background:#FEF2F2;border-color:#F3B9B9;color:#DC2626}
+.att-wk .wk-hbadge.over i{color:#E37575}
+.att-wk td.wk-money{padding:0 10px;white-space:nowrap;font-weight:800;color:#334155;font-variant-numeric:tabular-nums;text-align:right}
+.att-wk td.wk-money.base{color:#5A6B80;font-weight:700}
+.att-wk td.wk-mark{padding:0 8px;text-align:center;white-space:nowrap}
+.att-diff-pill{display:inline-block;padding:4px 8px;border-radius:7px;font-size:11.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;border:1px solid transparent}
+.att-diff-pill.same{background:#E9F9F0;color:#15803D}
+.att-diff-pill.diff{background:#FEF2F2;border-color:#FBD5D5;color:#DC2626}
+.att-diff-pill.none{color:#CBD5E1;font-weight:700}
+.att-diff-pill .ic{display:inline-block;vertical-align:-2px;margin-left:2px}
 .att-wk th.wk-total-h,.att-wk th.wk-month-h{white-space:nowrap;padding-left:10px;padding-right:10px}
+.att-wk th.wk-cmp-h{white-space:nowrap;padding-left:10px;padding-right:10px;width:150px}
+/* 상세(근로자×주차) 표 고정 너비 — 마지막 지급총액·차액 열이 화면 폭에 맞게 정렬되도록 */
+.att-wk.wk-detail{table-layout:fixed}
+.att-wk.wk-detail thead th.att-day-head{width:46px;min-width:46px}
+.att-wk.wk-detail th.wk-total-h{width:152px}
+.att-wk.wk-detail th.wk-cmp-h{width:168px}
+.att-wk.wk-detail th.wk-diff-h{width:118px}
 .att-wk tbody tr.wk-sum td{background:#F8FAFC;font-weight:800;color:#0F1E36;height:40px;border-top:1px solid #E2E8F0}
 .att-wk tbody tr.wk-sum td.wk-name{background:#F8FAFC}
 .att-wk td.wk-num{height:44px;font-variant-numeric:tabular-nums}
 .att-wk td.wk-num.wk-up{color:#334155;font-weight:700}
 .att-wk td.wk-num.wk-up.wk-on{color:#1D4ED8;font-weight:800}
 .att-wk td.wk-num.wk-empty{color:#CBD5E1;font-weight:700}
+.att-wk td.wk-num.wk-over,.att-wk td.wk-num.wk-up.wk-over{background:#FEF2F2;color:#DC2626;font-weight:800}
 .att-wk td.wk-on{background:#EFF6FF}
 .att-wk thead th.wk-on{background:#DBEAFE;color:#1D4ED8}
 .att-wk td.wk-on.wk-up{background:#E4EEFE}
@@ -652,11 +693,17 @@ tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
   .att-wk thead th{padding:7px 4px;font-size:11px}
   .att-wk-sumhead{padding:13px 12px 8px}
   .att-wk-sumhead h4{font-size:12.5px}
+  .att-cmp{padding:10px 12px;gap:8px 8px}
+  .att-cmp-stat b{font-size:13.5px}
+  .att-cmp-when{margin-left:0;width:100%}
 }
 .att td.tot{padding:0 7px;text-align:right;font-variant-numeric:tabular-nums;color:#334155;white-space:nowrap;font-weight:600}
 .att td.tot.strong{font-weight:800;color:#0F1E36}
 .att td.tot.money{color:#1D4ED8}
 .att td.tot.minus{color:#DC2626}
+.att td.tot .att-diff-min{display:block;font-size:10px;font-weight:800;color:#DC2626;line-height:1.15;margin-top:1px;letter-spacing:-.2px}
+.att td.tot.att-over{color:#B45309}
+.att td.tot .att-over-min{display:block;font-size:9.5px;font-weight:800;color:#DC2626;line-height:1.15;margin-top:1px}
 .att tfoot td{position:sticky;bottom:0;background:#F8FAFC;font-weight:800;border-top:1px solid #E2E8F0;text-align:right;padding:7px;white-space:nowrap;font-size:11.5px;z-index:4}
 .att tfoot td.lead{text-align:left}
 .paid-badge{font-size:10.5px;font-weight:800;color:#15803D;background:#E6F7EE;border-radius:6px;padding:2px 6px;white-space:nowrap}
@@ -1625,7 +1672,9 @@ var ICONS = {
   receipt: '<path d="M6 3.2h12v17.6l-2.4-1.6-2.4 1.6L10.8 19 8.4 20.8 6 19.2V3.2Z"/><path d="M9.2 8h5.6M9.2 12h5.6"/>',
   wallet: '<path d="M4 7.4A2.4 2.4 0 0 1 6.4 5H19a1 1 0 0 1 1 1v2"/><rect x="3" y="8" width="18" height="11.4" rx="2.2"/><path d="M16.2 13.7h2.2"/>',
   copy: '<rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2"/><path d="M15.4 5.6V4.6a2 2 0 0 0-2-2H4.6a2 2 0 0 0-2 2v8.8a2 2 0 0 0 2 2h1"/>',
-  dot: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>'
+  dot: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
+  lock: '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.6 0v2.8"/><path d="M12 14.6v2.4"/>',
+  unlock: '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.2-1.7"/><path d="M12 14.6v2.4"/>'
 };
 function icon(name, size, cls) {
   var body = ICONS[name] || '';
@@ -4278,7 +4327,27 @@ var LABOR_MAX_DB = 100;
 function emptyLabor() { return { version: 1, workers: [], months: {} }; }
 function emptyLaborMonth(key) {
   key = key || currentMonthKey();
-  return { base: key + '-01', chief: '', companies: [], rows: [], logs: [], tax: true, created: '' };
+  return { base: key + '-01', chief: '', companies: [], rows: [], logs: [], tax: true, created: '', locked: null };
+}
+/* '조정 전 금액 고정' 기준 — 기준 시각(at), 지급총액(gross), 근로자별 지급총액(workers)을 저장한다 */
+function normLaborBase(b) {
+  if (!b || typeof b !== 'object') return null;
+  var at = str(b.at).slice(0, 20);
+  if (!at) return null;
+  var workers = {};
+  var src = b.workers && typeof b.workers === 'object' ? b.workers : {};
+  Object.keys(src).forEach(function (id) {
+    if (!id) return;
+    workers[String(id).slice(0, 60)] = Math.round(Number(src[id]) || 0);
+  });
+  return {
+    at: at,
+    gross: Math.round(Number(b.gross) || 0),
+    net: Math.round(Number(b.net) || 0),
+    hours: Math.round((Number(b.hours) || 0) * 100) / 100,
+    tax: b.tax !== false,
+    workers: workers
+  };
 }
 function normLaborWorker(w) {
   w = w || {};
@@ -4357,6 +4426,7 @@ function normalizeLabor(p) {
     var m = months[k] || {};
     var nm = emptyLaborMonth(k);
     nm.tax = m.tax !== false;
+    nm.locked = normLaborBase(m.locked);
     nm.created = str(m.created).slice(0, 40);
     nm.chief = str(m.chief).trim().slice(0, 20);
     nm.companies = arr(m.companies).map(normLaborCompany).filter(function (c) { return c.abbr || c.name; });
@@ -4557,6 +4627,117 @@ function laborTotals(m, key) {
   });
   Object.keys(t.per).forEach(function (a) { t.per[a].amount = Math.round(t.per[a].amount); });
   return t;
+}
+
+/* ---------------- 주 52시간 · 조정 전 지급총액 비교 ---------------- */
+var LABOR_SHARE_HOURS = 8;      /* 1공수 = 8시간 */
+var LABOR_WEEK_LIMIT_H = 52;    /* 근로기준법 주 52시간 (6.5공수) */
+function laborShareHours(v) { return Math.round((Number(v) || 0) * LABOR_SHARE_HOURS * 100) / 100; }
+function laborWeekOver(v) { return laborShareHours(v) > LABOR_WEEK_LIMIT_H; }
+function laborSignedWon(n) {
+  var v = Math.round(Number(n) || 0);
+  if (!v) return '0원';
+  return (v > 0 ? '+' : '-') + Math.abs(v).toLocaleString('ko-KR') + '원';
+}
+function laborDiffShort(n) {
+  var v = Math.round(Number(n) || 0);
+  if (!v) return '0';
+  return (v > 0 ? '+' : '-') + Math.abs(v).toLocaleString('ko-KR');
+}
+function laborStampNow() {
+  var d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+function laborStampText(at) {
+  var mm = str(at).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+  return mm ? mm[2] + '/' + mm[3] + ' ' + mm[4] + ':' + mm[5] : '';
+}
+/* 지금 출근현황을 '조정 전' 기준으로 스냅샷한다 */
+function laborBaseSnapshot(m) {
+  var t = laborTotals(m);
+  var workers = {};
+  m.rows.forEach(function (row) {
+    workers[row.workerId] = laborRowCalc(m, row).gross;
+  });
+  return { at: laborStampNow(), gross: t.gross, net: t.net, hours: t.hours, tax: !!m.tax, workers: workers };
+}
+function laborBaseWorkerGross(b, workerId) {
+  if (!b || !b.workers) return null;
+  var v = b.workers[workerId];
+  return typeof v === 'number' ? v : null;
+}
+/* 차액 배지 — 기준이 없으면 '-', 같으면 '일치 ✓', 다르면 +/- 금액 */
+function laborDiffPill(gross, baseGross, hasBase) {
+  if (!hasBase) return '<span class="att-diff-pill none">-</span>';
+  var d = Math.round((Number(gross) || 0) - (Number(baseGross) || 0));
+  if (!d) return '<span class="att-diff-pill same">일치' + icon('check', 11) + '</span>';
+  return '<span class="att-diff-pill diff">' + laborSignedWon(d) + '</span>';
+}
+/* 근로자 한 명의 주차별 공수·시간 합계 */
+function laborRowWeekSums(m, row) {
+  return laborWeeks(ui.laborMonth).map(function (w) {
+    var v = 0;
+    w.days.forEach(function (d) { v += Number((row.days[String(d)] || {}).v) || 0; });
+    v = Math.round(v * 100) / 100;
+    return { n: w.n, label: w.label, shares: v, hours: laborShareHours(v), over: laborWeekOver(v) };
+  });
+}
+function laborRowOverWeeks(m, row) {
+  return laborRowWeekSums(m, row).filter(function (x) { return x.over; });
+}
+/* 상단 비교 바 — 고정 버튼·해제·조정 전/현재 지급총액·차액·기준 시각 */
+function laborBaseBar(m, t) {
+  var b = m.locked;
+  var has = !!b;
+  var diff = has ? t.gross - b.gross : 0;
+  var cls = !has ? ' none' : (Math.round(diff) === 0 ? ' same' : ' diff');
+  var txt = !has ? '차액 비교 전' : (Math.round(diff) === 0 ? '차액 0원 · 일치' : '차액 ' + laborSignedWon(diff));
+  return '<div class="att-cmp">'
+    + '<button type="button" class="att-cmp-btn att-cmp-lock' + (has ? ' is-locked' : '') + '" data-action="labor-base-lock"'
+    + ' title="' + (has ? '현재 지급총액으로 조정 전 기준을 다시 고정합니다' : '지금 출근현황의 지급총액을 조정 전 기준으로 저장합니다') + '">'
+    + icon('lock', 14) + '조정 전 금액 고정</button>'
+    + (has ? '<button type="button" class="att-cmp-btn att-cmp-unlock" data-action="labor-base-clear" title="조정 전 금액 고정을 해제합니다">' + icon('unlock', 13) + '고정 해제</button>' : '')
+    + '<span class="att-cmp-sep" aria-hidden="true"></span>'
+    + '<span class="att-cmp-stat">조정 전 지급총액 <b>' + (has ? won(b.gross) : '—') + '</b></span>'
+    + '<span class="att-cmp-stat cur">현재 지급총액 <b>' + won(t.gross) + '</b></span>'
+    + '<span class="att-cmp-diff' + cls + '">' + txt + '</span>'
+    + (has
+      ? '<span class="att-cmp-when">기준: ' + esc(laborStampText(b.at)) + ' 저장됨</span>'
+      : '<span class="att-cmp-when">한 번 고정하면 이후 공수·단가 수정분의 차액이 실시간으로 표시됩니다</span>')
+    + '</div>';
+}
+/* ---- 조정 전 금액 고정 / 해제 ---- */
+function laborLockBase() {
+  var m = laborMonth();
+  var t = laborTotals(m);
+  if (!m.rows.length) { toast('출근현황이 비어 있습니다. 공수를 먼저 입력해 주세요.', 'alert'); return; }
+  if (!t.gross) { toast('지급총액이 0원입니다. 노임단가와 공수를 확인해 주세요.', 'alert'); return; }
+  var apply = function () {
+    m.locked = laborBaseSnapshot(m);
+    saveLabor(); render();
+    toast('조정 전 지급총액 ' + won(m.locked.gross) + ' 고정 — 공수를 조정하면 차액이 표시됩니다.');
+  };
+  if (!m.locked) { apply(); return; }
+  openConfirm({
+    title: '조정 전 금액 다시 고정',
+    message: '현재 지급총액 ' + won(t.gross) + '으로 기준을 다시 고정합니다.\n지금까지의 기준(조정 전 ' + won(m.locked.gross) + ', ' + laborStampText(m.locked.at) + ')은 사라집니다.',
+    confirmLabel: '다시 고정', danger: false,
+    onConfirm: apply
+  });
+}
+function laborClearBase() {
+  var m = laborMonth();
+  if (!m.locked) return;
+  openConfirm({
+    title: '조정 전 금액 고정 해제',
+    message: '조정 전 지급총액 기준(' + won(m.locked.gross) + ', ' + laborStampText(m.locked.at) + ')을 지웁니다.\n출근현황과 노무비 계산은 그대로 남습니다.',
+    confirmLabel: '고정 해제',
+    onConfirm: function () {
+      m.locked = null;
+      saveLabor(); render();
+      toast('조정 전 금액 고정을 해제했습니다.');
+    }
+  });
 }
 
 /* ---------------- labor selection ---------------- */
@@ -5021,9 +5202,8 @@ function laborAttendanceCard(m) {
   var dim = laborDaysInMonth(ui.laborMonth);
   var view = ui.laborAttView === 'week' ? 'week' : 'full';
   var weeks = laborWeeks(ui.laborMonth);
-  var sub = view === 'week'
-    ? esc(monthLabelFull(ui.laborMonth)) + ' · 매주 월요일~일요일 기준 자동 합산'
-    : esc(monthLabelFull(ui.laborMonth)) + ' · 셀을 누르면 공수·공사를 입력할 수 있습니다';
+  var sub = esc(monthLabelFull(ui.laborMonth)) + ' · 주 52시간 조정 비교'
+    + (view === 'week' ? '' : ' · 셀을 누르면 공수·공사 입력');
   return '<div class="card labor-sec">'
     + '<div class="labor-sec-head"><h3>' + icon('clipboard', 17) + ' 이번 달 출근현황</h3>'
     + '<span class="sub">' + sub + '</span>'
@@ -5031,8 +5211,11 @@ function laborAttendanceCard(m) {
     + '<button type="button" class="att-view-btn' + (view === 'full' ? ' on' : '') + '" data-action="labor-att-view" data-view="full" aria-pressed="' + (view === 'full') + '">전체 (1~' + dim + '일)</button>'
     + '<button type="button" class="att-view-btn' + (view === 'week' ? ' on' : '') + '" data-action="labor-att-view" data-view="week" aria-pressed="' + (view === 'week') + '">주간별 합계 (월~일)</button>'
     + '</div></div>'
+    + laborBaseBar(m, laborTotals(m))
     + (view === 'week' ? laborAttWeekView(m, weeks, laborWeekIndex(weeks)) : laborAttFullView(m))
-    + '<div class="labor-note">※ 갑근세 = (노임단가 − 100,000) × 3.6% × 출근일수, 주민세 = 갑근세의 10%(10원 미만 절사). 세금 공제를 끄면 공제 없이 지급액만 계산됩니다.</div>'
+    + '<div class="labor-note">※ \'조정 전 금액 고정\'을 한 번 누른 뒤 공수·단가를 수정하면, 원래 지급총액과의 차액이 실시간으로 표시됩니다.<br>'
+    + '※ 주간 52시간(6.5공수) 초과 시 빨간색 \'초과\' 표시로 바로 확인할 수 있습니다. (전체 1~' + dim + '일 보기에서도 차액 확인 가능)<br>'
+    + '※ 갑근세 = (노임단가 − 100,000) × 3.6% × 출근일수, 주민세 = 갑근세의 10%(10원 미만 절사). 세금 공제를 끄면 공제 없이 지급액만 계산됩니다.</div>'
     + '</div>';
 }
 /* 기존 전체(1~말일) 출근부 표 — 드래그·일괄 입력·세금·합계 기능 그대로 */
@@ -5059,6 +5242,8 @@ function laborAttFullView(m) {
     var w = laborWorker(row.workerId);
     var rc = laborRowCalc(m, row);
     var name = w ? w.name : '(삭제된 근로자)';
+    var baseG = m.locked ? laborBaseWorkerGross(m.locked, row.workerId) : null;
+    var overWeeks = laborRowOverWeeks(m, row);
     var cells = '';
     for (var d = 1; d <= dim; d++) {
       var x = row.days[String(d)] || {};
@@ -5073,7 +5258,8 @@ function laborAttFullView(m) {
     m.companies.forEach(function (c) {
       cells += '<td class="tot">' + (rc.per[c.abbr] ? trimNum(rc.per[c.abbr]) : '') + '</td>';
     });
-    cells += '<td class="tot strong">' + trimNum(rc.hours) + '</td>'
+    cells += '<td class="tot strong' + (overWeeks.length ? ' att-over' : '') + '"' + (overWeeks.length ? ' title="' + esc('주 52시간 초과 — ' + overWeeks.map(function (x) { return x.label + ' ' + trimNum(x.shares) + '공수(' + trimNum(x.hours) + 'h)'; }).join(' · ')) + '"' : '') + '>'
+      + trimNum(rc.hours) + (overWeeks.length ? '<span class="att-over-min">초과</span>' : '') + '</td>'
       + '<td class="tot">' + (rc.att || '') + '</td>'
       + '<td class="tot">' + (rc.early || '') + '</td>'
       + '<td class="tot">' + (rc.over || '') + '</td>'
@@ -5081,7 +5267,10 @@ function laborAttFullView(m) {
       + '<td class="tot">' + (rc.tax ? rc.tax.toLocaleString('ko-KR') : '') + '</td>'
       + '<td class="tot">' + (rc.local ? rc.local.toLocaleString('ko-KR') : '') + '</td>'
       + '<td class="tot minus">' + (rc.deduct ? rc.deduct.toLocaleString('ko-KR') : '') + '</td>'
-      + '<td class="tot">' + (rc.gross ? rc.gross.toLocaleString('ko-KR') : '') + '</td>'
+      + '<td class="tot" title="' + esc(m.locked ? '조정 전 ' + won(baseG || 0) + ' · 차액 ' + laborSignedWon(rc.gross - (baseG || 0)) : '') + '">'
+      + (rc.gross ? rc.gross.toLocaleString('ko-KR') : '')
+      + (m.locked && Math.round(rc.gross - (baseG || 0)) !== 0 ? '<span class="att-diff-min">' + laborDiffShort(rc.gross - (baseG || 0)) + '</span>' : '')
+      + '</td>'
       + '<td class="tot money">' + (rc.net ? rc.net.toLocaleString('ko-KR') : '') + '</td>';
     return '<tr' + (laborSelHas('rows', row.workerId) ? ' class="is-selected"' : '') + ' data-row-id="' + row.workerId + '" data-labor-row="' + ri + '">'
       + '<td class="col-sel" style="text-align:center">' + laborCheck('rows', row.workerId, name) + '</td>'
@@ -5194,7 +5383,8 @@ function laborAttWeekView(m, weeks, wi) {
       + ' aria-label="' + mo + '월 ' + d + '일을 이전 날 복사 기준일로 선택">'
       + d + '<span class="wd">' + WEEKDAYS[dow] + '</span></th>';
   });
-  head += '<th class="wk-total-h">' + w.n + '주 합계</th><th class="wk-month-h">이번 달 누적</th></tr>';
+  head += '<th class="wk-total-h">' + w.n + '주 합계 <span class="wk-h-sub">(시간)</span></th>'
+    + '<th class="wk-cmp-h">조정 전 지급총액</th><th class="wk-cmp-h">현재 지급총액</th><th class="wk-diff-h">차액</th></tr>';
   var dayTotals = {};
   var body = m.rows.map(function (row) {
     var wkr = laborWorker(row.workerId);
@@ -5213,8 +5403,13 @@ function laborAttWeekView(m, weeks, wi) {
         + '<span class="a">' + (v > 0 ? esc(x.c || '') : '') + '</span></button></td>';
     });
     var rc = laborRowCalc(m, row);
-    cells += '<td class="wk-total"><span class="wk-badge">' + trimNum(wsum) + ' 공수</span></td>'
-      + '<td class="wk-month">' + trimNum(rc.hours) + ' 공수</td>';
+    var hours = laborShareHours(wsum);
+    var over = laborWeekOver(wsum);
+    var baseG = m.locked ? laborBaseWorkerGross(m.locked, row.workerId) : null;
+    cells += '<td class="wk-hours"><span class="wk-hbadge' + (over ? ' over' : '') + '">' + trimNum(wsum) + ' <i>(' + trimNum(hours) + 'h)</i>' + (over ? ' <b>초과</b>' : '') + '</span></td>'
+      + '<td class="wk-money base">' + (baseG === null ? '<span class="muted">-</span>' : baseG.toLocaleString('ko-KR')) + '</td>'
+      + '<td class="wk-money">' + Number(rc.gross || 0).toLocaleString('ko-KR') + '</td>'
+      + '<td class="wk-mark">' + laborDiffPill(rc.gross, baseG, !!m.locked) + '</td>';
     return '<tr data-row-id="' + row.workerId + '">' + cells + '</tr>';
   }).join('');
   /* 표 아래 일별 합계 행 */
@@ -5225,11 +5420,13 @@ function laborAttWeekView(m, weeks, wi) {
     weekTotal += v;
     sumCells += '<td class="wk-day">' + trimNum(v) + '</td>';
   });
-  sumCells += '<td class="wk-total"><span class="wk-badge">' + trimNum(weekTotal) + ' 공수</span></td>'
-    + '<td class="wk-month">' + trimNum(t.hours) + ' 공수</td>';
+  sumCells += '<td class="wk-hours"><span class="wk-hbadge">' + trimNum(weekTotal) + ' <i>(' + trimNum(laborShareHours(weekTotal)) + 'h)</i></span></td>'
+    + '<td class="wk-money base">' + (m.locked ? Number(m.locked.gross || 0).toLocaleString('ko-KR') : '<span class="muted">-</span>') + '</td>'
+    + '<td class="wk-money">' + Number(t.gross || 0).toLocaleString('ko-KR') + '</td>'
+    + '<td class="wk-mark">' + laborDiffPill(t.gross, m.locked ? m.locked.gross : 0, !!m.locked) + '</td>';
   var sumRow = '<tr class="wk-sum">' + sumCells + '</tr>';
   var detail = m.rows.length
-    ? '<div class="att-wk-wrap"><table class="att-wk"><thead>' + head + '</thead><tbody>' + body + sumRow + '</tbody></table></div>'
+    ? '<div class="att-wk-wrap"><table class="att-wk wk-detail"><thead>' + head + '</thead><tbody>' + body + sumRow + '</tbody></table></div>'
     : '<div class="labor-empty">이번 달 출근부가 비어 있습니다. 위 <b>근로자 인적사항 DB</b>에서 근로자를 선택해 <b>이번 달 출근부에 추가</b>를 눌러 주세요.</div>';
   /* 아래쪽 표: 월 전체 주차를 나란히 비교 */
   var sumHead = '<tr><th class="wk-name">근로자</th>';
@@ -5246,7 +5443,7 @@ function laborAttWeekView(m, weeks, wi) {
       var v = 0;
       x.days.forEach(function (d) { v += Number((row.days[String(d)] || {}).v) || 0; });
       total += v;
-      cells += '<td class="wk-num' + (v > 0 ? ' wk-up' : ' wk-empty') + (i === wi ? ' wk-on' : '') + '">' + (v > 0 ? trimNum(v) : '-') + '</td>';
+      cells += '<td class="wk-num' + (v > 0 ? ' wk-up' : ' wk-empty') + (i === wi ? ' wk-on' : '') + (laborWeekOver(v) ? ' wk-over' : '') + '" title="' + (laborWeekOver(v) ? esc(x.label + ' ' + trimNum(v) + '공수 = ' + trimNum(laborShareHours(v)) + '시간 · 주 52시간 초과') : '') + '">' + (v > 0 ? trimNum(v) : '-') + '</td>';
     });
     cells += '<td class="wk-month">' + trimNum(total) + ' 공수</td>';
     return '<tr data-row-id="' + row.workerId + '">' + cells + '</tr>';
@@ -12951,6 +13148,8 @@ document.addEventListener('click', function (e) {
     case 'labor-copy-prev-all': laborCopyPrevAll(); break;
     case 'labor-day-head': laborSelectCopyDay(el.getAttribute('data-day')); break;
     case 'labor-att-view': setLaborAttView(el.getAttribute('data-view')); break;
+    case 'labor-base-lock': laborLockBase(); break;
+    case 'labor-base-clear': laborClearBase(); break;
     case 'labor-week': setLaborWeek(el.getAttribute('data-week')); break;
     case 'labor-import-workers': laborWorkerPickFile(); break;
     case 'labor-edit-worker': openWorkerModal(id); break;
