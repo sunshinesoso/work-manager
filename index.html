@@ -721,7 +721,29 @@ tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .labor-edit-crumb{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#94A3B8;flex-wrap:wrap}
 .labor-edit-crumb b{font-size:13.5px;font-weight:800;color:#0F1E36;letter-spacing:-.2px}
 .labor-edit-crumb .sep{color:#CBD5E1}
-@media (max-width:640px){.labor-ledger-site{max-width:170px}}
+/* 소장님별 대장 — 목록 필터·소장 선택 */
+.labor-ledger-filter{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.labor-ledger-filter .lf{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;padding:4px 11px;height:38px;font-size:12px;font-weight:800;color:#64748B;white-space:nowrap}
+.labor-ledger-filter .lf select{border:0;background:transparent;font-weight:800;color:#0F1E36;font-size:13px;outline:none;font-family:inherit;max-width:190px;text-overflow:ellipsis}
+.labor-ledger-filter .lf-count{font-size:12px;font-weight:700;color:#94A3B8;padding-left:2px}
+.labor-ledger-filter .head-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.labor-month.labor-chief select{border:0;background:transparent;font-weight:800;color:#0F1E36;outline:none;font-size:13.5px;font-family:inherit;max-width:160px;text-overflow:ellipsis}
+.labor-ledger-chief-cell{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.labor-chief-tag{display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#1D4ED8;border:1px solid #D7E4FA;border-radius:99px;padding:2.5px 9px;font-size:11.5px;font-weight:800;white-space:nowrap}
+.labor-chief-tag.none{background:#F1F5F9;color:#94A3B8;border-color:#E2E8F0}
+.labor-chief-body{max-height:60vh;overflow:auto}
+.labor-chief-row{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid #F1F4F9}
+.labor-chief-row:last-child{border-bottom:0}
+.labor-chief-row .num{width:26px;text-align:right;font-size:12px;font-weight:800;color:#94A3B8}
+.labor-chief-row input[type="text"]{flex:1;min-width:0;height:36px;border:1px solid #E2E8F0;border-radius:10px;padding:0 11px;font-size:13.5px;font-weight:700;color:#0F1E36;background:#fff;outline:none;font-family:inherit}
+.labor-chief-row input[type="text"]:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.labor-chief-add{display:flex;align-items:center;gap:8px;padding:4px 0 12px;border-bottom:1px solid #E2E8F0;margin-bottom:6px}
+.labor-chief-add input[type="text"]{flex:1;min-width:0;height:38px;border:1px solid #DCE4EF;border-radius:10px;padding:0 11px;font-size:13.5px;font-weight:700;background:#fff;font-family:inherit;outline:none}
+.labor-dup-inline{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#334155;cursor:pointer}
+.labor-dup-inline input{width:16px;height:16px;accent-color:#2563EB}
+.labor-chief-add input[type="text"]:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.labor-ledger-empty-note{font-size:12px;font-weight:700;color:#94A3B8;padding:10px 2px}
+@media (max-width:640px){.labor-ledger-site{max-width:170px}.labor-ledger-filter .lf{flex:1 1 150px}.labor-ledger-filter .lf select{max-width:none;width:100%}}
 
 /* ============ labor: 기간·프로젝트별 조회 ============ */
 .labor-tabs{display:inline-flex;gap:4px;background:#EEF2F8;border:1px solid #E3E9F2;border-radius:12px;padding:4px;margin-bottom:16px}
@@ -1871,6 +1893,9 @@ var ui = {
   searchTimer: null,
   sel: { tasks: {}, projects: {}, sites: {}, docs: {}, events: {} },
   laborMonth: null,
+  laborLedger: null,
+  laborLedgerMonth: 'all',
+  laborLedgerChief: 'all',
   laborDayKey: null,
   laborTab: 'ledger',
   laborEditing: false,
@@ -3461,7 +3486,7 @@ function go(view, opts) {
     ui.laborEditing = false;
     ui.laborWorkerQ = '';
     if (!ui.laborMonth) ui.laborMonth = currentMonthKey();
-    if (!labor.months[ui.laborMonth]) labor.months[ui.laborMonth] = emptyLaborMonth(ui.laborMonth);
+    laborEnsureLedger();
   }
   if (view === 'travel') {
     ui.travelEditing = false;
@@ -4324,10 +4349,85 @@ var LABOR_MAX_COMPANIES = 11;
 var LABOR_MAX_WORKERS = 19;
 var LABOR_MAX_DB = 100;
 
-function emptyLabor() { return { version: 1, workers: [], months: {} }; }
+/* ---- 소장님 명단(목록) ----------------
+   소장님은 여러 명이라 명단(labor.chiefs)을 따로 두고, 대장마다 한 명을 골라 쓴다.
+   처음에는 출장비 정산서 일용직 소장님들(홍영익·박종필·오정열)과 같은 이름으로 시작한다. */
+function laborChiefPlain(name) {
+  return str(name).replace(/\s+/g, ' ').trim().replace(/\s*소\s*장(\s*님)?\s*$/, '').trim().slice(0, 20);
+}
+function laborChiefKey(name) { return laborChiefPlain(name).replace(/\s+/g, '').toLowerCase(); }
+function laborChiefDefaults() {
+  /* 출장비 정산서 일용직 소장님들과 같은 이름으로 시작한다(그 명단을 고쳐도 이 기본값은 그대로) */
+  return ['홍영익', '박종필', '오정열'];
+}
+function laborChiefDefaultList() {
+  return laborChiefDefaults().map(function (n, i) { return { id: 'chf_' + (i + 1), name: n }; });
+}
+function normLaborChief(c) {
+  if (typeof c === 'string') c = { name: c };
+  c = c || {};
+  return { id: safeId(c.id, 'chf'), name: laborChiefPlain(c.name) };
+}
+function normLaborChiefs(v) {
+  var out = [], seen = {};
+  arr(v).forEach(function (c) {
+    var person = normLaborChief(c);
+    if (!person.name) return;
+    var k = laborChiefKey(person.name);
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push(person);
+  });
+  return out;
+}
+/* 명단을 항상 배열로 돌려준다(없으면 기본 명단으로 채운다) */
+function laborChiefList() {
+  if (!Array.isArray(labor.chiefs)) labor.chiefs = laborChiefDefaultList();
+  return labor.chiefs;
+}
+function laborChiefInRoster(name) {
+  var k = laborChiefKey(name);
+  if (!k) return null;
+  var list = laborChiefList();
+  for (var i = 0; i < list.length; i++) { if (laborChiefKey(list[i].name) === k) return list[i]; }
+  return null;
+}
+function laborNextChiefId() {
+  var list = laborChiefList(), n = 1;
+  var used = {};
+  list.forEach(function (c) { used[c.id] = true; });
+  while (used['chf_' + n]) n++;
+  return 'chf_' + n;
+}
+/* 명단에 소장님을 더한다. 같은 이름이 이미 있으면 그 항목을 돌려준다. */
+function laborAddChief(name) {
+  var n = laborChiefPlain(name);
+  if (!n) return null;
+  var hit = laborChiefInRoster(n);
+  if (hit) return hit;
+  var person = { id: laborNextChiefId(), name: n };
+  laborChiefList().push(person);
+  saveLabor();
+  return person;
+}
+/* 대장 키 — 첫 대장은 'YYYY-MM', 같은 달에 더 만들면 'YYYY-MM#2', 'YYYY-MM#3' … */
+function laborMonthFromKey(key) {
+  var s = str(key);
+  var mm = /^(\d{4}-\d{2})/.exec(s);
+  return mm ? mm[1] : '';
+}
+function laborIsLedgerKey(key) { return /^\d{4}-\d{2}(#\d+)?$/.test(str(key)); }
+function laborMakeMonth(key) {
+  var m = emptyLaborMonth(key);
+  m.id = str(key);
+  m.month = laborMonthFromKey(key) || currentMonthKey();
+  m.base = m.month + '-01';
+  return m;
+}
+function emptyLabor() { return { version: 2, workers: [], chiefs: null, months: {} }; }
 function emptyLaborMonth(key) {
-  key = key || currentMonthKey();
-  return { base: key + '-01', chief: '', companies: [], rows: [], logs: [], tax: true, created: '', locked: null };
+  key = laborMonthFromKey(key) || str(key) || currentMonthKey();
+  return { id: '', month: key, base: key + '-01', chief: '', companies: [], rows: [], logs: [], tax: true, created: '', locked: null };
 }
 /* '조정 전 금액 고정' 기준 — 기준 시각(at), 지급총액(gross), 근로자별 지급총액(workers)을 저장한다 */
 function normLaborBase(b) {
@@ -4420,20 +4520,40 @@ function normalizeLabor(p) {
   var d = emptyLabor();
   if (!p || typeof p !== 'object') return d;
   d.workers = arr(p.workers).map(normLaborWorker).filter(function (w) { return w.name; });
+  var hadChiefs = Array.isArray(p.chiefs);
+  d.chiefs = hadChiefs ? normLaborChiefs(p.chiefs) : [];
   var months = p.months && typeof p.months === 'object' ? p.months : {};
   Object.keys(months).forEach(function (k) {
-    if (!/^\d{4}-\d{2}$/.test(k)) return;
+    /* 예전 저장 자료는 'YYYY-MM' 키 하나에 대장 하나였다. 그 키를 그대로 대장 id로 쓰면
+       데이터를 옮기지 않고 그대로 읽을 수 있다. */
+    if (!laborIsLedgerKey(k)) return;
     var m = months[k] || {};
-    var nm = emptyLaborMonth(k);
+    var month = laborMonthFromKey(k);
+    if (!month) return;
+    var nm = emptyLaborMonth(month);
+    nm.id = k;
+    nm.month = month;
+    nm.base = month + '-01';
     nm.tax = m.tax !== false;
     nm.locked = normLaborBase(m.locked);
     nm.created = str(m.created).slice(0, 40);
-    nm.chief = str(m.chief).trim().slice(0, 20);
+    nm.chief = laborChiefPlain(m.chief);
     nm.companies = arr(m.companies).map(normLaborCompany).filter(function (c) { return c.abbr || c.name; });
     nm.rows = arr(m.rows).map(normLaborRow).filter(function (r) { return r.workerId; });
     nm.logs = arr(m.logs).map(normLaborLog);
     d.months[k] = nm;
   });
+  if (!hadChiefs) {
+    /* 예전 파일에는 명단이 없다 — 기본 명단에 이미 대장에 적힌 소장님 이름을 보태 둔다 */
+    d.chiefs = laborChiefDefaultList();
+    Object.keys(d.months).forEach(function (k) {
+      var c = laborChiefPlain(d.months[k].chief);
+      if (!c) return;
+      if (d.chiefs.some(function (x) { return laborChiefKey(x.name) === laborChiefKey(c); })) return;
+      d.chiefs.push({ id: 'chf_' + (d.chiefs.length + 1), name: c });
+    });
+  }
+  d.version = 2;
   return d;
 }
 function loadLabor() {
@@ -4450,10 +4570,46 @@ function saveLabor() {
 }
 var labor = loadLabor();
 
+/* 그 달에 있는 대장 중 소장명이 같은 대장 키를 찾는다. 없으면 fallback(그 달 첫 대장 키 또는 'YYYY-MM') */
+function laborFindLedgerKey(month, chief, fallback) {
+  var mk = laborMonthFromKey(month);
+  if (!mk) return '';
+  var ck = laborChiefKey(chief);
+  var keys = Object.keys(labor.months), first = '';
+  for (var i = 0; i < keys.length; i++) {
+    var m = labor.months[keys[i]];
+    if (!m || laborMonthFromKey(keys[i]) !== mk) continue;
+    if (!first) first = keys[i];
+    if (ck && laborChiefKey(laborChiefName(m)) === ck) return keys[i];
+  }
+  if (fallback !== undefined) return fallback;
+  return first || mk;
+}
+/* 같은 달에 대장을 더 만들 때 쓸 빈 키 — 'YYYY-MM' → 'YYYY-MM#2' → 'YYYY-MM#3' … */
+function laborNextLedgerKey(month) {
+  var mk = laborMonthFromKey(month) || currentMonthKey();
+  /* 빈 껍데기(자료도 없고 연 적도 없는) 대장은 그 달 키를 그대로 내준다 */
+  if (!labor.months[mk] || !laborMonthVisible(labor.months[mk])) return mk;
+  var n = 2;
+  while (labor.months[mk + '#' + n]) n++;
+  return mk + '#' + n;
+}
+/* 지금 열려 있는 대장을 준비한다(없으면 그 달 첫 대장 또는 새 대장) */
+function laborEnsureLedger() {
+  var month = laborMonthFromKey(ui.laborMonth) || currentMonthKey();
+  if (!ui.laborLedger || !labor.months[ui.laborLedger]) {
+    ui.laborLedger = laborFindLedgerKey(month, '');
+  }
+  if (!labor.months[ui.laborLedger]) labor.months[ui.laborLedger] = laborMakeMonth(ui.laborLedger);
+  var m = labor.months[ui.laborLedger];
+  ui.laborMonth = m.month || month;
+  return m;
+}
 function laborMonth() {
-  var k = ui.laborMonth || currentMonthKey();
-  if (!labor.months[k]) labor.months[k] = emptyLaborMonth(k);
-  return labor.months[k];
+  if (!ui.laborLedger || !labor.months[ui.laborLedger]) return laborEnsureLedger();
+  var m = labor.months[ui.laborLedger];
+  if (/^\d{4}-\d{2}$/.test(str(m.month))) ui.laborMonth = m.month;
+  return m;
 }
 /* ---------------- 소장명 / 파일명 ---------------- */
 /* 입력값에서 '소장'을 한 번만 붙인다. '박종필' → '박종필소장', '박종필소장' → '박종필소장' */
@@ -4472,12 +4628,12 @@ function laborChiefBare(m) {
 function laborFileName(m) {
   var chief = laborChiefName(m);
   var abbrs = arr(m && m.companies).map(function (c) { return str(c.abbr).trim(); }).filter(function (a) { return a; });
-  var head = chief ? '노무비대장_' + chief : '노무비대장_' + str(ui.laborMonth || currentMonthKey());
+  var head = chief ? '노무비대장_' + chief : '노무비대장_' + str((m && m.month) || ui.laborMonth || currentMonthKey());
   return head + (abbrs.length ? '(' + abbrs.join(',') + ')' : '') + '.xlsx';
 }
 /* 작업일보 상세내역 A2 제목: '박종필 소장팀 : 11.01(일)~11.30(월)' */
 function laborPeriodTitle(m, key) {
-  key = key || ui.laborMonth || currentMonthKey();
+  key = laborMonthFromKey(key) || (m && m.month) || ui.laborMonth || currentMonthKey();
   var p = str(key).split('-');
   var y = Number(p[0]), mo = Number(p[1]);
   var last = laborDaysInMonth(key);
@@ -4860,59 +5016,146 @@ function laborMonthHasContent(m) {
 function laborMonthVisible(m) {
   return !!m && (!!m.created || laborMonthHasContent(m));
 }
-/* 목록에 보이는 달: 자료가 있는 달 + '대장 작성'으로 연 달(비어 있어도 '작성 중'으로 표시) */
-function laborLedgerKeys() {
-  return Object.keys(labor.months).filter(function (k) { return laborMonthVisible(labor.months[k]); }).sort().reverse();
+/* 목록에 보이는 대장: 자료가 있는 대장 + '대장 작성'으로 연 대장(비어 있어도 '작성 중'으로 표시)
+   같은 달이라도 소장님마다 따로 한 줄씩 나온다. */
+function laborLedgerEntries() {
+  return Object.keys(labor.months)
+    .filter(function (k) { return laborMonthVisible(labor.months[k]); })
+    .map(function (k) {
+      var m = labor.months[k];
+      return { key: k, m: m, month: m.month || laborMonthFromKey(k), chief: laborChiefName(m) };
+    })
+    .sort(function (a, b) {
+      if (a.month !== b.month) return a.month < b.month ? 1 : -1;
+      if (a.chief !== b.chief) return str(a.chief).localeCompare(str(b.chief), 'ko');
+      return a.key < b.key ? -1 : 1;
+    });
+}
+function laborLedgerKeys() { return laborLedgerEntries().map(function (e) { return e.key; }); }
+/* 목록 필터(기준월·소장명) — 필터는 이 화면에서만 쓰고 저장하지 않는다 */
+function laborLedgerFiltered() {
+  var fm = str(ui.laborLedgerMonth), fchief = str(ui.laborLedgerChief);
+  return laborLedgerEntries().filter(function (e) {
+    if (fm && fm !== 'all' && e.month !== fm) return false;
+    if (fchief && fchief !== 'all') {
+      if (fchief === '__none__') return !e.chief;
+      if (laborChiefKey(e.chief) !== laborChiefKey(fchief)) return false;
+    }
+    return true;
+  });
+}
+/* 목록 위 소장명 선택지 — 명단 + 대장에만 적힌 이름 */
+function laborChiefFilterList() {
+  var out = [], seen = {};
+  function push(name) {
+    var n = laborChiefPlain(name);
+    if (!n) return;
+    var k = laborChiefKey(n);
+    if (seen[k]) return;
+    seen[k] = 1;
+    out.push(n);
+  }
+  laborChiefList().forEach(function (c) { push(c.name); });
+  laborLedgerEntries().forEach(function (e) { push(e.chief); });
+  out.sort(function (a, b) { return a.localeCompare(b, 'ko'); });
+  return out;
+}
+/* 소장명 <option> — 대장 작성·복제·편집에서 쓸 때 */
+function laborChiefOptions(current, opts) {
+  opts = opts || {};
+  var cur = laborChiefPlain(current);
+  var html = '<option value=""' + (!cur ? ' selected' : '') + '>' + esc(opts.emptyLabel || '소장 선택 안 함') + '</option>';
+  var hit = false;
+  laborChiefList().forEach(function (c) {
+    var on = !!cur && laborChiefKey(c.name) === laborChiefKey(cur);
+    if (on) hit = true;
+    html += '<option value="' + esc(c.name) + '"' + (on ? ' selected' : '') + '>' + esc(c.name + ' 소장') + '</option>';
+  });
+  if (cur && !hit) html += '<option value="' + esc(cur) + '" selected>' + esc(cur + ' 소장 (명단에 없음)') + '</option>';
+  if (opts.addLabel) html += '<option value="__add__">' + esc(opts.addLabel) + '</option>';
+  return html;
 }
 function laborListSiteText(m) {
-  if (!m.companies.length) return '';
+  if (!m.companies || !m.companies.length) return '';
   var first = m.companies[0];
   var nm = first.name || first.client || first.abbr || '';
   if (!nm) return '';
   return nm + (m.companies.length > 1 ? ' 외 ' + (m.companies.length - 1) + '건' : '');
 }
+function laborLedgerFilterBar(all, shown) {
+  var months = [], seen = {};
+  all.forEach(function (e) { if (!seen[e.month]) { seen[e.month] = 1; months.push(e.month); } });
+  months.sort().reverse();
+  var mOpts = '<option value="all"' + (ui.laborLedgerMonth === 'all' || !ui.laborLedgerMonth ? ' selected' : '') + '>전체 월</option>';
+  months.forEach(function (mk) {
+    mOpts += '<option value="' + esc(mk) + '"' + (ui.laborLedgerMonth === mk ? ' selected' : '') + '>' + esc(monthLabelFull(mk)) + '</option>';
+  });
+  var cOpts = '<option value="all"' + (ui.laborLedgerChief === 'all' || !ui.laborLedgerChief ? ' selected' : '') + '>전체 소장님</option>';
+  laborChiefFilterList().forEach(function (n) {
+    cOpts += '<option value="' + esc(n) + '"' + (laborChiefKey(ui.laborLedgerChief) === laborChiefKey(n) ? ' selected' : '') + '>' + esc(n + ' 소장') + '</option>';
+  });
+  if (all.some(function (e) { return !e.chief; })) {
+    cOpts += '<option value="__none__"' + (ui.laborLedgerChief === '__none__' ? ' selected' : '') + '>소장명 미입력</option>';
+  }
+  return '<div class="labor-ledger-filter">'
+    + '<label class="lf">' + icon('calendar', 14) + '기준월 <select data-action="labor-ledger-month" aria-label="기준월로 거르기">' + mOpts + '</select></label>'
+    + '<label class="lf">' + icon('user', 14) + '소장명 <select data-action="labor-ledger-chief" aria-label="소장명으로 거르기">' + cOpts + '</select></label>'
+    + '<span class="lf-count">' + shown.length + '개 대장</span>'
+    + '</div>';
+}
 function viewLaborList() {
-  var keys = laborLedgerKeys();
+  var all = laborLedgerEntries();
+  var list = all.length ? laborLedgerFiltered() : [];
   var sum = 0;
-  var rows = keys.map(function (k) {
-    var m = labor.months[k];
-    var t = laborTotals(m, k);
+  var rows = list.map(function (e) {
+    var k = e.key, m = e.m;
+    var t = laborTotals(m, e.month);
     sum += t.gross;
-    var chief = laborChiefName(m);
+    var chief = e.chief;
     var site = laborListSiteText(m);
-    return '<tr data-action="labor-open" data-month="' + esc(k) + '">'
-      + '<td><div class="labor-ledger-month">' + icon('calendar', 14) + esc(monthLabelFull(k))
+    return '<tr data-action="labor-open" data-ledger="' + esc(k) + '">'
+      + '<td><div class="labor-ledger-month">' + icon('calendar', 14) + esc(monthLabelFull(e.month))
       + (laborMonthHasContent(m) ? '' : ' <span class="badge gray">작성 중</span>') + '</div>'
       + (laborMonthHasContent(m) && m.logs.length && !m.companies.length && !m.rows.length ? '<div class="labor-ledger-site">작업일보 ' + m.logs.length + '건</div>' : '') + '</td>'
-      + '<td><div class="labor-ledger-chief">' + (chief ? esc(chief) : '<span class="muted">소장명 미입력</span>') + '</div>'
-      + '<div class="labor-ledger-site">' + (site ? esc(site) : '<span class="muted">공사 미등록</span>') + '</div></td>'
+      + '<td><div class="labor-ledger-chief-cell"><span class="labor-chief-tag' + (chief ? '' : ' none') + '">'
+      + (chief ? esc(chief) : '소장명 없음') + '</span></div></td>'
+      + '<td><div class="labor-ledger-site" style="margin-top:0">' + (site ? esc(site) : '<span class="muted">공사 미등록</span>') + '</div></td>'
       + '<td class="num">' + m.companies.length + '건</td>'
       + '<td class="num">' + m.rows.length + '명</td>'
       + '<td class="num labor-ledger-sum">' + won(t.gross) + '</td>'
       + '<td><div class="actions">'
-      + '<button class="icon-sm" data-action="labor-dup" data-month="' + esc(k) + '" aria-label="복제" title="이 대장을 다른 달로 복제">' + icon('copy', 15) + '</button>'
-      + '<button class="icon-sm danger" data-action="labor-del-month" data-month="' + esc(k) + '" aria-label="삭제" title="이 달 대장 삭제">' + icon('trash', 15) + '</button>'
+      + '<button class="icon-sm" data-action="labor-dup" data-month="' + esc(k) + '" aria-label="복제" title="이 대장을 다른 달·다른 소장님 대장으로 복제">' + icon('copy', 15) + '</button>'
+      + '<button class="icon-sm danger" data-action="labor-del-month" data-month="' + esc(k) + '" aria-label="삭제" title="이 대장 삭제">' + icon('trash', 15) + '</button>'
       + '</div></td></tr>';
   }).join('');
   var head = '<div class="view-head"><div class="view-head-text">'
-    + '<p class="view-sub">' + (keys.length
-      ? '저장된 월별 대장 ' + keys.length + '개 · 총 노무비 ' + won(sum)
+    + '<p class="view-sub">' + (all.length
+      ? '노무비 대장 ' + all.length + '개 · 같은 달도 소장님별로 따로 저장됩니다'
+        + (list.length ? ' · 보이는 대장 합계 ' + won(sum) : '')
       : '월별로 공사·근로자·출근부를 기록하고 엑셀 양식으로 내보낼 수 있습니다.')
     + '</p></div><div class="head-actions" style="margin-left:auto">'
+    + '<button class="btn btn-ghost" data-action="labor-chiefs">' + icon('users', 16) + ' 소장님 관리</button>'
     + '<button class="btn btn-primary" data-action="labor-new">' + icon('plus', 16) + ' 노무비 대장 작성</button>'
     + '</div></div>';
-  if (!keys.length) {
+  if (!all.length) {
     return head + '<div class="table-card"><div class="empty">'
       + '<div class="empty-icon">' + icon('users', 24) + '</div>'
       + '<div class="empty-title">저장된 노무비 대장이 없습니다</div>'
-      + '<div class="empty-desc">기준월을 골라 대장을 만들면 공사·근로자·출근부를 입력하고 엑셀 양식(노무비대장_소장명(A,B,C).xlsx)으로 내보낼 수 있습니다.</div>'
+      + '<div class="empty-desc">기준월과 소장님을 골라 대장을 만들면 공사·근로자·출근부를 입력하고 엑셀 양식(노무비대장_소장명(A,B,C).xlsx)으로 내보낼 수 있습니다.</div>'
       + '<div class="trv-empty-actions"><button class="btn btn-primary btn-sm" data-action="labor-new">' + icon('plus', 15) + ' 노무비 대장 작성</button></div>'
       + '</div></div>';
   }
-  return head + '<div class="table-card"><div class="table-scroll"><table class="labor-table labor-ledger-table">'
-    + '<thead><tr><th>기준월</th><th>소장명 / 현장</th><th class="num">공사 건수</th><th class="num">투입 근로자</th><th class="num">총 노무비 합계</th><th style="text-align:right">관리</th></tr></thead>'
+  var filter = laborLedgerFilterBar(all, list);
+  if (!list.length) {
+    return head + filter + '<div class="table-card"><div class="empty">'
+      + '<div class="empty-title">조건에 맞는 대장이 없습니다</div>'
+      + '<div class="empty-desc">기준월·소장명 필터를 바꾸거나, 위 <b>노무비 대장 작성</b>으로 새 대장을 만들어 주세요.</div>'
+      + '</div></div>';
+  }
+  return head + filter + '<div class="table-card"><div class="table-scroll"><table class="labor-table labor-ledger-table">'
+    + '<thead><tr><th>기준월</th><th>소장명</th><th>현장</th><th class="num">공사</th><th class="num">근로자</th><th class="num">총 노무비</th><th style="text-align:right">관리</th></tr></thead>'
     + '<tbody>' + rows + '</tbody></table></div></div>'
-    + '<div class="labor-note">행을 누르면 그 달의 노무비 대장 작성·편집 화면이 열립니다. 복제는 같은 내용으로 다른 달 대장을 만들 때, 삭제는 그 달 대장만 지웁니다(근로자 인적사항 DB는 유지).</div>';
+    + '<div class="labor-note">행을 누르면 그 대장의 작성·편집 화면이 열립니다. 같은 달이라도 소장님이 다르면 별도 대장입니다. 복제는 다른 달(또는 다른 소장님) 대장을 만들 때, 삭제는 그 대장만 지웁니다(근로자 인적사항 DB는 유지).</div>';
 }
 function laborEditorNav(m) {
   return '<div class="labor-edit-nav">'
@@ -4939,8 +5182,9 @@ function viewLabor() {
     + '<label class="labor-month">' + icon('calendar', 15)
     + '<input type="month" data-action="labor-month" value="' + esc(ui.laborMonth) + '" aria-label="기준 월"></label>'
     + '<label class="labor-month labor-chief">' + icon('user', 15)
-    + '<input type="text" id="laborChief" data-action="labor-chief" value="' + esc(m.chief || '') + '" maxlength="20"'
-    + ' placeholder="소장명 (예: 박종필)" aria-label="소장명" title="소장명을 입력하면 엑셀 파일명과 작업일보 제목에 반영됩니다"></label>'
+    + '<select data-action="labor-chief-pick" aria-label="소장명" title="소장님을 고르면 엑셀 파일명과 작업일보 제목에 반영됩니다">'
+    + laborChiefOptions(m.chief, { emptyLabel: '소장명 선택', addLabel: '＋ 새 소장님 추가' }) + '</select></label>'
+    + '<button class="btn btn-ghost" data-action="labor-chiefs">' + icon('users', 15) + ' 소장님 관리</button>'
     + '<button class="btn btn-ghost" data-action="labor-load-prev">' + icon('refresh', 15) + ' 이전 달 불러오기</button>'
     + '<button class="btn btn-primary" data-action="labor-export" title="' + esc(laborFileName(m)) + '">' + icon('download', 15) + ' 엑셀 내보내기</button>'
     + '</div></div>'
@@ -5704,8 +5948,11 @@ function laborFileSafe(v) {
 /* 노무비 대장 모든 월의 공사 + 프로젝트관리 프로젝트를 하나의 목록으로 통합 */
 function laborProjectCandidates() {
   var list = [], index = {};
-  Object.keys(labor.months).sort().forEach(function (mk) {
-    arr(labor.months[mk].companies).forEach(function (c) {
+  Object.keys(labor.months).sort().forEach(function (lk) {
+    var lead = labor.months[lk];
+    if (!lead) return;
+    var mk = lead.month || laborMonthFromKey(lk);
+    arr(lead.companies).forEach(function (c) {
       if (!c.name && !c.no && !c.client) return;
       var key = c.projectId ? 'p:' + c.projectId
         : (laborNormKey(c.name) ? 'n:' + laborNormKey(c.name)
@@ -5832,8 +6079,10 @@ function laborFindResult(cand) {
   };
   if (!cand || res.badRange) return res;
   var wmap = {};
-  Object.keys(labor.months).sort().forEach(function (mk) {
-    var m = labor.months[mk];
+  Object.keys(labor.months).sort().forEach(function (lk) {
+    var m = labor.months[lk];
+    if (!m) return;
+    var mk = m.month || laborMonthFromKey(lk);
     var matched = arr(m.companies).filter(function (c) { return laborCompanyMatches(cand, c); });
     arr(m.logs).forEach(function (g) {
       /* 작업일자가 기간('12.01(화)~12.05(토)')이면 조회 기간과 하루라도 겹치면 보여 준다 */
@@ -6117,20 +6366,34 @@ function exportLaborFindCSV(kind) {
 /* ---------------- labor actions ---------------- */
 function setLaborMonth(key) {
   if (!/^\d{4}-\d{2}$/.test(str(key))) return;
+  var m = laborMonth();
+  if (m.month === key) return;
+  var chief = m.chief;
+  /* 같은 소장님의 그 달 대장이 있으면 그 대장을, 없으면 그 달 첫 대장을 열다. */
+  var target = laborFindLedgerKey(key, chief) || key;
+  ui.laborLedger = target;
+  if (!labor.months[target]) {
+    labor.months[target] = laborMakeMonth(target);
+    if (chief) labor.months[target].chief = chief;
+  }
   ui.laborMonth = key;
-  if (!labor.months[key]) labor.months[key] = emptyLaborMonth(key);
   laborClearAll();
   render();
+  var nm = labor.months[ui.laborLedger];
+  if (laborChiefName(nm) && laborChiefKey(laborChiefName(nm)) !== laborChiefKey(chief)) {
+    toast(monthLabelFull(key) + ' ' + laborChiefName(nm) + ' 대장을 열었습니다.');
+  }
 }
+/* 소장명을 바꾼다(명단에 없는 이름이면 명단에도 더한다) */
 function setLaborChief(value) {
   var m = laborMonth();
-  var v = str(value).replace(/\s+/g, ' ').trim().slice(0, 20);
-  if (m.chief === v) return;
+  var v = laborChiefPlain(value);
+  if (laborChiefName(m) === (v ? v + '소장' : '')) return;
   m.chief = v;
+  if (v && !laborChiefInRoster(v)) laborAddChief(v);
   saveLabor();
-  /* 입력 후 바로 옆 버튼(목록·내보내기)을 눌렀을 때 첫 클릭이 사라지지 않도록 렌더를 다음 차례로 미룬다 */
   setTimeout(function () { render(); }, 0);
-  toast(laborChiefName(m) ? '소장명을 "' + laborChiefName(m) + '"(으)로 저장했습니다.' : '소장명을 비웠습니다.');
+  toast(laborChiefName(m) ? '소장님을 "' + laborChiefName(m) + '"(으)로 저장했습니다.' : '소장명을 비웠습니다.');
 }
 function laborToggleTax() {
   var m = laborMonth();
@@ -6141,36 +6404,55 @@ function laborToggleTax() {
 }
 function laborLoadPrevMonth() {
   var prev = monthKeyAdd(ui.laborMonth, -1);
-  var pm = labor.months[prev];
-  if (!pm || (!pm.companies.length && !pm.rows.length)) {
-    toast(monthLabelFull(prev) + '에 저장된 자료가 없습니다.', 'alert');
+  var cands = laborLedgerEntries().filter(function (e) {
+    return e.month === prev && (e.m.companies.length || e.m.rows.length);
+  });
+  if (!cands.length) {
+    toast(monthLabelFull(prev) + '에 저장된 공사·근로자 자료가 없습니다.', 'alert');
     return;
   }
-  openConfirm({
-    title: '이전 달 불러오기',
-    message: monthLabelFull(prev) + '의 공사 ' + pm.companies.length + '건, 근로자 ' + pm.rows.length + '명을 이번 달로 가져옵니다.\n출근 공수는 비워지고 공사·근로자 정보만 복사됩니다.' + (pm.chief ? '\n소장명(' + pm.chief + ')도 함께 가져옵니다.' : ''),
-    confirmLabel: '불러오기', danger: false,
-    onConfirm: function () {
-      var m = laborMonth();
-      m.companies = pm.companies.map(function (c) {
-        return normLaborCompany({ id: uid('cmp'), no: c.no, client: c.client, abbr: c.abbr, name: c.name, memo: c.memo, projectId: c.projectId });
-      });
-      m.rows = pm.rows.map(function (r) { return { workerId: r.workerId, days: {}, paid: false }; });
-      m.tax = pm.tax;
-      if (pm.chief) m.chief = pm.chief;
-      saveLabor();
-      laborClearAll();
-      render();
-      toast('이전 달 공사·근로자를 불러왔습니다.');
-    }
+  var curChief = laborChiefName(laborMonth());
+  var pick = '';
+  cands.forEach(function (e) {
+    if (!pick && curChief && laborChiefKey(e.chief) === laborChiefKey(curChief)) pick = e.key;
   });
+  if (!pick) pick = cands[0].key;
+  var opts = cands.map(function (e) {
+    return '<option value="' + esc(e.key) + '"' + (e.key === pick ? ' selected' : '') + '>'
+      + esc((e.chief || '소장명 없음') + ' · 공사 ' + e.m.companies.length + '건 · 근로자 ' + e.m.rows.length + '명') + '</option>';
+  }).join('');
+  var body = '<form id="laborPrevForm" class="modal-body" novalidate>'
+    + '<div class="note" style="margin:0 0 14px">' + esc(monthLabelFull(prev)) + ' 대장에서 공사·근로자 정보를 가져옵니다. 출근 공수는 비워지고 공사·근로자 정보만 복사됩니다.'
+    + (curChief ? ' 같은 소장님(' + esc(curChief) + ') 대장을 먼저 골라 두었습니다.' : '') + '</div>'
+    + '<div class="form-grid"><div class="f full"><label for="laborPrevPick">불러올 대장 <span class="req">*</span></label>'
+    + '<select id="laborPrevPick" name="ledger">' + opts + '</select></div></div>'
+    + '<div class="note">고른 대장의 소장명도 함께 가져옵니다. 이번 달 대장의 공사·근로자 목록은 바뀝니다.</div></form>';
+  openModal({ title: '이전 달 불러오기', body: body, foot: formFoot('불러오기', 'laborPrevForm') });
+}
+function saveLaborPrevForm(form) {
+  var src = labor.months[fv(form, 'ledger')];
+  if (!src) { closeModal(); return; }
+  var m = laborMonth();
+  m.companies = src.companies.map(function (c) {
+    return normLaborCompany({ id: uid('cmp'), no: c.no, client: c.client, abbr: c.abbr, name: c.name, memo: c.memo, projectId: c.projectId });
+  });
+  m.rows = src.rows.map(function (r) { return { workerId: r.workerId, days: {}, paid: false }; });
+  m.tax = src.tax;
+  if (src.chief) { m.chief = src.chief; if (!laborChiefInRoster(src.chief)) laborAddChief(src.chief); }
+  saveLabor();
+  laborClearAll();
+  closeModal();
+  render();
+  toast('이전 달(' + (src.chief || '소장명 없음') + ') 공사·근로자를 불러왔습니다.');
 }
 /* ---------------- 대장 열기·작성·복제·삭제 ---------------- */
 function laborOpenLedger(key) {
-  if (!/^\d{4}-\d{2}$/.test(str(key))) return;
-  ui.laborMonth = key;
-  if (!labor.months[key]) labor.months[key] = emptyLaborMonth(key);
-  if (!labor.months[key].created) labor.months[key].created = nowStamp();
+  if (!laborIsLedgerKey(key)) return;
+  ui.laborLedger = str(key);
+  if (!labor.months[ui.laborLedger]) labor.months[ui.laborLedger] = laborMakeMonth(ui.laborLedger);
+  var m = labor.months[ui.laborLedger];
+  if (!m.created) m.created = nowStamp();
+  ui.laborMonth = m.month || laborMonthFromKey(key);
   ui.laborEditing = true;
   laborClearAll();
   saveLabor();
@@ -6183,43 +6465,68 @@ function laborBackToList() {
   render();
   try { window.scrollTo(0, 0); } catch (e) { }
 }
-/* 새 대장 기본값: 이번 달에 대장이 없으면 이번 달, 있으면 가장 최근 대장 다음 빈 달 */
+/* 새 대장 기본값: 이번 달에 대장이 없으면 이번 달, 있으면 대장이 없는 가장 가까운 다음 달 */
 function laborSuggestedNewMonth() {
   var cur = currentMonthKey();
-  var keys = laborLedgerKeys();
-  if (keys.indexOf(cur) < 0) return cur;
-  var k = keys[0] > cur ? keys[0] : cur;
+  var months = {};
+  laborLedgerEntries().forEach(function (e) { months[e.month] = true; });
+  if (!months[cur]) return cur;
+  var k = cur;
+  Object.keys(months).forEach(function (mk) { if (mk > k) k = mk; });
   for (var i = 0; i < 36; i++) {
     k = monthKeyAdd(k, 1);
-    if (!laborMonthVisible(labor.months[k])) return k;
+    if (!months[k]) return k;
   }
   return monthKeyAdd(cur, 1);
 }
 function laborLastChief() {
-  var keys = laborLedgerKeys();
-  for (var i = 0; i < keys.length; i++) {
-    if (labor.months[keys[i]].chief) return labor.months[keys[i]].chief;
+  var list = laborLedgerEntries();
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].chief) return laborChiefPlain(list[i].chief);
   }
   return '';
+}
+/* 폼에 적힌 소장명 읽기 — 새 이름 칸이 비어 있지 않으면 그 이름을 명단에 더해 쓴다 */
+function laborFormChief(form) {
+  var fresh = laborChiefPlain(fv(form, 'chiefNew'));
+  if (fresh) {
+    if (!laborChiefInRoster(fresh)) laborAddChief(fresh);
+    return fresh;
+  }
+  var picked = fv(form, 'chief');
+  if (picked === '__add__') return '';
+  return laborChiefPlain(picked);
 }
 function openLaborNewLedger() {
   var body = '<form id="laborNewForm" class="modal-body" novalidate><div class="form-grid">'
     + '<div class="f full"><label for="laborNewMonth">기준월 <span class="req">*</span></label>'
     + '<input type="month" id="laborNewMonth" name="month" value="' + esc(laborSuggestedNewMonth()) + '"></div>'
-    + '<div class="f full"><label>소장명 <span class="opt">(선택)</span></label>'
-    + '<input type="text" name="chief" maxlength="20" value="' + esc(laborLastChief()) + '" placeholder="예) 박종필"></div>'
-    + '</div><div class="note">이미 있는 달을 고르면 그 대장을 이어서 편집합니다. 공사·근로자·출근부는 작성 화면에서 입력합니다.</div></form>';
+    + '<div class="f full"><label for="laborNewChief">소장님 <span class="opt">(선택)</span></label>'
+    + '<select id="laborNewChief" name="chief">' + laborChiefOptions(laborLastChief(), { emptyLabel: '소장님 선택 안 함', addLabel: '＋ 명단에 새로 추가' }) + '</select></div>'
+    + '<div class="f full"><label for="laborNewChiefNew">새 소장님 이름 <span class="opt">(명단에 없을 때만)</span></label>'
+    + '<input type="text" id="laborNewChiefNew" name="chiefNew" maxlength="20" placeholder="예) 김철수 — 적으면 명단에 저장되고 이 대장의 소장님이 됩니다"></div>'
+    + '</div><div class="note">같은 달에 이미 그 소장님 대장이 있으면 그 대장을 이어서 편집합니다. 같은 달이라도 소장님이 다르면 새 대장이 만들어집니다.</div></form>';
   openModal({ title: '노무비 대장 작성', body: body, foot: formFoot('대장 작성', 'laborNewForm') });
 }
 function saveLaborNewForm(form) {
-  var key = fv(form, 'month');
+  var key = laborMonthFromKey(fv(form, 'month'));
   if (!/^\d{4}-\d{2}$/.test(key)) return fieldError(form, 'month', '기준월을 선택해 주세요.');
-  var chief = fv(form, 'chief').slice(0, 20);
-  var m = labor.months[key];
-  var existed = laborMonthHasContent(m);
-  if (!m) m = labor.months[key] = emptyLaborMonth(key);
+  var chief = laborFormChief(form);
+  var target = '';
+  if (chief) {
+    var hit = laborFindLedgerKey(key, chief, '');
+    if (hit) target = hit;
+  } else {
+    var first = laborFindLedgerKey(key, '');
+    if (first) target = first;
+  }
+  var existed = !!target && laborMonthHasContent(labor.months[target]);
+  if (!target) target = laborNextLedgerKey(key);
+  var m = labor.months[target];
+  if (!m) m = labor.months[target] = laborMakeMonth(target);
   if (!m.created) m.created = nowStamp();
-  if (chief && !m.chief) m.chief = chief;
+  if (chief) m.chief = chief;
+  ui.laborLedger = target;
   ui.laborMonth = key;
   ui.laborEditing = true;
   laborClearAll();
@@ -6227,47 +6534,63 @@ function saveLaborNewForm(form) {
   closeModal();
   render();
   try { window.scrollTo(0, 0); } catch (e) { }
-  toast(existed ? monthLabelFull(key) + ' 대장을 열었습니다.' : monthLabelFull(key) + ' 노무비 대장을 만들었습니다.');
+  var who = laborChiefName(m);
+  toast(existed
+    ? monthLabelFull(key) + (who ? ' ' + who : '') + ' 대장을 열었습니다.'
+    : monthLabelFull(key) + (who ? ' ' + who : '') + ' 노무비 대장을 만들었습니다.');
 }
-function openLaborDuplicate(key) {
-  var src = labor.months[key];
+function openLaborDuplicate(ledgerKey) {
+  var src = labor.months[ledgerKey];
   if (!src) return;
-  var target = key;
-  for (var i = 0; i < 36; i++) {
-    target = monthKeyAdd(target, 1);
-    if (!laborMonthVisible(labor.months[target])) break;
-  }
-  var body = '<form id="laborDupForm" class="modal-body" data-month="' + esc(key) + '" novalidate>'
-    + '<div class="note" style="margin:0 0 14px">' + esc(monthLabelFull(key)) + ' 대장의 공사 ' + src.companies.length + '건 · 근로자 ' + src.rows.length
-    + '명 · 출근 공수 · 작업일보 ' + src.logs.length + '건을 그대로 복사합니다.</div>'
-    + '<div class="form-grid"><div class="f full"><label for="laborDupMonth">복사할 기준월 <span class="req">*</span></label>'
-    + '<input type="month" id="laborDupMonth" name="month" value="' + esc(target) + '"></div></div>'
-    + '<div class="note">이미 대장이 있는 달은 덮어쓰지 않고 막습니다.</div></form>';
+  var targetMonth = monthKeyAdd(src.month || laborMonthFromKey(ledgerKey), 1);
+  var body = '<form id="laborDupForm" class="modal-body" data-ledger="' + esc(ledgerKey) + '" novalidate>'
+    + '<div class="note" style="margin:0 0 14px">' + esc(monthLabelFull(src.month) + (laborChiefName(src) ? ' ' + laborChiefName(src) : '')) + ' 대장의 공사 ' + src.companies.length + '건 · 근로자 ' + src.rows.length
+    + '명 · 작업일보 ' + src.logs.length + '건을 그대로 복사합니다.</div>'
+    + '<div class="form-grid">'
+    + '<div class="f full"><label for="laborDupMonth">복사할 기준월 <span class="req">*</span></label>'
+    + '<input type="month" id="laborDupMonth" name="month" value="' + esc(targetMonth) + '"></div>'
+    + '<div class="f full"><label for="laborDupChief">소장님</label>'
+    + '<select id="laborDupChief" name="chief">' + laborChiefOptions(src.chief, { emptyLabel: '소장님 선택 안 함', addLabel: '＋ 명단에 새로 추가' }) + '</select></div>'
+    + '<div class="f full"><label for="laborDupChiefNew">새 소장님 이름 <span class="opt">(명단에 없을 때만)</span></label>'
+    + '<input type="text" id="laborDupChiefNew" name="chiefNew" maxlength="20" placeholder="예) 김철수"></div>'
+    + '<div class="f full"><label class="labor-dup-inline"><input type="checkbox" name="withDays" checked> 출근 공수·정산 표시도 함께 복사</label></div>'
+    + '</div>'
+    + '<div class="note">같은 달·같은 소장님 대장이 이미 있으면 덮어쓰지 않고 막습니다. 다른 소장님 대장을 같은 달에 만들려면 소장님만 바꾸면 됩니다.</div></form>';
   openModal({ title: '노무비 대장 복제', body: body, foot: formFoot('복제', 'laborDupForm') });
 }
 function saveLaborDupForm(form) {
-  var src = labor.months[form.getAttribute('data-month')];
+  var src = labor.months[form.getAttribute('data-ledger')];
   if (!src) { closeModal(); render(); return; }
-  var key = fv(form, 'month');
+  var key = laborMonthFromKey(fv(form, 'month'));
   if (!/^\d{4}-\d{2}$/.test(key)) return fieldError(form, 'month', '기준월을 선택해 주세요.');
-  if (laborMonthVisible(labor.months[key]) && labor.months[key] !== src) {
-    return fieldError(form, 'month', monthLabelFull(key) + ' 대장이 이미 있습니다. 다른 달을 골라 주세요.');
+  var chief = laborFormChief(form);
+  if (key === src.month && laborChiefKey(chief) === laborChiefKey(laborChiefName(src))) {
+    return fieldError(form, 'month', '복사할 달이나 소장님을 원래 대장과 다르게 골라 주세요.');
   }
-  if (key === form.getAttribute('data-month')) return fieldError(form, 'month', '복사할 달을 원래 대장과 다르게 골라 주세요.');
-  var copy = emptyLaborMonth(key);
+  if (chief) {
+    var hit = laborFindLedgerKey(key, chief, '');
+    if (hit) return fieldError(form, 'month', monthLabelFull(key) + ' ' + chief + '소장 대장이 이미 있습니다. 다른 달이나 소장님을 골라 주세요.');
+  }
+  var withDays = !!(form.elements.withDays && form.elements.withDays.checked);
+  var targetKey = laborNextLedgerKey(key);
+  var copy = laborMakeMonth(targetKey);
   copy.created = nowStamp();
-  copy.chief = src.chief;
+  copy.chief = chief || '';
   copy.tax = src.tax;
   copy.companies = src.companies.map(function (c) {
     return normLaborCompany({ id: uid('cmp'), no: c.no, client: c.client, abbr: c.abbr, name: c.name, memo: c.memo, projectId: c.projectId });
   });
   copy.rows = src.rows.map(function (r) {
-    return normLaborRow({ workerId: r.workerId, days: JSON.parse(JSON.stringify(r.days || {})), paid: r.paid });
+    return normLaborRow({ workerId: r.workerId, days: withDays ? JSON.parse(JSON.stringify(r.days || {})) : {}, paid: withDays ? r.paid : false });
   });
-  copy.logs = src.logs.map(function (g) {
-    return normLaborLog({ id: uid('log'), date: g.date, projectNo: g.projectNo, client: g.client, name: g.name, work: g.work, done: g.done, projectId: g.projectId });
-  });
-  labor.months[key] = copy;
+  if (withDays) {
+    copy.logs = src.logs.map(function (g) {
+      return normLaborLog({ id: uid('log'), date: g.date, period: g.period, projectNo: g.projectNo, client: g.client, name: g.name, work: g.work, done: g.done, projectId: g.projectId });
+    });
+    copy.locked = normLaborBase(src.locked);
+  }
+  labor.months[targetKey] = copy;
+  ui.laborLedger = targetKey;
   ui.laborMonth = key;
   ui.laborEditing = true;
   laborClearAll();
@@ -6275,25 +6598,132 @@ function saveLaborDupForm(form) {
   closeModal();
   render();
   try { window.scrollTo(0, 0); } catch (e) { }
-  toast(monthLabelFull(key) + ' 노무비 대장으로 복제했습니다.');
+  toast(monthLabelFull(key) + (laborChiefName(copy) ? ' ' + laborChiefName(copy) : '') + ' 대장으로 복제했습니다.');
 }
 function deleteLaborMonth(key) {
   var m = labor.months[key];
   if (!m) return;
-  var label = monthLabelFull(key);
+  var label = monthLabelFull(m.month || laborMonthFromKey(key)) + (laborChiefName(m) ? ' ' + laborChiefName(m) : '');
   openConfirm({
     title: '노무비 대장 삭제',
-    message: label + ' 노무비 대장을 삭제합니다.\n공사 ' + m.companies.length + '건 · 근로자 ' + m.rows.length + '명 · 작업일보 ' + m.logs.length + '건이 함께 지워지며 되돌릴 수 없습니다.\n근로자 인적사항 DB는 그대로 남습니다.',
+    message: label + ' 대장을 삭제합니다.\n공사 ' + m.companies.length + '건 · 근로자 ' + m.rows.length + '명 · 작업일보 ' + m.logs.length + '건이 함께 지워지며 되돌릴 수 없습니다.\n근로자 인적사항 DB와 소장님 명단은 그대로 남습니다.',
     confirmLabel: '삭제',
     onConfirm: function () {
       delete labor.months[key];
-      if (ui.laborMonth === key) { ui.laborMonth = null; ui.laborEditing = false; }
+      if (ui.laborLedger === key) { ui.laborLedger = null; ui.laborEditing = false; }
       laborClearAll();
       saveLabor();
       render();
-      toast(label + ' 노무비 대장을 삭제했습니다.');
+      toast(label + ' 대장을 삭제했습니다.');
     }
   });
+}
+/* ---------------- 소장님 명단 관리 ---------------- */
+function laborChiefsBody() {
+  var list = laborChiefList();
+  var rows = list.map(function (c, i) {
+    return '<div class="labor-chief-row">'
+      + '<span class="num">' + (i + 1) + '</span>'
+      + '<input type="text" value="' + esc(c.name) + '" maxlength="20" data-action="labor-chief-rename" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name) + ' 소장님 이름">'
+      + '<span class="labor-chief-tag">' + esc(c.name + ' 소장') + '</span>'
+      + '<button type="button" class="icon-sm danger" data-action="labor-chief-del" data-id="' + esc(c.id) + '" aria-label="' + esc(c.name) + ' 명단에서 빼기" title="명단에서 빼기">' + icon('trash', 15) + '</button>'
+      + '</div>';
+  }).join('');
+  return '<div class="labor-chief-add">'
+    + '<input type="text" id="laborChiefNewName" maxlength="20" placeholder="새 소장님 이름 (예: 김철수)" aria-label="새 소장님 이름">'
+    + '<button type="button" class="btn btn-primary btn-sm" data-action="labor-chief-add">' + icon('plus', 14) + ' 추가</button></div>'
+    + '<div class="labor-chief-body">' + (rows || '<div class="labor-ledger-empty-note">등록된 소장님이 없습니다. 위 칸에 이름을 적어 추가해 주세요.</div>') + '</div>';
+}
+function laborChiefsRefresh() {
+  var el = document.getElementById('laborChiefsBody');
+  if (el) el.innerHTML = laborChiefsBody();
+}
+function openLaborChiefs() {
+  var body = '<div class="modal-body"><div id="laborChiefsBody">' + laborChiefsBody() + '</div>'
+    + '<div class="note">여기서 추가·수정·삭제한 명단은 대장 작성·복제의 소장님 선택 목록에 바로 나옵니다. 이름을 고쳐도 이미 만든 대장의 소장명은 바뀌지 않습니다. 명단은 이 브라우저에 저장되고 JSON 백업에도 함께 담깁니다.</div></div>';
+  openModal({
+    title: '소장님 명단 관리', body: body,
+    foot: '<button type="button" class="btn btn-ghost" data-action="labor-chief-import">' + icon('upload', 15) + ' 출장비 명단에서 가져오기</button>'
+      + '<button type="button" class="btn btn-primary" data-action="close-modal">닫기</button>'
+  });
+}
+function laborChiefAddFromModal() {
+  var el = document.getElementById('laborChiefNewName');
+  var name = laborChiefPlain(el ? el.value : '');
+  if (!name) { toast('소장님 이름을 적어 주세요.', 'alert'); if (el) el.focus(); return; }
+  if (laborChiefInRoster(name)) { toast('이미 명단에 있는 소장님입니다.', 'alert'); if (el) el.value = ''; return; }
+  laborAddChief(name);
+  if (el) el.value = '';
+  laborChiefsRefresh();
+  render();
+  toast('소장님 명단에 "' + name + '소장"을 더했습니다.');
+}
+function laborChiefDelete(id) {
+  var list = laborChiefList();
+  var c = byId(list, id);
+  if (!c) return;
+  var used = 0;
+  Object.keys(labor.months).forEach(function (k) {
+    if (laborChiefKey(labor.months[k].chief) === laborChiefKey(c.name)) used++;
+  });
+  labor.chiefs = list.filter(function (x) { return x.id !== id; });
+  saveLabor();
+  laborChiefsRefresh();
+  render();
+  toast('명단에서 "' + c.name + '소장"을 뺐습니다.' + (used ? ' 이미 만든 대장 ' + used + '개의 소장명은 그대로 남습니다.' : ''));
+}
+function laborChiefRename(id, value) {
+  var c = byId(laborChiefList(), id);
+  if (!c) return;
+  var name = laborChiefPlain(value);
+  if (!name) { toast('소장님 이름은 비울 수 없습니다.', 'alert'); laborChiefsRefresh(); return; }
+  var dup = laborChiefList().filter(function (x) { return x.id !== id && laborChiefKey(x.name) === laborChiefKey(name); });
+  if (dup.length) { toast('같은 이름이 이미 명단에 있습니다.', 'alert'); laborChiefsRefresh(); return; }
+  if (laborChiefKey(c.name) === laborChiefKey(name)) { if (c.name !== name) { c.name = name; saveLabor(); } return; }
+  c.name = name;
+  saveLabor();
+  render();
+}
+function laborChiefImport() {
+  var added = 0;
+  arr(travelPeople && travelPeople.daily).forEach(function (p) {
+    if (p && p.rank && str(p.rank).indexOf('소장') < 0) return;
+    var n = laborChiefPlain(p && p.name);
+    if (!n || laborChiefInRoster(n)) return;
+    laborAddChief(n);
+    added++;
+  });
+  laborChiefsRefresh();
+  render();
+  toast(added ? '출장비 명단에서 소장님 ' + added + '명을 더했습니다.' : '출장비 명단의 소장님이 이미 모두 들어 있습니다.', added ? '' : 'alert');
+}
+/* 대장 편집 상단의 소장님 select */
+function laborChiefPick(value) {
+  if (value === '__add__') {
+    /* 고른 값(__add__)이 남아 보이지 않도록 먼저 화면을 되돌린 뒤 추가 창을 연다 */
+    render();
+    openLaborChiefQuickAdd();
+    return;
+  }
+  setLaborChief(value);
+}
+function openLaborChiefQuickAdd() {
+  var body = '<form id="laborChiefQuickForm" class="modal-body" novalidate><div class="form-grid">'
+    + '<div class="f full"><label for="laborChiefQuickName">새 소장님 이름 <span class="req">*</span></label>'
+    + '<input type="text" id="laborChiefQuickName" name="name" maxlength="20" placeholder="예) 김철수"></div></div>'
+    + '<div class="note">명단에 더하고 이 대장의 소장님으로 지정합니다.</div></form>';
+  openModal({ title: '새 소장님 추가', body: body, foot: formFoot('추가', 'laborChiefQuickForm') });
+}
+function saveLaborChiefQuickForm(form) {
+  var name = laborChiefPlain(fv(form, 'name'));
+  if (!name) return fieldError(form, 'name', '소장님 이름을 적어 주세요.');
+  if (!laborChiefInRoster(name)) laborAddChief(name);
+  var m = laborMonth();
+  m.chief = name;
+  saveLabor();
+  closeModal();
+  render();
+  toast('"' + name + '소장"을 명단에 더하고 이 대장의 소장님으로 지정했습니다.');
 }
 function nextAbbr(m) {
   var used = {};
@@ -7046,7 +7476,7 @@ function laborBulkDone() {
 function laborExportPayload() {
   var m = laborMonth();
   return {
-    base: (ui.laborMonth || currentMonthKey()) + '-01',
+    base: (m.month || ui.laborMonth || currentMonthKey()) + '-01',
     tax: !!m.tax,
     chief: laborChiefName(m),
     title: laborPeriodTitle(m),
@@ -13123,7 +13553,11 @@ document.addEventListener('click', function (e) {
     case 'bulk-delete': bulkDelete(el.getAttribute('data-bulk')); break;
     case 'labor-tab': setLaborTab(el.getAttribute('data-tab')); break;
     case 'labor-new': openLaborNewLedger(); break;
-    case 'labor-open': laborOpenLedger(el.getAttribute('data-month')); break;
+    case 'labor-chiefs': openLaborChiefs(); break;
+    case 'labor-chief-add': laborChiefAddFromModal(); break;
+    case 'labor-chief-del': laborChiefDelete(id); break;
+    case 'labor-chief-import': laborChiefImport(); break;
+    case 'labor-open': laborOpenLedger(el.getAttribute('data-ledger')); break;
     case 'labor-back': laborBackToList(); break;
     case 'labor-dup': openLaborDuplicate(el.getAttribute('data-month')); break;
     case 'labor-del-month': deleteLaborMonth(el.getAttribute('data-month')); break;
@@ -13369,6 +13803,10 @@ document.addEventListener('change', function (e) {
   if (action === 'labor-all') { laborSelectAll(el.getAttribute('data-kind'), el.checked); return; }
   if (action === 'labor-month') { setLaborMonth(el.value); return; }
   if (action === 'labor-chief') { setLaborChief(el.value); return; }
+  if (action === 'labor-chief-pick') { laborChiefPick(el.value); return; }
+  if (action === 'labor-chief-rename') { laborChiefRename(el.getAttribute('data-id'), el.value); return; }
+  if (action === 'labor-ledger-month') { ui.laborLedgerMonth = el.value || 'all'; render(); return; }
+  if (action === 'labor-ledger-chief') { ui.laborLedgerChief = el.value || 'all'; render(); return; }
   if (action === 'labor-find-date') { setLaborFindDate(el.getAttribute('data-role'), el.value); return; }
   if (action === 'labor-find-project') { setLaborFindProject(el.value); return; }
   if (action === 'travel-find-date') { setTravelFindDate(el.getAttribute('data-role'), el.value); return; }
@@ -13498,6 +13936,8 @@ document.addEventListener('submit', function (e) {
   if (form.id === 'laborCompanyForm') { e.preventDefault(); saveLaborCompanyForm(form); return; }
   if (form.id === 'laborNewForm') { e.preventDefault(); saveLaborNewForm(form); return; }
   if (form.id === 'laborDupForm') { e.preventDefault(); saveLaborDupForm(form); return; }
+  if (form.id === 'laborPrevForm') { e.preventDefault(); saveLaborPrevForm(form); return; }
+  if (form.id === 'laborChiefQuickForm') { e.preventDefault(); saveLaborChiefQuickForm(form); return; }
   if (form.id === 'laborDayForm') { e.preventDefault(); saveLaborDayForm(form); return; }
   if (form.id === 'laborLogForm') { e.preventDefault(); saveLaborLogForm(form); return; }
   if (form.id === 'vendorForm') { e.preventDefault(); saveVendorForm(form); return; }
