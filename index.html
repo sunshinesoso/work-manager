@@ -520,6 +520,11 @@ ul{margin:0;padding:0;list-style:none}
 .labor-table .nowrap{white-space:nowrap}
 .labor-table .nm{font-weight:700;color:#1E293B;white-space:nowrap}
 .labor-table .actions{display:flex;gap:5px;justify-content:flex-end}
+.labor-table th.sortable{cursor:pointer;user-select:none;-webkit-user-select:none}
+.labor-table th.sortable:hover{color:#1D4ED8}
+.labor-table th.on{color:#1D4ED8;background:#EFF5FF}
+.labor-table th .sort-ind{display:inline-block;margin-left:5px;font-size:10px;line-height:1;letter-spacing:0;color:#B6C2D4;vertical-align:1px}
+.labor-table th.on .sort-ind{color:#2563EB}
 .labor-empty{padding:26px 18px;text-align:center;color:#94A3B8;font-size:12.5px}
 .att-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:11px 16px;background:#F8FAFC;border-bottom:1px solid #EDF1F6}
 .att-tools .sep{width:1px;height:20px;background:#E2E8F0;margin:0 2px}
@@ -532,10 +537,23 @@ ul{margin:0;padding:0;list-style:none}
 .att thead th{position:sticky;top:0;z-index:5;background:#F8FAFC;color:#64748B;font-size:11px;font-weight:800;padding:5px 0;text-align:center;white-space:nowrap}
 .att thead th.we-sun{color:#DC2626}
 .att thead th.we-sat{color:#2563EB}
-.att .col-sel,.att .col-name{position:sticky;z-index:4;background:#fff}
+.att .col-sel,.att .col-name,.att .col-move{position:sticky;z-index:4;background:#fff}
 .att .col-sel{left:0;width:36px;min-width:36px;text-align:center;padding:0}
-.att .col-name{left:36px;min-width:82px;max-width:82px;padding:0 8px;font-weight:800;color:#1E293B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.att thead .col-sel,.att thead .col-name{z-index:7;background:#F8FAFC}
+.att .col-move{left:36px;width:62px;min-width:62px;padding:0 1px;text-align:center}
+.att .col-name{left:98px;min-width:82px;max-width:82px;padding:0 8px;font-weight:800;color:#1E293B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att thead .col-sel,.att thead .col-name,.att thead .col-move{z-index:7;background:#F8FAFC}
+.labor-order-tools{display:flex;align-items:center;justify-content:center;gap:0}
+.labor-drag{border:0;background:transparent;color:#8C9BB0;font-family:inherit;font-size:13px;font-weight:800;line-height:1;letter-spacing:-1px;cursor:grab;padding:0;width:20px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;touch-action:none;user-select:none;-webkit-user-select:none}
+.labor-drag:hover{background:#F1F5F9;color:#475569}
+.labor-drag:active{cursor:grabbing}
+.labor-move-ar{width:18px;height:26px;border-radius:5px;padding:0;border:0;background:transparent;color:#8C9BB0}
+.labor-move-ar svg{width:12px;height:12px}
+.labor-move-ar[disabled]{opacity:.3;cursor:default}
+body.labor-dragging{-webkit-user-select:none;user-select:none}
+body.labor-dragging .labor-drag{cursor:grabbing;color:#2563EB}
+tr.labor-row-drag{opacity:.4}
+tr.labor-drop-above{box-shadow:inset 0 3px 0 #2563EB}
+tr.labor-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .att-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:36px;font-weight:800;color:#64748B;gap:0;cursor:pointer;transition:background .1s}
 .att-cell .v{font-size:11.5px;line-height:1.15}
 .att-cell .a{font-size:9px;font-weight:800;color:#2563EB;line-height:1.1}
@@ -783,6 +801,9 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
   .bulk-count{min-width:0}
   .bulk-bar{gap:8px;padding:8px 11px}
   .labor-kpi .v{font-size:17px}
+  .att .col-move{width:26px;min-width:26px}
+  .att .col-name{left:62px}
+  .labor-move-ar{display:none}
   .labor-bar .btn{flex:1 1 auto}
   .labor-tabs{display:flex;width:100%}
   .labor-tab{flex:1 1 auto;justify-content:center;padding:9px 10px;font-size:12.5px}
@@ -1713,6 +1734,8 @@ var ui = {
   laborEditing: false,
   laborFind: null,
   laborWorkerQ: '',
+  laborWorkerSort: 'none',
+  laborCopyDay: null,
   laborSel: {},
   travelId: null,
   travelEditing: false,
@@ -4357,6 +4380,26 @@ function laborSelIds(kind) {
 }
 function laborSelCount(kind) { return laborSelIds(kind).length; }
 function laborClearAll() { ui.laborSel = {}; }
+/* 검색어로 화면에서 가려졌거나 스크롤 밖에 있는 항목의 선택은 그대로 두고,
+   지워진 자료의 id 만 골라 선택 목록에서 뺀다. */
+function laborSelValidIds(kind) {
+  if (kind === 'workers') return (labor.workers || []).map(function (w) { return w.id; });
+  var m = laborMonth();
+  if (kind === 'comp') return (m.companies || []).map(function (c) { return c.id; });
+  if (kind === 'rows') return (m.rows || []).map(function (r) { return r.workerId; });
+  if (kind === 'logs') return (m.logs || []).map(function (g) { return g.id; });
+  return null;
+}
+function laborSelPrune(kind) {
+  var sel = ui.laborSel[kind];
+  if (!sel) return;
+  var valid = laborSelValidIds(kind);
+  if (!valid) return;
+  var keep = {};
+  valid.forEach(function (id) { keep[id] = true; });
+  Object.keys(sel).forEach(function (id) { if (!keep[id]) delete sel[id]; });
+}
+function laborSelUnit(kind) { return (kind === 'workers' || kind === 'rows') ? '명' : '건'; }
 function laborCheck(kind, id, label) {
   return '<input type="checkbox" class="bulk-chk" data-action="labor-item" data-kind="' + kind + '" data-id="' + esc(id) + '"'
     + (laborSelHas(kind, id) ? ' checked' : '') + ' aria-label="' + esc(label) + ' 선택">';
@@ -4370,16 +4413,17 @@ function laborItemToggle(el) {
   if (wrap && wrap.classList) wrap.classList.toggle('is-selected', el.checked);
   syncLaborBulkUI();
 }
+/* 전체 선택은 화면에 보이는 항목만 켜고 끈다. 검색으로 가려 둔 다른 항목의 선택은 지우지 않는다. */
 function laborSelectAll(kind, on) {
   var boxes = document.querySelectorAll('[data-action="labor-item"][data-kind="' + kind + '"]');
-  var m = {};
+  var m = laborSelMap(kind);
   for (var i = 0; i < boxes.length; i++) {
+    var id = boxes[i].getAttribute('data-id');
     boxes[i].checked = on;
-    if (on) m[boxes[i].getAttribute('data-id')] = true;
+    if (on) m[id] = true; else delete m[id];
     var wrap = closestBy(boxes[i], '[data-row-id]');
     if (wrap && wrap.classList) wrap.classList.toggle('is-selected', on);
   }
-  ui.laborSel[kind] = m;
   syncLaborBulkUI();
 }
 function laborBulkBar(kind, total, buttons) {
@@ -4387,7 +4431,7 @@ function laborBulkBar(kind, total, buttons) {
   var html = '<div class="bulk-bar" data-labor-root="' + kind + '">'
     + '<label class="bulk-all-label"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="' + kind + '"'
     + (total > 0 && n >= total ? ' checked' : '') + ' aria-label="전체 선택"> 전체 선택</label>'
-    + '<span class="bulk-count' + (n ? '' : ' zero') + '" data-labor-count="' + kind + '">' + n + '건 선택</span>'
+    + '<span class="bulk-count' + (n ? '' : ' zero') + '" data-labor-count="' + kind + '" data-unit="' + laborSelUnit(kind) + '">' + n + laborSelUnit(kind) + ' 선택</span>'
     + '<div class="spacer"></div>';
   buttons.forEach(function (b) {
     html += '<button type="button" class="btn btn-sm ' + (b.cls || 'btn-ghost') + '" data-action="' + b.action + '" data-kind="' + kind + '" data-labor-btn="1"'
@@ -4399,6 +4443,7 @@ function syncLaborBulkUI() {
   ['comp', 'workers', 'rows', 'logs'].forEach(function (kind) {
     var root = document.querySelector('[data-labor-root="' + kind + '"]');
     if (!root) return;
+    laborSelPrune(kind);
     var boxes = document.querySelectorAll('[data-action="labor-item"][data-kind="' + kind + '"]');
     var total = boxes.length, checked = 0, i;
     for (i = 0; i < boxes.length; i++) { if (boxes[i].checked) checked++; }
@@ -4408,13 +4453,17 @@ function syncLaborBulkUI() {
       allBoxes[i].indeterminate = checked > 0 && checked < total;
       allBoxes[i].disabled = total === 0;
     }
+    /* 선택 인원 수는 화면에 보이는 행이 아니라 누적 선택된 전체 인원으로 표시한다
+       (검색으로 가려 둔 근로자의 선택도 그대로 남아 있다는 것을 알 수 있게). */
+    var n = laborSelCount(kind);
     var countEl = root.querySelector('[data-labor-count]');
     if (countEl) {
-      countEl.textContent = checked + '건 선택';
-      countEl.className = 'bulk-count' + (checked ? '' : ' zero');
+      var unit = countEl.getAttribute('data-unit') || laborSelUnit(kind);
+      countEl.textContent = n + unit + ' 선택';
+      countEl.className = 'bulk-count' + (n ? '' : ' zero');
     }
     var btns = root.querySelectorAll('[data-labor-btn]');
-    for (i = 0; i < btns.length; i++) btns[i].disabled = !checked;
+    for (i = 0; i < btns.length; i++) btns[i].disabled = !n;
   });
 }
 
@@ -4573,6 +4622,22 @@ function laborCompanyCard(m, t) {
     + '<div class="bulk-wrap">' + laborBulkBar('comp', m.companies.length, [{ action: 'labor-bulk-del', label: '일괄 삭제', cls: 'btn-bulk-del', icon: 'trash' }]) + '</div>'
     + body + '</div>';
 }
+function laborWorkerSortState() {
+  return ui.laborWorkerSort === 'asc' || ui.laborWorkerSort === 'desc' ? ui.laborWorkerSort : 'none';
+}
+/* 성명 헤더 — 기본(원래 순서) → 오름차순 → 내림차순 순으로 돈다 */
+function laborWorkerSortHead() {
+  var s = laborWorkerSortState();
+  var ind = s === 'asc' ? '▲' : s === 'desc' ? '▼' : '⇅';
+  return '<th class="sortable' + (s === 'none' ? '' : ' on') + '" data-action="labor-sort-worker-name" tabindex="0" role="button"'
+    + ' aria-sort="' + (s === 'asc' ? 'ascending' : s === 'desc' ? 'descending' : 'none') + '"'
+    + ' title="성명 가나다순 정렬 (기본 → 오름차순 → 내림차순)">성명<span class="sort-ind" aria-hidden="true">' + ind + '</span></th>';
+}
+function cycleLaborWorkerSort() {
+  var s = laborWorkerSortState();
+  ui.laborWorkerSort = s === 'none' ? 'asc' : s === 'asc' ? 'desc' : 'none';
+  render();
+}
 function laborWorkerCard(m) {
   var q = str(ui.laborWorkerQ).trim().toLowerCase();
   var list = labor.workers.map(function (w, i) { return { w: w, no: i + 1 }; });
@@ -4580,6 +4645,15 @@ function laborWorkerCard(m) {
     list = list.filter(function (x) {
       var hay = [x.w.name, x.w.rrn, x.w.phone, x.w.addr, x.w.bank, x.w.account, x.w.holder].join(' ').toLowerCase();
       return hay.indexOf(q) >= 0;
+    });
+  }
+  /* 성명 정렬은 보이는 순서만 바꾸고 No.(등록 순번)는 원래 번호를 그대로 들고 다닌다. */
+  var sort = laborWorkerSortState();
+  if (sort !== 'none') {
+    list.sort(function (a, b) {
+      var c = str(a.w.name).localeCompare(str(b.w.name), 'ko');
+      if (sort === 'desc') c = -c;
+      return c || (a.no - b.no);
     });
   }
   var rows = list.map(function (x) {
@@ -4606,7 +4680,7 @@ function laborWorkerCard(m) {
     : (!list.length
       ? '<div class="labor-empty">검색 결과가 없습니다. 성명·전화·주소로 다시 찾아보세요.</div>'
       : '<div class="table-wrap"><table class="labor-table" style="min-width:1040px"><thead><tr>'
-        + '<th style="width:38px"></th><th>No.</th><th>성명</th><th>주민등록번호</th><th>휴대전화</th><th>주소</th><th>은행</th><th>계좌번호</th><th>예금주</th><th class="num">노임단가</th><th></th>'
+        + '<th style="width:38px"></th><th>No.</th>' + laborWorkerSortHead() + '<th>주민등록번호</th><th>휴대전화</th><th>주소</th><th>은행</th><th>계좌번호</th><th>예금주</th><th class="num">노임단가</th><th></th>'
         + '</tr></thead><tbody>' + rows + '</tbody></table></div>');
   return '<div class="card labor-sec">'
     + '<div class="labor-sec-head"><h3>' + icon('users', 17) + ' 근로자 인적사항 DB</h3>'
@@ -4626,6 +4700,7 @@ function laborAttendanceCard(m) {
   var p = str(ui.laborMonth).split('-');
   var y = Number(p[0]), mo = Number(p[1]);
   var head = '<tr><th class="col-sel"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="rows" aria-label="출근부 전체 선택"></th>'
+    + '<th class="col-move"><span class="sr-only">순서</span></th>'
     + '<th class="col-name">근로자</th>';
   for (var d = 1; d <= dim; d++) {
     var dow = new Date(y, mo - 1, d).getDay();
@@ -4635,7 +4710,7 @@ function laborAttendanceCard(m) {
     head += '<th title="' + esc(c.name || c.client) + '">' + esc(c.abbr) + '</th>';
   });
   head += '<th>합계</th><th>출근</th><th>조퇴</th><th>잔업</th><th>단가</th><th>갑근세</th><th>주민세</th><th>공제</th><th>지급총액</th><th>차감지급액</th></tr>';
-  var body = m.rows.map(function (row) {
+  var body = m.rows.map(function (row, ri) {
     var w = laborWorker(row.workerId);
     var rc = laborRowCalc(m, row);
     var name = w ? w.name : '(삭제된 근로자)';
@@ -4663,8 +4738,9 @@ function laborAttendanceCard(m) {
       + '<td class="tot minus">' + (rc.deduct ? rc.deduct.toLocaleString('ko-KR') : '') + '</td>'
       + '<td class="tot">' + (rc.gross ? rc.gross.toLocaleString('ko-KR') : '') + '</td>'
       + '<td class="tot money">' + (rc.net ? rc.net.toLocaleString('ko-KR') : '') + '</td>';
-    return '<tr' + (laborSelHas('rows', row.workerId) ? ' class="is-selected"' : '') + ' data-row-id="' + row.workerId + '">'
+    return '<tr' + (laborSelHas('rows', row.workerId) ? ' class="is-selected"' : '') + ' data-row-id="' + row.workerId + '" data-labor-row="' + ri + '">'
       + '<td class="col-sel" style="text-align:center">' + laborCheck('rows', row.workerId, name) + '</td>'
+      + laborGripCell(ri, m.rows.length)
       + '<td class="col-name" title="' + esc(name) + '">' + esc(name) + (row.paid ? ' <span class="paid-badge">정산</span>' : '') + '</td>'
       + cells + '</tr>';
   }).join('');
@@ -4672,7 +4748,11 @@ function laborAttendanceCard(m) {
   if (!compOpts.length) compOpts = [['', '공사 없음']];
   var tools = '<div class="att-tools" data-labor-root="rows">'
     + '<label class="bulk-all-label"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="rows" aria-label="전체 선택"> 전체 선택</label>'
-    + '<span class="bulk-count zero" data-labor-count="rows">0건 선택</span>'
+    + '<span class="bulk-count zero" data-labor-count="rows" data-unit="명">0명 선택</span>'
+    + '<div class="sep"></div>'
+    + '<span style="font-size:12px;font-weight:700;color:#475569">이전 날 복사</span>'
+    + '<select id="laborCopyDay" aria-label="이전 날 기록을 복사할 날짜">' + laborCopyDayOptions() + '</select>'
+    + '<button class="btn btn-ghost btn-sm" data-action="labor-copy-prev-all" title="선택한 근로자가 있으면 그 근로자에게만, 없으면 출근부 전체 근로자에게 전날 기록(공수·공사)을 그대로 복사합니다">' + icon('refresh', 14) + ' 이전 날과 동일 (전체)</button>'
     + '<div class="sep"></div>'
     + '<span style="font-size:12px;font-weight:700;color:#475569">공수</span>'
     + '<input type="number" id="laborBulkH" step="0.5" min="0" max="3" value="1" aria-label="일괄 공수">'
@@ -4695,6 +4775,168 @@ function laborAttendanceCard(m) {
     + tools + table
     + '<div class="labor-note">※ 갑근세 = (노임단가 − 100,000) × 3.6% × 출근일수, 주민세 = 갑근세의 10%(10원 미만 절사). 세금 공제를 끄면 공제 없이 지급액만 계산됩니다.</div>'
     + '</div>';
+}
+/* ---- 출근현황 행 순서 옮기기 (⋮⋮ 드래그 + ⌃⌄ 버튼) ---- */
+function laborGripCell(i, n) {
+  return '<td class="col-move"><div class="labor-order-tools">'
+    + '<button type="button" class="labor-drag" data-labor-drag="' + i + '" aria-label="끌어서 순서 바꾸기 (위·아래)" title="끌어서 순서 바꾸기">⋮⋮</button>'
+    + '<button type="button" class="icon-sm labor-move-ar" data-action="labor-row-up" data-i="' + i + '" aria-label="위로 이동" title="위로 이동"' + (i === 0 ? ' disabled' : '') + '>' + icon('chevron-up', 13) + '</button>'
+    + '<button type="button" class="icon-sm labor-move-ar" data-action="labor-row-down" data-i="' + i + '" aria-label="아래로 이동" title="아래로 이동"' + (i >= n - 1 ? ' disabled' : '') + '>' + icon('chevron-down', 13) + '</button>'
+    + '</div></td>';
+}
+function laborMoveRow(i, dir) {
+  var m = laborMonth();
+  if (!m.rows[i]) return;
+  var j = i + dir;
+  if (j < 0 || j >= m.rows.length) return;
+  var row = m.rows[i];
+  m.rows[i] = m.rows[j];
+  m.rows[j] = row;
+  saveLabor();
+  render();
+  laborScrollRow(j);
+  toast('출근현황 순서를 옮겼습니다.');
+}
+function laborScrollRow(i) {
+  setTimeout(function () {
+    var el = document.querySelector('.att tbody tr[data-labor-row="' + i + '"]');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }, 0);
+}
+var laborDrag = null;
+function laborDragStart(ev, i) {
+  var m = laborMonth();
+  if (!m.rows[i]) return;
+  ev.preventDefault();
+  var row = ev.target && ev.target.closest ? ev.target.closest('tr[data-labor-row]') : null;
+  laborDrag = { from: i, insert: -1, moved: false, el: row };
+  if (row && row.classList) row.classList.add('labor-row-drag');
+  if (document.body && document.body.classList) document.body.classList.add('labor-dragging');
+  try { if (ev.target && ev.target.setPointerCapture && ev.pointerId != null) ev.target.setPointerCapture(ev.pointerId); } catch (e) { }
+}
+function laborDragOver(x, y) {
+  var st = laborDrag;
+  if (!st) return;
+  var rows = document.querySelectorAll('.att tbody tr[data-labor-row]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) { rows[k].classList.remove('labor-drop-above'); rows[k].classList.remove('labor-drop-below'); }
+  }
+  var el = document.elementFromPoint ? document.elementFromPoint(x, y) : null;
+  var tr = el && el.closest ? el.closest('tr[data-labor-row]') : null;
+  if (!tr) { st.insert = -1; return; }
+  var r = tr.getBoundingClientRect();
+  var below = y > r.top + r.height / 2;
+  if (tr.classList) tr.classList.add(below ? 'labor-drop-below' : 'labor-drop-above');
+  st.insert = Number(tr.getAttribute('data-labor-row')) + (below ? 1 : 0);
+  st.moved = true;
+}
+function laborDragEnd() {
+  var st = laborDrag;
+  if (!st) return;
+  laborDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove('labor-dragging');
+  var rows = document.querySelectorAll('.att tbody tr[data-labor-row]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) {
+      rows[k].classList.remove('labor-row-drag');
+      rows[k].classList.remove('labor-drop-above');
+      rows[k].classList.remove('labor-drop-below');
+    }
+  }
+  var m = laborMonth();
+  if (!st.moved || st.insert < 0) return;
+  var to = st.insert;
+  if (to > st.from) to -= 1;
+  if (to === st.from || to < 0 || to >= m.rows.length) return;
+  var row = m.rows.splice(st.from, 1)[0];
+  m.rows.splice(to, 0, row);
+  saveLabor();
+  render();
+  laborScrollRow(to);
+  toast('출근현황 순서를 옮겼습니다.');
+}
+document.addEventListener('pointerdown', function (e) {
+  var h = e.target && e.target.closest ? e.target.closest('[data-labor-drag]') : null;
+  if (!h) return;
+  if (e.button != null && e.button !== 0) return;
+  laborDragStart(e, Number(h.getAttribute('data-labor-drag')));
+});
+document.addEventListener('pointermove', function (e) {
+  if (!laborDrag) return;
+  if (e.cancelable) e.preventDefault();
+  laborDragOver(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', function () { laborDragEnd(); });
+document.addEventListener('pointercancel', function () {
+  if (!laborDrag) return;
+  laborDrag = null;
+  if (document.body && document.body.classList) document.body.classList.remove('labor-dragging');
+  var rows = document.querySelectorAll('.att tbody tr[data-labor-row]');
+  for (var k = 0; k < rows.length; k++) {
+    if (rows[k].classList) {
+      rows[k].classList.remove('labor-row-drag');
+      rows[k].classList.remove('labor-drop-above');
+      rows[k].classList.remove('labor-drop-below');
+    }
+  }
+});
+
+/* ---- 이전 날과 동일: 출근부 전체(또는 선택 인원)에게 전날 기록을 그대로 복사 ---- */
+function laborCopyDefaultDay() {
+  var dim = laborDaysInMonth(ui.laborMonth);
+  var today = todayISO();
+  if (today.slice(0, 7) === str(ui.laborMonth)) return Math.min(dim, Number(today.slice(8, 10)));
+  return dim;
+}
+function laborCopyDayValue() {
+  var v = Number(ui.laborCopyDay);
+  var dim = laborDaysInMonth(ui.laborMonth);
+  if (!(v >= 1 && v <= dim)) v = laborCopyDefaultDay();
+  return v;
+}
+function laborCopyDayOptions() {
+  var dim = laborDaysInMonth(ui.laborMonth);
+  var p = str(ui.laborMonth).split('-');
+  var y = Number(p[0]), mo = Number(p[1]);
+  var cur = laborCopyDayValue();
+  var out = '';
+  for (var d = 1; d <= dim; d++) {
+    var dow = new Date(y, mo - 1, d).getDay();
+    out += '<option value="' + d + '"' + (d === cur ? ' selected' : '') + '>' + mo + '/' + d + '(' + WEEKDAYS[dow] + ')</option>';
+  }
+  return out;
+}
+function laborCopyPrevAll() {
+  var m = laborMonth();
+  if (!m.rows.length) { toast('출근부에 근로자가 없습니다.', 'alert'); return; }
+  var selEl = document.getElementById('laborCopyDay');
+  var day = selEl ? Number(selEl.value) : laborCopyDayValue();
+  if (!(day >= 1)) day = laborCopyDayValue();
+  ui.laborCopyDay = day;
+  if (day <= 1) { toast('1일에는 이전 날이 없습니다. 2일 이후 날짜를 선택해 주세요.', 'alert'); return; }
+  var ids = laborSelIds('rows');
+  var targets = m.rows.filter(function (r) { return !ids.length || ids.indexOf(r.workerId) >= 0; });
+  if (!targets.length) { toast('복사할 근로자가 없습니다.', 'alert'); return; }
+  var copied = 0, skipped = [];
+  targets.forEach(function (row) {
+    var prev = row.days[String(day - 1)];
+    if (prev && Number(prev.v) > 0) {
+      row.days[String(day)] = { v: Number(prev.v), c: str(prev.c) };
+      copied++;
+    } else {
+      /* 전날 기록이 없는 근로자는 이 날짜에 이미 넣어 둔 값이 있을 수 있으므로 그대로 둔다. */
+      skipped.push(row);
+    }
+  });
+  if (!copied) {
+    toast((day - 1) + '일에 입력된 공수가 없습니다. 먼저 ' + (day - 1) + '일 근무를 입력해 주세요.', 'alert');
+    return;
+  }
+  saveLabor(); render();
+  var p = str(ui.laborMonth).split('-');
+  var when = Number(p[1]) + '/' + (day - 1) + ' → ' + Number(p[1]) + '/' + day;
+  toast((ids.length ? '선택한 ' : '출근부 ') + copied + '명에게 ' + when + ' 기록을 그대로 채웠습니다.'
+    + (skipped.length ? ' · 전날 기록이 없어 그대로 둔 ' + skipped.length + '명' : ''));
 }
 function laborLogCard(m) {
   var rows = m.logs.map(function (g, i) {
@@ -6034,7 +6276,14 @@ function laborExportPayload() {
       var w = laborWorker(r.workerId) || {};
       return { name: w.name || '', days: r.days };
     }).filter(function (r) { return r.name; }).slice(0, LABOR_MAX_WORKERS),
-    workers: labor.workers.slice(0, LABOR_MAX_DB).map(function (w) {
+    /* 인적사항 목록은 출근부에 올린 순서(m.rows)를 먼저 따르고, 출근부에 없는 근로자를 뒤에 붙인다. */
+    workers: (function () {
+      var order = [];
+      m.rows.forEach(function (r) { if (r.workerId && order.indexOf(r.workerId) < 0) order.push(r.workerId); });
+      var list = order.map(function (id) { return byId(labor.workers, id); }).filter(function (w) { return !!w; });
+      labor.workers.forEach(function (w) { if (order.indexOf(w.id) < 0) list.push(w); });
+      return list;
+    })().slice(0, LABOR_MAX_DB).map(function (w) {
       return { name: w.name, rrn: w.rrn, phone: w.phone, addr: w.addr, bank: w.bank, account: w.account, holder: w.holder, rate: w.rate };
     }),
     logs: m.logs.map(function (g) {
@@ -12089,6 +12338,10 @@ document.addEventListener('click', function (e) {
     case 'labor-import-sites': openImportCompanies(); break;
     case 'labor-add-company': addCompanyFromSource(el.getAttribute('data-kind'), id); break;
     case 'labor-new-worker': openWorkerModal(); break;
+    case 'labor-sort-worker-name': cycleLaborWorkerSort(); break;
+    case 'labor-row-up': laborMoveRow(Number(el.getAttribute('data-i')), -1); break;
+    case 'labor-row-down': laborMoveRow(Number(el.getAttribute('data-i')), 1); break;
+    case 'labor-copy-prev-all': laborCopyPrevAll(); break;
     case 'labor-import-workers': laborWorkerPickFile(); break;
     case 'labor-edit-worker': openWorkerModal(id); break;
     case 'labor-del-worker': deleteLaborWorker(id); break;
@@ -12442,6 +12695,11 @@ document.addEventListener('keydown', function (e) {
     if (act === 'project-sort') {
       e.preventDefault();
       sortProjectsByNo();
+      return;
+    }
+    if (act === 'labor-sort-worker-name') {
+      e.preventDefault();
+      cycleLaborWorkerSort();
       return;
     }
   }
