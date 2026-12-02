@@ -5131,7 +5131,8 @@ function viewLaborList() {
   var head = '<div class="view-head"><div class="view-head-text">'
     + '<p class="view-sub">' + (all.length
       ? '노무비 대장 ' + all.length + '개 · 같은 달도 소장님별로 따로 저장됩니다'
-        + (list.length ? ' · 보이는 대장 합계 ' + won(sum) : '')
+        + (list.length && list.length !== all.length ? ' · 지금 ' + list.length + '개 보는 중' : '')
+        + (list.length ? ' · 합계 ' + won(sum) : '')
       : '월별로 공사·근로자·출근부를 기록하고 엑셀 양식으로 내보낼 수 있습니다.')
     + '</p></div><div class="head-actions" style="margin-left:auto">'
     + '<button class="btn btn-ghost" data-action="labor-chiefs">' + icon('users', 16) + ' 소장님 관리</button>'
