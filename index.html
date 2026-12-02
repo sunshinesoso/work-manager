@@ -413,6 +413,9 @@ ul{margin:0;padding:0;list-style:none}
 .f input,.f select,.f textarea{width:100%;height:40px;border:1px solid #E2E8F0;border-radius:10px;padding:0 11px;background:#fff;outline:none;transition:.15s}
 .f textarea{height:78px;padding:9px 11px;resize:vertical;line-height:1.55}
 .f input:focus,.f select:focus,.f textarea:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+/* 체크박스 한 줄(.check-line)은 다른 입력칸처럼 100% 폭으로 늘이지 않는다 */
+.f label.check-line{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#334155;cursor:pointer;padding:6px 0}
+.f label.check-line input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;border:1px solid #CBD5E1;border-radius:4px;accent-color:#2563EB;flex:none}
 .f input.invalid,.f textarea.invalid{border-color:#F19A9A;background:#FFFAFA}
 .f .hint{font-size:11px;color:#94A3B8}
 .req{color:#DC2626}
@@ -509,6 +512,22 @@ ul{margin:0;padding:0;list-style:none}
 .labor-db-search{height:32px;padding:0 10px;border:1px solid #E6EBF2;border-radius:9px;background:#fff;font-size:12.5px;font-weight:600;color:#334155;min-width:130px;flex:0 1 200px;outline:none}
 .labor-db-search::placeholder{color:#A3B0C2;font-weight:600}
 .labor-db-search:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.labor-collapse-btn{flex:none;white-space:nowrap;gap:4px}
+.labor-sec.is-collapsed .labor-sec-head{border-bottom:0;padding:10px 18px}
+.labor-sec.is-collapsed .labor-sec-head h3{font-size:14px}
+.labor-sec.is-collapsed .labor-collapse-btn{color:#1D4ED8;border-color:#D7E4FA;background:#F5F9FF}
+/* 좁은 화면에서도 접힌 카드는 한 줄로 — 버튼·제목은 고정, 인원 요약만 줄어든다 */
+@media (max-width:520px){
+  .labor-sec.is-collapsed .labor-sec-head{flex-wrap:nowrap;gap:6px;padding:9px 12px}
+  .labor-sec.is-collapsed .labor-sec-head h3{flex:0 0 auto;min-width:0;font-size:12px;white-space:nowrap}
+  .labor-sec.is-collapsed .labor-sec-head .sub{flex:1 1 auto;min-width:0;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+  .labor-sec.is-collapsed .labor-collapse-btn{flex:0 0 auto;height:26px;padding:0 8px;font-size:11.5px;gap:3px}
+}
+@media (max-width:430px){
+  .labor-sec.is-collapsed .labor-sec-head{gap:5px}
+  .labor-sec.is-collapsed .labor-collapse-btn svg{display:none}
+  .labor-sec.is-collapsed .labor-collapse-btn{padding:0 9px}
+}
 .labor-sec .bulk-wrap{padding:12px 16px 0}
 .labor-sec .table-wrap{overflow:auto}
 .labor-table{width:100%;border-collapse:collapse;min-width:760px}
@@ -1735,6 +1754,7 @@ var ui = {
   laborFind: null,
   laborWorkerQ: '',
   laborWorkerSort: 'none',
+  laborWorkerCollapsed: false,
   laborCopyDay: null,
   laborSel: {},
   travelId: null,
@@ -4223,6 +4243,7 @@ function normLaborLog(l) {
   return {
     id: safeId(l.id, 'log'),
     date: isISODate(l.date) ? l.date : todayISO(),
+    period: str(l.period).replace(/\s+/g, ' ').trim().slice(0, 40),
     projectNo: str(l.projectNo).slice(0, 40),
     client: str(l.client).slice(0, 60),
     name: str(l.name).slice(0, 120),
@@ -4301,6 +4322,79 @@ function laborPeriodTitle(m, key) {
   var range = stamp(1) + '~' + stamp(last);
   var bare = laborChiefBare(m);
   return (bare ? bare + ' 소장팀' : monthLabelFull(key) + ' 작업일보') + ' : ' + range;
+}
+/* ---- 작업일보 '작업일자' : MM.DD(요일) 한 칸 또는 MM.DD(요일)~MM.DD(요일) 기간 ---- */
+/* 그 달의 며칠을 '12.01(화)' 모양으로 */
+function laborLogStamp(day, key) {
+  var p = str(key || ui.laborMonth || currentMonthKey()).split('-');
+  var y = Number(p[0]), mo = Number(p[1]), d = Number(day);
+  if (!y || !mo || !(d >= 1 && d <= 31)) return '';
+  return pad2(mo) + '.' + pad2(d) + '(' + WEEKDAYS[new Date(y, mo - 1, d).getDay()] + ')';
+}
+/* 화면·엑셀에 보이는 작업일자 — 저장된 글자가 없으면 날짜로 한 칸짜리를 만든다 */
+function laborLogPeriod(g) {
+  if (!g) return '';
+  var v = str(g.period).trim();
+  if (v) return v;
+  var dt = parseISO(g.date);
+  if (!dt) return '';
+  return pad2(dt.getMonth() + 1) + '.' + pad2(dt.getDate()) + '(' + WEEKDAYS[dt.getDay()] + ')';
+}
+function laborSafeISO(y, mo, d) {
+  var last = new Date(y, mo, 0).getDate();
+  return ymd(new Date(y, mo - 1, Math.min(Math.max(1, d), last)));
+}
+/* 작업일자 글자에서 시작·끝 날짜(ISO)를 읽는다 — 정렬·기간 조회에 쓴다.
+   '12.01(화)~12.05(토)', '12.1~12.5', '12/01 - 12/05' 같은 모양을 모두 받아 준다. */
+function laborPeriodRange(text, baseISO) {
+  var base = parseISO(isISODate(baseISO) ? baseISO : str(ui.laborMonth || currentMonthKey()) + '-01');
+  if (!base) return null;
+  var y = base.getFullYear();
+  var re = /(\d{1,2})\s*[.\/-]\s*(\d{1,2})/g, m, found = [];
+  while ((m = re.exec(str(text))) && found.length < 2) {
+    var mo = Number(m[1]), d = Number(m[2]);
+    if (!(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) continue;
+    found.push({ y: y, mo: mo, d: d });
+  }
+  if (!found.length) return null;
+  var s = found[0], e = found[found.length - 1];
+  var endYear = e.y + (e.mo < s.mo ? 1 : 0); /* 12월~1월처럼 해를 넘기는 기간 */
+  var startISO = laborSafeISO(s.y, s.mo, s.d), endISO = laborSafeISO(endYear, e.mo, e.d);
+  if (endISO < startISO) return { start: startISO, end: startISO };
+  return { start: startISO, end: endISO };
+}
+/* 이번 달 출근현황에서 그 공사(약어)가 투입된 날을 모아 'MM.DD(요일)~MM.DD(요일)'
+   (하루만 투입됐으면 'MM.DD(요일)'). 투입된 날이 없으면 빈 글자. */
+function laborCompanyWorkPeriod(c, m) {
+  if (!c) return '';
+  var abbr = str(c.abbr).trim().toUpperCase();
+  if (!abbr) return '';
+  m = m || laborMonth();
+  var dim = laborDaysInMonth(ui.laborMonth);
+  var first = 0, last = 0;
+  arr(m.rows).forEach(function (row) {
+    for (var d = 1; d <= dim; d++) {
+      var x = row.days[String(d)];
+      if (!x || !(Number(x.v) > 0)) continue;
+      if (str(x.c).trim().toUpperCase() !== abbr) continue;
+      if (!first || d < first) first = d;
+      if (d > last) last = d;
+    }
+  });
+  if (!first) return '';
+  return laborLogStamp(first) + (last > first ? '~' + laborLogStamp(last) : '');
+}
+/* 작업일보 한 건이 가리키는 공사(현장) 한 줄 — 수정할 때 '공사에서 불러오기'를 맞춰 두는 데 쓴다. */
+function laborLogCompany(m, g) {
+  if (!g || !m) return null;
+  var list = arr(m.companies);
+  for (var i = 0; i < list.length; i++) {
+    var c = list[i];
+    if (g.projectId && c.projectId && c.projectId === g.projectId) return c;
+    if (str(c.no) && str(c.no) === str(g.projectNo)) return c;
+    if (str(c.name) && laborNormKey(c.name) === laborNormKey(g.name)) return c;
+  }
+  return null;
 }
 function laborWorker(id) { return id ? byId(labor.workers, id) : null; }
 function laborMonthRow(workerId) {
@@ -4638,7 +4732,29 @@ function cycleLaborWorkerSort() {
   ui.laborWorkerSort = s === 'none' ? 'asc' : s === 'asc' ? 'desc' : 'none';
   render();
 }
+/* 근로자 인적사항 DB 접기/펼치기 — 접어 둔 상태는 이 브라우저(localStorage)에 기억해 둔다 */
+var LABOR_WORKER_COLLAPSED_KEY = 'construction_labor_worker_collapsed_v1';
+function loadLaborWorkerCollapsed() {
+  try { return window.localStorage.getItem(LABOR_WORKER_COLLAPSED_KEY) === '1'; } catch (e) { return false; }
+}
+function saveLaborWorkerCollapsed() {
+  try { window.localStorage.setItem(LABOR_WORKER_COLLAPSED_KEY, ui.laborWorkerCollapsed ? '1' : '0'); } catch (e) { }
+}
+/* 접기/펼치기 후에도 누른 버튼이 있던 자리를 화면에서 그대로 유지한다(위쪽 출근현황이 갑자기 튀지 않게) */
+function toggleLaborWorkerDb() {
+  var before = document.getElementById('laborWorkerHead');
+  var top = before ? before.getBoundingClientRect().top : null;
+  ui.laborWorkerCollapsed = !ui.laborWorkerCollapsed;
+  saveLaborWorkerCollapsed();
+  render();
+  var after = document.getElementById('laborWorkerHead');
+  if (after && top !== null) {
+    var diff = after.getBoundingClientRect().top - top;
+    if (diff) { try { window.scrollBy(0, diff); } catch (e) { } }
+  }
+}
 function laborWorkerCard(m) {
+  var collapsed = !!ui.laborWorkerCollapsed;
   var q = str(ui.laborWorkerQ).trim().toLowerCase();
   var list = labor.workers.map(function (w, i) { return { w: w, no: i + 1 }; });
   if (q) {
@@ -4682,18 +4798,23 @@ function laborWorkerCard(m) {
       : '<div class="table-wrap"><table class="labor-table" style="min-width:1040px"><thead><tr>'
         + '<th style="width:38px"></th><th>No.</th>' + laborWorkerSortHead() + '<th>주민등록번호</th><th>휴대전화</th><th>주소</th><th>은행</th><th>계좌번호</th><th>예금주</th><th class="num">노임단가</th><th></th>'
         + '</tr></thead><tbody>' + rows + '</tbody></table></div>');
-  return '<div class="card labor-sec">'
-    + '<div class="labor-sec-head"><h3>' + icon('users', 17) + ' 근로자 인적사항 DB</h3>'
+  return '<div class="card labor-sec' + (collapsed ? ' is-collapsed' : '') + '">'
+    + '<div class="labor-sec-head" id="laborWorkerHead"><h3>' + icon('users', 17) + ' 근로자 인적사항 DB</h3>'
     + '<span class="sub">전체 ' + labor.workers.length + '명' + (q ? ' · 검색 ' + list.length + '명' : '') + ' · 이번 달 ' + m.rows.length + '명</span>'
-    + '<input class="labor-db-search" type="search" id="laborWorkerSearch" value="' + esc(ui.laborWorkerQ || '') + '" placeholder="성명·전화·주소 검색" aria-label="근로자 인적사항 검색" autocomplete="off">'
-    + '<button class="btn btn-ghost btn-sm" data-action="labor-import-workers">' + icon('upload', 14) + ' 엑셀 불러오기</button>'
-    + '<input type="file" id="laborWorkerImportFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>'
-    + '<button class="btn btn-primary btn-sm" data-action="labor-new-worker">' + icon('plus', 14) + ' 근로자 추가</button></div>'
-    + '<div class="bulk-wrap">' + laborBulkBar('workers', labor.workers.length, [
+    + (collapsed ? '' : '<input class="labor-db-search" type="search" id="laborWorkerSearch" value="' + esc(ui.laborWorkerQ || '') + '" placeholder="성명·전화·주소 검색" aria-label="근로자 인적사항 검색" autocomplete="off">')
+    + (collapsed ? '' : '<button class="btn btn-ghost btn-sm" data-action="labor-import-workers">' + icon('upload', 14) + ' 엑셀 불러오기</button>')
+    + (collapsed ? '' : '<input type="file" id="laborWorkerImportFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>')
+    + '<button type="button" class="btn btn-ghost btn-sm labor-collapse-btn" data-action="labor-toggle-worker-db"'
+    + ' aria-expanded="' + (collapsed ? 'false' : 'true') + '" aria-controls="laborWorkerBody"'
+    + ' title="' + (collapsed ? '근로자 인적사항 DB 펼치기' : '근로자 인적사항 DB 접기') + '">'
+    + icon(collapsed ? 'chevron-down' : 'chevron-up', 14) + ' ' + (collapsed ? '펼치기' : '접기') + '</button>'
+    + (collapsed ? '' : '<button class="btn btn-primary btn-sm" data-action="labor-new-worker">' + icon('plus', 14) + ' 근로자 추가</button>')
+    + '</div>'
+    + (collapsed ? '' : '<div id="laborWorkerBody"><div class="bulk-wrap">' + laborBulkBar('workers', labor.workers.length, [
       { action: 'labor-add-selected', label: '이번 달 출근부에 추가', cls: 'btn-bulk-done', icon: 'plus' },
       { action: 'labor-bulk-del', label: '일괄 삭제', cls: 'btn-bulk-del', icon: 'trash' }
     ]) + '</div>'
-    + body + '</div>';
+    + body + '</div>') + '</div>';
 }
 function laborAttendanceCard(m) {
   var dim = laborDaysInMonth(ui.laborMonth);
@@ -4943,7 +5064,7 @@ function laborLogCard(m) {
     return '<tr' + (laborSelHas('logs', g.id) ? ' class="is-selected"' : '') + ' data-row-id="' + g.id + '">'
       + '<td class="sel-cell" style="width:38px">' + laborCheck('logs', g.id, g.name || g.work || '작업일보') + '</td>'
       + '<td class="num">' + (i + 1) + '</td>'
-      + '<td class="nowrap">' + fmtDot(g.date) + '</td>'
+      + '<td class="nowrap">' + esc(laborLogPeriod(g) || '-') + '</td>'
       + '<td class="nowrap">' + (g.projectNo ? esc(g.projectNo) : '<span class="muted">-</span>') + '</td>'
       + '<td class="nowrap">' + (g.client ? esc(g.client) : '<span class="muted">-</span>') + '</td>'
       + '<td>' + (g.name ? esc(g.name) : '<span class="muted">-</span>') + '</td>'
@@ -4957,7 +5078,7 @@ function laborLogCard(m) {
   }).join('');
   var body = m.logs.length
     ? '<div class="table-wrap"><table class="labor-table" style="min-width:900px"><thead><tr>'
-    + '<th style="width:38px"></th><th>순번</th><th>작업일</th><th>프로젝트No.</th><th>발주처</th><th>공사명</th><th>작업내용</th><th>상태</th><th></th>'
+    + '<th style="width:38px"></th><th>순번</th><th>작업일자</th><th>프로젝트No.</th><th>발주처</th><th>공사명</th><th>작업내용</th><th>상태</th><th></th>'
     + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
     : '<div class="labor-empty">등록된 작업일보가 없습니다. 날짜·공사·작업내용을 기록하면 엑셀 <b>작업일보 상세내역</b> 시트로 함께 나갑니다.</div>';
   return '<div class="card labor-sec">'
@@ -5130,8 +5251,10 @@ function laborFindResult(cand) {
     var m = labor.months[mk];
     var matched = arr(m.companies).filter(function (c) { return laborCompanyMatches(cand, c); });
     arr(m.logs).forEach(function (g) {
-      if (f.start && g.date < f.start) return;
-      if (f.end && g.date > f.end) return;
+      /* 작업일자가 기간('12.01(화)~12.05(토)')이면 조회 기간과 하루라도 겹치면 보여 준다 */
+      var span = laborPeriodRange(laborLogPeriod(g), g.date) || { start: g.date, end: g.date };
+      if (f.start && span.end < f.start) return;
+      if (f.end && span.start > f.end) return;
       if (!laborLogMatches(cand, g)) return;
       res.logs.push({ log: g, month: mk });
     });
@@ -5301,10 +5424,9 @@ function viewLaborFind() {
 
   var logRows = res.logs.map(function (it, i) {
     var g = it.log;
-    var dt = parseISO(g.date);
     return '<tr>'
       + '<td class="num">' + (i + 1) + '</td>'
-      + '<td class="nowrap">' + esc(g.date) + (dt ? ' (' + WEEKDAYS[dt.getDay()] + ')' : '') + '</td>'
+      + '<td class="nowrap">' + esc(laborLogPeriod(g) || '-') + '</td>'
       + '<td class="nowrap">' + (g.projectNo ? esc(g.projectNo) : '<span class="muted">-</span>') + '</td>'
       + '<td class="nowrap">' + (g.client ? esc(g.client) : '<span class="muted">-</span>') + '</td>'
       + '<td>' + (g.name ? esc(g.name) : '<span class="muted">-</span>') + '</td>'
@@ -5323,7 +5445,7 @@ function viewLaborFind() {
     logBody = '<div class="labor-empty">' + esc(laborFindRangeText(f)) + ' 기간에 이 프로젝트(공사)의 작업일보가 없습니다.</div>';
   } else {
     logBody = '<div class="table-wrap"><table class="labor-table" style="min-width:900px"><thead><tr>'
-      + '<th>순번</th><th>작업일</th><th>프로젝트No.</th><th>발주처</th><th>공사명</th><th>작업내용</th><th>완료 상태</th>'
+      + '<th>순번</th><th>작업일자</th><th>프로젝트No.</th><th>발주처</th><th>공사명</th><th>작업내용</th><th>완료 상태</th>'
       + '</tr></thead><tbody>' + logRows + '</tbody></table></div>';
   }
   var logCard = '<div class="card labor-sec">'
@@ -5387,10 +5509,10 @@ function exportLaborFindCSV(kind) {
   var rows;
   if (kind === 'logs') {
     if (!res.logs.length) { toast('내보낼 작업내용이 없습니다.', 'alert'); return; }
-    rows = [['순번', '작업일', '프로젝트No.', '발주처', '공사명', '작업내용', '완료 상태']];
+    rows = [['순번', '작업일자', '프로젝트No.', '발주처', '공사명', '작업내용', '완료 상태']];
     res.logs.forEach(function (it, i) {
       var g = it.log;
-      rows.push([i + 1, g.date, g.projectNo, g.client, g.name, g.work, g.done ? '완료' : '진행']);
+      rows.push([i + 1, laborLogPeriod(g), g.projectNo, g.client, g.name, g.work, g.done ? '완료' : '진행']);
     });
     downloadCSV('프로젝트별작업내용_' + laborFileSafe(cand.name || cand.client) + '_' + range + '.csv', rows);
     return;
@@ -6189,30 +6311,100 @@ function openLogModal(id) {
   var m = laborMonth();
   var g = id ? byId(m.logs, id) : null;
   if (id && !g) return;
-  var d = g || { date: ui.laborMonth + '-' + pad2(1), projectNo: '', client: '', name: '', work: '', done: false };
+  var d = g || { date: ui.laborMonth + '-' + pad2(1), period: '', projectNo: '', client: '', name: '', work: '', done: false };
+  var picked = laborLogCompany(m, g);
   var compOpts = [['', '공사에서 불러오기']].concat(m.companies.map(function (c) {
     return [c.id, laborCompanyComboLabel(c)];
   }));
+  /* 수정할 때는 저장된 작업일자를 그대로 연다. 새로 쓸 때는 비워 두고 공사를 고를 때 채운다. */
+  var periodVal = g ? laborLogPeriod(g) : str(d.period);
+  /* 작업내용은 새로 쓸 때 '- '로 시작한다 */
+  var workVal = str(d.work);
+  if (!workVal) workVal = LABOR_LOG_DASH;
   var body = '<form id="laborLogForm" class="modal-body" data-id="' + (g ? g.id : '') + '" novalidate><div class="form-grid">'
-    + '<div class="f full"><label>공사에서 불러오기</label><select id="logCompanyPick" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, '') + '</select></div>'
-    + '<div class="f"><label>작업일 <span class="req">*</span></label><input type="date" name="date" value="' + esc(d.date) + '"></div>'
+    + '<div class="f full"><label>공사에서 불러오기</label><select id="logCompanyPick" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, picked ? picked.id : '') + '</select></div>'
+    + '<div class="f"><label>작업일자 <span class="req">*</span></label><input type="text" id="laborLogPeriod" name="period" maxlength="40" autocomplete="off" placeholder="예) 12.01(화)~12.05(토)" value="' + esc(periodVal) + '"></div>'
     + '<div class="f"><label>프로젝트No.</label><input name="projectNo" maxlength="30" value="' + esc(d.projectNo) + '"></div>'
     + '<div class="f"><label>발주처</label><input name="client" maxlength="60" value="' + esc(d.client) + '"></div>'
     + '<div class="f"><label>공사명</label><input name="name" maxlength="100" value="' + esc(d.name) + '"></div>'
-    + '<div class="f full"><label>작업내용</label><textarea name="work" maxlength="300" placeholder="예) 1층 슬라브 타설">' + esc(d.work) + '</textarea></div>'
+    + '<div class="f full"><label>작업내용</label><textarea id="laborLogWork" name="work" maxlength="300" placeholder="예) 1층 슬라브 타설">' + esc(workVal) + '</textarea></div>'
     + '<div class="f full"><label class="check-line"><input type="checkbox" name="done" value="1"' + (d.done ? ' checked' : '') + '> 작업 완료로 표시</label></div>'
+    + '<div class="f full"><p class="labor-note" style="margin:-2px 0 0;text-align:left">공사를 고르면 이번 달 출근현황에 그 공사(약어)가 들어간 날을 모아 작업일자를 자동으로 채웁니다. 직접 고쳐 쓸 수 있습니다.</p></div>'
+    + '<input type="hidden" name="date" value="' + esc(d.date) + '">'
     + '<input type="hidden" name="projectId" value="' + esc(d.projectId || '') + '">'
     + '</div></form>';
   openModal({ title: g ? '작업일보 수정' : '작업일보 추가', body: body, foot: formFoot(g ? '저장' : '추가', 'laborLogForm') });
 }
+/* ---- 작업내용 '- ' 자동 입력 ---- */
+var LABOR_LOG_DASH = '- ';
+function laborLogSetCaret(ta, pos) {
+  try { ta.setSelectionRange(pos, pos); } catch (e) { }
+}
+/* 작업일자 글자에 맞춰 숨은 날짜(정렬·기간 조회용)를 맞춘다 */
+function laborLogSyncDate(form) {
+  if (!form || !form.elements) return;
+  var pf = form.elements.period, df = form.elements.date;
+  if (!pf || !df) return;
+  var range = laborPeriodRange(pf.value, df.value);
+  if (range) df.value = range.start;
+}
+/* 비어 있는 작업내용에 포커스하면 첫 줄 '- '를 넣어 준다 */
+function laborLogWorkFocus(e) {
+  var ta = e.target;
+  if (!ta || ta.id !== 'laborLogWork') return;
+  if (ta.value.trim()) return;
+  ta.value = LABOR_LOG_DASH;
+  laborLogSetCaret(ta, LABOR_LOG_DASH.length);
+}
+function laborLogWorkKeydown(e) {
+  var ta = e.target;
+  if (!ta || ta.id !== 'laborLogWork') return;
+  if (e.isComposing || e.keyCode === 229) return; /* 한글 조합 확정 Enter는 건드리지 않는다 */
+  var v = ta.value, s = ta.selectionStart, en = ta.selectionEnd;
+  if (s === null || s === undefined) return;
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    var lineStart = v.lastIndexOf('\n', s - 1) + 1;
+    var lineText = v.slice(lineStart, s);
+    var atLineEnd = s === en && v.slice(s).indexOf('\n') < 0;
+    /* '- '만 있는 마지막 줄에서 Enter → 목록을 끝내고 빈 줄로 둔다 */
+    if (atLineEnd && lineText === LABOR_LOG_DASH) {
+      ta.value = v.slice(0, lineStart) + v.slice(s);
+      laborLogSetCaret(ta, lineStart);
+      return;
+    }
+    var next = '\n' + LABOR_LOG_DASH;
+    ta.value = v.slice(0, s) + next + v.slice(en);
+    laborLogSetCaret(ta, s + next.length);
+    return;
+  }
+  /* '- ' 바로 뒤에서 백스페이스 → '- '를 통째로 지운다 */
+  if (e.key === 'Backspace' && s === en) {
+    var ls = v.lastIndexOf('\n', s - 1) + 1;
+    if (s - ls === LABOR_LOG_DASH.length && v.slice(ls, s) === LABOR_LOG_DASH) {
+      e.preventDefault();
+      ta.value = v.slice(0, ls) + v.slice(s);
+      laborLogSetCaret(ta, ls);
+    }
+  }
+}
+/* 저장할 때 끝에 남은 '- ' 빈 줄은 걷어 낸다 */
+function laborLogCleanWork(v) {
+  var lines = str(v).replace(/\r\n?/g, '\n').split('\n');
+  while (lines.length && lines[lines.length - 1].replace(/^-\s*$/, '').trim() === '') lines.pop();
+  return lines.join('\n').trim();
+}
 function saveLaborLogForm(form) {
   var m = laborMonth();
   var id = form.getAttribute('data-id');
-  var date = fv(form, 'date');
-  if (!isISODate(date)) return fieldError(form, 'date', '작업일을 선택해 주세요.');
+  var period = fv(form, 'period');
+  if (!period) return fieldError(form, 'period', '작업일자를 적어 주세요. (예: 12.01(화)~12.05(토))');
+  var range = laborPeriodRange(period, fv(form, 'date'));
+  if (!range) return fieldError(form, 'period', '작업일자를 MM.DD 형식으로 적어 주세요. (예: 12.01(화))');
   var payload = {
-    date: date, projectNo: fv(form, 'projectNo'), client: fv(form, 'client'),
-    name: fv(form, 'name'), work: fv(form, 'work'),
+    date: range.start, period: period,
+    projectNo: fv(form, 'projectNo'), client: fv(form, 'client'),
+    name: fv(form, 'name'), work: laborLogCleanWork(fv(form, 'work')),
     done: !!(form.elements.done && form.elements.done.checked),
     projectId: fv(form, 'projectId')
   };
@@ -6287,7 +6479,7 @@ function laborExportPayload() {
       return { name: w.name, rrn: w.rrn, phone: w.phone, addr: w.addr, bank: w.bank, account: w.account, holder: w.holder, rate: w.rate };
     }),
     logs: m.logs.map(function (g) {
-      return { date: g.date, projectNo: g.projectNo, client: g.client, name: g.name, work: g.work };
+      return { date: g.date, period: laborLogPeriod(g), projectNo: g.projectNo, client: g.client, name: g.name, work: g.work };
     })
   };
 }
@@ -6413,7 +6605,7 @@ function laborFillSheet2(xml, d) {
     xml = laborSetCell(xml, 'B' + r, g.projectNo || null);
     xml = laborSetCell(xml, 'C' + r, g.client || null);
     xml = laborSetCell(xml, 'D' + r, g.name || null);
-    xml = laborSetCell(xml, 'E' + r, g.date || null);
+    xml = laborSetCell(xml, 'E' + r, g.period || (laborLogPeriod(g) || null));
     xml = laborSetCell(xml, 'F' + r, g.work || null);
   });
   return xml;
@@ -12339,6 +12531,7 @@ document.addEventListener('click', function (e) {
     case 'labor-add-company': addCompanyFromSource(el.getAttribute('data-kind'), id); break;
     case 'labor-new-worker': openWorkerModal(); break;
     case 'labor-sort-worker-name': cycleLaborWorkerSort(); break;
+    case 'labor-toggle-worker-db': toggleLaborWorkerDb(); break;
     case 'labor-row-up': laborMoveRow(Number(el.getAttribute('data-i')), -1); break;
     case 'labor-row-down': laborMoveRow(Number(el.getAttribute('data-i')), 1); break;
     case 'labor-copy-prev-all': laborCopyPrevAll(); break;
@@ -12524,6 +12717,15 @@ document.addEventListener('change', function (e) {
       if (f.elements.client) f.elements.client.value = cmp.client || '';
       if (f.elements.name) f.elements.name.value = cmp.name || '';
       if (f.elements.projectId) f.elements.projectId.value = cmp.projectId || '';
+      /* 이번 달 출근현황에서 그 공사(약어)가 투입된 날 → 'MM.DD(화)~MM.DD(토)' */
+      if (f.elements.period) {
+        var pr = laborCompanyWorkPeriod(cmp, m0);
+        if (pr) {
+          f.elements.period.value = pr;
+          f.elements.period.classList.remove('invalid');
+          laborLogSyncDate(f);
+        }
+      }
     }
     return;
   }
@@ -12635,6 +12837,11 @@ document.addEventListener('input', function (e) {
     ui.searchTimer = setTimeout(function () { rerenderKeepingFocus('laborWorkerSearch', el.value.length); }, 220);
     return;
   }
+  /* 작업일자를 고쳐 쓰면 숨은 날짜(정렬·기간 조회)도 함께 맞춘다 */
+  if (el.id === 'laborLogPeriod') {
+    laborLogSyncDate(el.form || document.getElementById('laborLogForm'));
+    return;
+  }
   if (el.id === 'userName' || el.id === 'userInitials') {
     var nameEl = document.getElementById('userName');
     var iniEl = document.getElementById('userInitials');
@@ -12674,6 +12881,9 @@ document.addEventListener('submit', function (e) {
   if (form.id === 'laborLogForm') { e.preventDefault(); saveLaborLogForm(form); return; }
   if (form.id === 'vendorForm') { e.preventDefault(); saveVendorForm(form); return; }
 });
+/* 작업일보 작업내용 : 포커스하면 '- ', Enter 마다 새 줄 '- ' */
+document.addEventListener('focusin', function (e) { laborLogWorkFocus(e); });
+document.addEventListener('keydown', function (e) { laborLogWorkKeydown(e); }, true);
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && e.target && e.target.nodeType === 1) {
     /* 출장자 명단 관리 창에서는 Enter 로 바로 추가·수정 저장 */
@@ -13102,6 +13312,8 @@ function init() {
   if (!ui.dashMonth) ui.dashMonth = currentMonthKey();
   /* 프로젝트 관리 보기 방식(목록형/카드형)·공사코드 정렬 복원 */
   ui.projectView = loadProjectView();
+  /* 근로자 인적사항 DB 접기/펼치기 상태 복원 */
+  ui.laborWorkerCollapsed = loadLaborWorkerCollapsed();
   /* 새로고침만 해도 업체 결제 현황의 모든 공사가 프로젝트 관리에 들어오도록 1회 동기화한다.
      이미 등록된 프로젝트는 건드리지 않고 비어 있는 칸만 채우므로 몇 번을 실행해도 늘지 않는다. */
   try { syncVendorProjectsToProjects(db, { silent: true }); } catch (e) { }
