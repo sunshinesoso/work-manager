@@ -4757,11 +4757,30 @@ function laborChiefBare(m) {
   var v = laborChiefName(m);
   return v ? v.replace(/소장$/, '') : '';
 }
-/* 노무비대장_김철수소장(A,B,C).xlsx / 소장명 없으면 노무비대장_2026-11(A,B).xlsx */
+/* 파일명에 쓸 수 없는 문자(\ / : * ? " < > |)는 '_'로 바꾸고 공백을 정리한다 */
+function laborFileSafeText(v) {
+  return str(v).replace(/[\\/:*?"<>|]/g, '_').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+/* '2026-11' → '2026년11월' (달은 0을 붙이지 않는다) */
+function laborFileNameMonth(key) {
+  var p = str(key).split('-');
+  var y = Number(p[0]), mo = Number(p[1]);
+  if (!y || !mo) return laborFileSafeText(key);
+  return y + '년' + mo + '월';
+}
+/* 노무비대장_2026년11월IDEAL-이태완(파주,AS,대성).xlsx
+   소장명이 없으면 '-이태완' 생략, 공사가 없으면 '(파주,AS,대성)' 생략 */
 function laborFileName(m) {
-  var chief = laborChiefName(m);
-  var abbrs = arr(m && m.companies).map(function (c) { return str(c.abbr).trim(); }).filter(function (a) { return a; });
-  var head = chief ? '노무비대장_' + chief : '노무비대장_' + str((m && m.month) || ui.laborMonth || currentMonthKey());
+  var chief = laborFileSafeText(laborChiefBare(m));
+  var seen = {}, abbrs = [];
+  arr(m && m.companies).forEach(function (c) {
+    var a = laborFileSafeText(c && c.abbr);
+    if (!a || seen[a.toLowerCase()]) return;
+    seen[a.toLowerCase()] = true;
+    abbrs.push(a);
+  });
+  var month = str((m && m.month) || ui.laborMonth || currentMonthKey());
+  var head = '노무비대장_' + laborFileNameMonth(month) + 'IDEAL' + (chief ? '-' + chief : '');
   return head + (abbrs.length ? '(' + abbrs.join(',') + ')' : '') + '.xlsx';
 }
 /* 작업일보 상세내역 A2 제목: '김철수 소장팀 : 11.01(일)~11.30(월)' */
@@ -5275,7 +5294,7 @@ function viewLaborList() {
     return head + '<div class="table-card"><div class="empty">'
       + '<div class="empty-icon">' + icon('users', 24) + '</div>'
       + '<div class="empty-title">저장된 노무비 대장이 없습니다</div>'
-      + '<div class="empty-desc">기준월과 소장님을 골라 대장을 만들면 공사·근로자·출근부를 입력하고 엑셀 양식(노무비대장_소장명(A,B,C).xlsx)으로 내보낼 수 있습니다.</div>'
+      + '<div class="empty-desc">기준월과 소장님을 골라 대장을 만들면 공사·근로자·출근부를 입력하고 엑셀 양식(노무비대장_2026년11월IDEAL-소장명(A,B,C).xlsx)으로 내보낼 수 있습니다.</div>'
       + '<div class="trv-empty-actions"><button class="btn btn-primary btn-sm" data-action="labor-new">' + icon('plus', 15) + ' 노무비 대장 작성</button></div>'
       + '</div></div>';
   }
