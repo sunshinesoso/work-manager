@@ -420,6 +420,8 @@ ul{margin:0;padding:0;list-style:none}
 .f label.check-line input[type=checkbox]{width:16px;height:16px;min-width:16px;padding:0;border:1px solid #CBD5E1;border-radius:4px;accent-color:#2563EB;flex:none}
 .f input.invalid,.f textarea.invalid{border-color:#F19A9A;background:#FFFAFA}
 .f .hint{font-size:11px;color:#94A3B8}
+.f .hint.warn{color:#C2410C;font-weight:700}
+.f input.warn{border-color:#FBC38A;background:#FFFDF7}
 .req{color:#DC2626}
 .f .opt{font-weight:600;color:#94A3B8;font-size:11px}
 .due-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -4110,11 +4112,14 @@ function resolveProjectPick(form, currentId, clientName) {
 function openProjectModal(id) {
   var p = id ? byId(db.projects, id) : null;
   if (id && !p) return;
-  var d = p || { name: '', client: '', siteId: '', contract: '', start: '', end: '', status: 'active', memo: '' };
+  var d = p || { no: '', name: '', client: '', siteId: '', contract: '', start: '', end: '', status: 'active', memo: '' };
   var body = '<form id="projectForm" class="modal-body" data-id="' + (p ? p.id : '') + '" novalidate><div class="form-grid">'
     + '<div class="f"><label>발주처</label><input name="client" maxlength="60" value="' + esc(d.client) + '" placeholder="예) ○○건설 / 용두농협"></div>'
     + '<div class="f"><label>프로젝트명</label><input name="name" maxlength="80" value="' + esc(d.name) + '" placeholder="예) A현장 골조공사"></div>'
     + '<div class="f full" style="margin-top:-4px"><div class="note" style="margin:0">발주처를 입력하면 발주처 이름의 현장이 현장관리에 자동으로 만들어져 연결됩니다(같은 이름의 현장이 있으면 그 현장을 씁니다). 프로젝트명은 비워 두어도 되고, 비우면 표·카드에 발주처가 대표 이름으로 나옵니다.</div></div>'
+    + '<div class="f"><label>공사코드</label>'
+    + '<input name="no" id="projectNo" maxlength="40" value="' + esc(d.no) + '" placeholder="예) 202612001" autocomplete="off" spellcheck="false">'
+    + '<span class="hint" id="projectNoHint">비워 두어도 됩니다. 직접 입력·수정할 수 있습니다.</span></div>'
     + '<div class="f"><label>현장</label><select name="siteId">' + siteOptions(d.siteId) + '</select></div>'
     + '<div class="date-grid">'
     + '<div class="f"><label>계약일</label><input type="date" name="contract" value="' + esc(d.contract) + '"></div>'
@@ -4126,13 +4131,53 @@ function openProjectModal(id) {
     + '<div class="f full"><label>메모</label><textarea name="memo" maxlength="500" placeholder="프로젝트 관련 메모">' + esc(d.memo) + '</textarea></div>'
     + '</div></form>';
   openModal({ title: p ? '프로젝트 수정' : '프로젝트 등록', body: body, foot: formFoot(p ? '저장' : '등록', 'projectForm') });
+  projectNoRefresh(document.getElementById('projectNo'));
+}
+/* 공사코드 칸: 같은 코드를 쓰는 다른 프로젝트가 있으면 칸 아래에 알린다.
+   저장을 막지는 않고, 한 번 더 누르면 그대로 저장한다. */
+function projectNoConflict(no, exceptId) {
+  var k = str(no).trim();
+  if (!k) return null;
+  var list = arr(db.projects);
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (!p || (exceptId && p.id === exceptId)) continue;
+    if (str(p.no).trim() === k) return p;
+  }
+  return null;
+}
+function projectNoRefresh(input) {
+  var el = input || document.getElementById('projectNo');
+  if (!el || !el.getAttribute) return null;
+  var box = document.getElementById('projectNoHint');
+  var form = el.form;
+  var dup = projectNoConflict(el.value, form ? str(form.getAttribute('data-id')) : '');
+  if (form) form.removeAttribute('data-dup-ok');
+  el.classList.toggle('warn', !!dup);
+  if (box) {
+    box.classList.toggle('warn', !!dup);
+    box.textContent = dup
+      ? '같은 공사코드를 쓰는 프로젝트가 있습니다 — ' + projectPickLabel(dup) + '. 한 번 더 누르면 그대로 저장합니다.'
+      : (str(el.value).trim() ? '저장하면 이 공사코드로 프로젝트를 찾고 표시합니다.' : '비워 두어도 됩니다. 직접 입력·수정할 수 있습니다.');
+  }
+  return dup;
 }
 function saveProjectForm(form) {
   var id = form.getAttribute('data-id');
   var name = fv(form, 'name'), client = fv(form, 'client');
+  var no = fv(form, 'no').slice(0, 40);
   if (!name && !client) return fieldError(form, 'client', '발주처나 프로젝트명 중 하나는 입력해 주세요.');
+  if (no) {
+    var dup = projectNoConflict(no, id);
+    if (dup && form.getAttribute('data-dup-ok') !== '1') {
+      projectNoRefresh(form.elements.no);
+      form.setAttribute('data-dup-ok', '1');
+      toast('같은 공사코드가 이미 있습니다 — ' + no + ' ' + projectPickLabel(dup) + '. 그대로 저장하려면 저장 버튼을 한 번 더 눌러 주세요.', 'alert');
+      return;
+    }
+  }
   var payload = {
-    name: name, client: client, siteId: fv(form, 'siteId'),
+    no: no, name: name, client: client, siteId: fv(form, 'siteId'),
     contract: isISODate(fv(form, 'contract')) ? fv(form, 'contract') : '',
     start: isISODate(fv(form, 'start')) ? fv(form, 'start') : '',
     end: isISODate(fv(form, 'end')) ? fv(form, 'end') : '',
@@ -14115,6 +14160,7 @@ document.addEventListener('input', function (e) {
     return;
   }
   if (el.id === 'pxText') { pxSyncText(el.value); return; }
+  if (el.id === 'projectNo') { projectNoRefresh(el); return; }
   if (el.id === 'globalSearch') { renderSearchPop(el.value); return; }
   if (el.id === 'vendorSearch') {
     var vfs = vendorFilterState();
