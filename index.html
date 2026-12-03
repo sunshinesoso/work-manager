@@ -592,7 +592,8 @@ tr.labor-comp-row-drag{opacity:.4}
 tr.labor-comp-drop-above{box-shadow:inset 0 3px 0 #2563EB}
 tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .att-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:36px;font-weight:800;color:#64748B;gap:0;cursor:pointer;transition:background .1s}
-.att-cell .v{font-size:11.5px;line-height:1.15}
+.att-cell .v{font-size:11.5px;line-height:1.15;white-space:nowrap}
+.att-cell .v.long{font-size:9.5px;letter-spacing:-.2px}
 .att-cell .a{font-size:9px;font-weight:800;color:#2563EB;line-height:1.1}
 .att-cell.on{background:#EFF6FF}
 .att-cell.on .v{color:#1D4ED8}
@@ -4444,7 +4445,7 @@ function normLaborBase(b) {
     at: at,
     gross: Math.round(Number(b.gross) || 0),
     net: Math.round(Number(b.net) || 0),
-    hours: Math.round((Number(b.hours) || 0) * 100) / 100,
+    hours: Math.round((Number(b.hours) || 0) * 1000) / 1000,
     tax: b.tax !== false,
     workers: workers
   };
@@ -4496,7 +4497,7 @@ function normLaborRow(r) {
     var x = src[k] || {};
     var v = Number(x.v);
     if (!isFinite(v) || v <= 0) return;
-    v = Math.round(v * 100) / 100;
+    v = Math.round(v * 1000) / 1000;
     if (v > 3) v = 3;
     days[String(d)] = { v: v, c: str(x.c).slice(0, 4) };
   });
@@ -4730,7 +4731,7 @@ function laborDaysInMonth(key) {
   return new Date(y, mo, 0).getDate();
 }
 function trimNum(n) {
-  n = Math.round((Number(n) || 0) * 100) / 100;
+  n = Math.round((Number(n) || 0) * 1000) / 1000;
   return String(n);
 }
 function won(n) {
@@ -4788,7 +4789,7 @@ function laborTotals(m, key) {
 /* ---------------- 주 52시간 · 조정 전 지급총액 비교 ---------------- */
 var LABOR_SHARE_HOURS = 8;      /* 1공수 = 8시간 */
 var LABOR_WEEK_LIMIT_H = 52;    /* 근로기준법 주 52시간 (6.5공수) */
-function laborShareHours(v) { return Math.round((Number(v) || 0) * LABOR_SHARE_HOURS * 100) / 100; }
+function laborShareHours(v) { return Math.round((Number(v) || 0) * LABOR_SHARE_HOURS * 1000) / 1000; }
 function laborWeekOver(v) { return laborShareHours(v) > LABOR_WEEK_LIMIT_H; }
 function laborSignedWon(n) {
   var v = Math.round(Number(n) || 0);
@@ -4834,7 +4835,7 @@ function laborRowWeekSums(m, row) {
   return laborWeeks(ui.laborMonth).map(function (w) {
     var v = 0;
     w.days.forEach(function (d) { v += Number((row.days[String(d)] || {}).v) || 0; });
-    v = Math.round(v * 100) / 100;
+    v = Math.round(v * 1000) / 1000;
     return { n: w.n, label: w.label, shares: v, hours: laborShareHours(v), over: laborWeekOver(v) };
   });
 }
@@ -5497,7 +5498,7 @@ function laborAttFullView(m) {
       cells += '<td data-col-day="' + d + '"' + (d === copyDay ? ' class="is-copy-col"' : '') + ' style="padding:0"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
         + ' data-action="labor-day" data-worker="' + row.workerId + '" data-day="' + d + '"'
         + ' title="' + esc(name) + ' · ' + mo + '/' + d + (v ? ' · ' + trimNum(v) + '공수 ' + esc(x.c || '') : '') + '">'
-        + '<span class="v">' + (v > 0 ? trimNum(v) : '') + '</span>'
+        + '<span class="' + (trimNum(v).length > 4 ? 'v long' : 'v') + '">' + (v > 0 ? trimNum(v) : '') + '</span>'
         + '<span class="a">' + (v > 0 ? esc(x.c || '') : '') + '</span></button></td>';
     }
     m.companies.forEach(function (c) {
@@ -5530,7 +5531,7 @@ function laborAttFullView(m) {
     + '<span class="bulk-count zero" data-labor-count="rows" data-unit="명">0명 선택</span>'
     + '<div class="sep"></div>'
     + '<span style="font-size:12px;font-weight:700;color:#475569">공수</span>'
-    + '<input type="number" id="laborBulkH" step="0.5" min="0" max="3" value="1" aria-label="일괄 공수">'
+    + '<input type="number" id="laborBulkH" step="0.001" min="0" max="3" value="1" aria-label="일괄 공수">'
     + '<label class="tiny"><input type="checkbox" id="laborWeekday"> 평일만</label>'
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-h" data-kind="rows" data-labor-btn="1" disabled>공수 입력</button>'
     + '<div class="sep"></div>'
@@ -5644,7 +5645,7 @@ function laborAttWeekView(m, weeks, wi) {
       cells += '<td class="wk-day' + (d === copyDay ? ' is-copy-col' : '') + '" data-col-day="' + d + '"><button type="button" class="att-cell' + (v > 0 ? ' on' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + '"'
         + ' data-action="labor-day" data-worker="' + row.workerId + '" data-day="' + d + '"'
         + ' title="' + esc(name) + ' · ' + mo + '/' + d + (v ? ' · ' + trimNum(v) + '공수 ' + esc(x.c || '') : '') + '">'
-        + '<span class="v">' + (v > 0 ? trimNum(v) : '') + '</span>'
+        + '<span class="' + (trimNum(v).length > 4 ? 'v long' : 'v') + '">' + (v > 0 ? trimNum(v) : '') + '</span>'
         + '<span class="a">' + (v > 0 ? esc(x.c || '') : '') + '</span></button></td>';
     });
     var rc = laborRowCalc(m, row);
@@ -7186,7 +7187,7 @@ function openLaborDay(workerId, day) {
     + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">'
     + badge('blue', w.name) + '<span class="muted" style="font-size:12.5px">' + fmtFull(iso) + '</span></div>'
     + '<div class="form-grid">'
-    + '<div class="f"><label>공수</label><input id="laborDayV" name="v" type="number" step="0.5" min="0" max="3" value="' + esc(cur.v || '') + '" placeholder="0.5 / 1 / 1.5"></div>'
+    + '<div class="f"><label>공수</label><input id="laborDayV" name="v" type="number" step="0.001" min="0" max="3" value="' + esc(cur.v || '') + '" placeholder="0.5 / 1 / 1.375"></div>'
     + '<div class="f"><label>투입 공사</label><select name="c" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, cur.c || '') + '</select></div>'
     + '</div>'
     + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">'
@@ -7227,7 +7228,7 @@ function saveLaborDayForm(form) {
   if (!isFinite(v) || v <= 0) delete row.days[String(day)];
   else {
     if (v > 3) v = 3;
-    v = Math.round(v * 100) / 100;
+    v = Math.round(v * 1000) / 1000;
     row.days[String(day)] = { v: v, c: c };
   }
   saveLabor(); closeModal(); render();
@@ -7254,7 +7255,7 @@ function laborBulkHours() {
       if (weekdaysOnly && (dow === 0 || dow === 6)) continue;
       if (v <= 0) { delete row.days[String(d)]; continue; }
       var cur = row.days[String(d)] || {};
-      row.days[String(d)] = { v: Math.round(v * 100) / 100, c: cur.c || defAbbr };
+      row.days[String(d)] = { v: Math.round(v * 1000) / 1000, c: cur.c || defAbbr };
       n++;
     }
   });
@@ -7549,12 +7550,18 @@ function laborSetCell(xml, ref, value, style) {
   var out;
   if (value === null || value === undefined || value === '') out = '<c r="' + ref + '"' + attrs + '/>';
   else if (typeof value === 'number' && isFinite(value)) {
-    var v = Math.abs(value - Math.round(value)) < 1e-9 ? String(Math.round(value)) : String(Math.round(value * 100) / 100);
+    var v = Math.abs(value - Math.round(value)) < 1e-9 ? String(Math.round(value)) : String(Math.round(value * 1000) / 1000);
     out = '<c r="' + ref + '"' + attrs + '><v>' + v + '</v></c>';
   } else {
     out = '<c r="' + ref + '"' + attrs + ' t="inlineStr"><is><t xml:space="preserve">' + laborXmlEsc(value) + '</t></is></c>';
   }
   return xml.slice(0, m.index) + out + xml.slice(m.index + m[0].length);
+}
+/* styles.xml의 숫자 서식 하나를 바꾼다. (예: 공수 서식 '0.0' → '0.###') */
+function laborPatchNumFmt(xml, id, fromCode, toCode) {
+  if (!xml) return xml;
+  var re = new RegExp('<numFmt numFmtId="' + id + '" formatCode="' + fromCode.replace(/[.]/g, '\\.') + '"\\s*/>');
+  return xml.replace(re, '<numFmt numFmtId="' + id + '" formatCode="' + toCode + '"/>');
 }
 function laborFillSheet1(xml, d) {
   xml = laborSetCell(xml, 'BR16', laborSerial(d.base));
@@ -7644,17 +7651,21 @@ function exportLaborXlsx() {
     return Promise.all([
       zip.file('xl/worksheets/sheet1.xml').async('string'),
       zip.file('xl/worksheets/sheet2.xml').async('string'),
-      zip.file('xl/workbook.xml').async('string')
+      zip.file('xl/workbook.xml').async('string'),
+      zip.file('xl/styles.xml').async('string')
     ]).then(function (parts) {
       var s1 = laborFillSheet1(parts[0], data);
       var s2 = laborFillSheet2(parts[1], data);
       var wb = parts[2];
+      /* 공수 표시 서식(0.0)을 0.###로 바꿔 1.375 같은 셋째 자리 공수가 엑셀에서도 그대로 보이게 한다 */
+      var styles = laborPatchNumFmt(parts[3], '178', '0.0', '0.###');
       var lastRow = Math.max(15, 4 + data.logs.length);
       wb = wb.replace(/(공사팀 작업일보 상세내역'!\$A\$1:\$F\$)\d+/, '$1' + lastRow);
       wb = wb.replace(/(공사팀 작업일보 상세내역'!\$A\$4:\$G\$)\d+/, '$1' + lastRow);
       zip.file('xl/worksheets/sheet1.xml', s1);
       zip.file('xl/worksheets/sheet2.xml', s2);
       zip.file('xl/workbook.xml', wb);
+      if (styles) zip.file('xl/styles.xml', styles);
       return zip.generateAsync({
         type: 'blob',
         compression: 'DEFLATE',
