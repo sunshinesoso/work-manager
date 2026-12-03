@@ -2282,13 +2282,16 @@ function stats() {
     else if (t.status === 'progress') progress++;
     else waiting++;
   });
-  var mk = todayISO().slice(0, 7);
+  var mk = todayISO().slice(0, 7), td = todayISO();
   var monthDone = db.tasks.filter(function (t) {
     return t.status === 'done' && monthKeyOf(t.completedAt || t.due || t.createdAt) === mk;
   }).length;
+  var todayDone = db.tasks.filter(function (t) {
+    return t.status === 'done' && datePart(t.completedAt) === td;
+  }).length;
   return {
     total: total, done: done, progress: progress, waiting: waiting,
-    active: total - done, monthDone: monthDone, overdue: overdueTasks().length,
+    active: total - done, monthDone: monthDone, todayDone: todayDone, overdue: overdueTasks().length,
     rate: pct(done, total)
   };
 }
@@ -2482,7 +2485,7 @@ function viewDashboard() {
     + bannerHTML()
     + summaryCard('진행 중 업무', s.active, 'clipboard-check', 'blue')
     + summaryCard('이번 달 완료', s.monthDone, 'check', 'green')
-    + summaryCard('완료 업무', s.done, 'check-circle', 'violet')
+    + summaryCard('오늘 완료', s.todayDone, 'check-circle', 'violet')
     + '</section>'
     + '<section class="dash-row2">' + todayCard() + todoCard() + '</section>'
     + '<section class="dash-row3">' + doneCard() + weekCard() + donutCard() + '</section>';
@@ -2579,6 +2582,17 @@ function todoDueBadge(t) {
   return '<span class="dday ' + tone + '">' + icon('calendar', 13) + ' ' + label
     + '<span class="dday-date">· ' + fmtShort(t.due) + '</span>' + tm + '</span>';
 }
+/* 완료일(completedAt)이 오늘인 업무만 — 예전에 completedAt 없이 완료된 건은 오늘로 잡히지 않는다 */
+function todayDoneTasks() {
+  var today = todayISO();
+  return db.tasks.filter(function (t) {
+    return isDone(t) && datePart(t.completedAt) === today;
+  }).sort(function (a, b) {
+    var ad = a.completedAt || '', bd = b.completedAt || '';
+    if (ad !== bd) return ad < bd ? 1 : -1;
+    return a.createdAt < b.createdAt ? 1 : -1;
+  });
+}
 function doneTasks() {
   return db.tasks.filter(isDone).sort(function (a, b) {
     var ad = a.completedAt || a.due || '', bd = b.completedAt || b.due || '';
@@ -2599,10 +2613,10 @@ function doneRow(t) {
     + '</div>';
 }
 function doneCard() {
-  var list = doneTasks();
+  var list = todayDoneTasks();
   var body;
   if (!list.length) {
-    body = emptyState('check-circle', '아직 완료한 업무가 없습니다', '업무를 완료 처리하면 이곳에 최근 순으로 모아 보여드려요.', '', '');
+    body = emptyState('check-circle', '오늘 완료한 업무가 없습니다', '업무를 완료 처리하면 오늘 완료한 업무가 이곳에 모여요.', '', '');
   } else {
     body = list.slice(0, 6).map(doneRow).join('');
     if (list.length > 6) {
