@@ -631,6 +631,7 @@ ul{margin:0;padding:0;list-style:none}
 .labor-empty{padding:26px 18px;text-align:center;color:#94A3B8;font-size:12.5px}
 .att-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:11px 16px;background:#F8FAFC;border-bottom:1px solid #EDF1F6}
 .att-tools .sep{width:1px;height:20px;background:#E2E8F0;margin:0 2px}
+@media (max-width:640px){.att-tools .sep{display:none}.att-tools{gap:8px}}
 .att-tools input[type="number"]{width:58px;height:32px;border:1px solid #E2E8F0;border-radius:8px;padding:0 7px;outline:none}
 .att-tools select{height:32px;border:1px solid #E2E8F0;border-radius:8px;padding:0 6px;background:#fff;outline:none;max-width:120px}
 .att-tools label.tiny{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#475569;cursor:pointer}
@@ -1293,8 +1294,10 @@ select.ss-native{display:none!important}
 .trv-prj .ss{flex:1 1 130px;min-width:0}
 .trv-prj .ss .ss-input{padding-right:22px!important;font-size:12px;font-weight:600}
 .trv-prj .ss .ss-clear{width:18px;height:18px;right:2px;font-size:9px;border-radius:6px}
-.att-tools .ss{flex:0 0 auto;width:auto;min-width:134px;max-width:220px}
-.att-tools .ss .ss-input{height:32px;border:1px solid #E2E8F0;border-radius:8px;padding:0 24px 0 7px!important;background:#fff;outline:none;font-family:inherit;font-size:12.5px;font-weight:600;box-sizing:border-box;color:#0F1E36}
+.att-tools .att-group{display:inline-flex;align-items:center;gap:7px;flex:0 1 auto;flex-wrap:nowrap;min-width:0}
+.att-tools .att-lab{font-size:12px;font-weight:700;color:#475569;white-space:nowrap;flex:0 0 auto}
+.att-tools .ss{flex:0 1 240px;width:240px;min-width:150px;max-width:280px}
+.att-tools .ss .ss-input{display:block;width:100%;min-width:0;height:32px;border:1px solid #E2E8F0;border-radius:8px;padding:0 26px 0 8px!important;background:#fff;outline:none;font-family:inherit;font-size:12.5px;font-weight:600;box-sizing:border-box;color:#0F1E36;text-overflow:ellipsis}
 .att-tools .ss .ss-input:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 .att-tools .ss .ss-clear{width:20px;height:20px;right:3px;font-size:10px}
 .labor-find-field .ss{width:100%;min-width:0;max-width:520px}
@@ -5681,14 +5684,14 @@ function laborAttFullView(m) {
     + '<label class="bulk-all-label"><input type="checkbox" class="bulk-chk" data-action="labor-all" data-kind="rows" aria-label="전체 선택"> 전체 선택</label>'
     + '<span class="bulk-count zero" data-labor-count="rows" data-unit="명">0명 선택</span>'
     + '<div class="sep"></div>'
-    + '<span style="font-size:12px;font-weight:700;color:#475569">공수</span>'
+    + '<div class="att-group"><span class="att-lab">공수</span>'
     + '<input type="number" id="laborBulkH" step="0.001" min="0" max="3" value="1" aria-label="일괄 공수">'
     + '<label class="tiny"><input type="checkbox" id="laborWeekday"> 평일만</label>'
-    + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-h" data-kind="rows" data-labor-btn="1" disabled>공수 입력</button>'
+    + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-h" data-kind="rows" data-labor-btn="1" disabled>공수 입력</button></div>'
     + '<div class="sep"></div>'
-    + '<span style="font-size:12px;font-weight:700;color:#475569">공사</span>'
+    + '<div class="att-group"><span class="att-lab">공사</span>'
     + '<select id="laborBulkC" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색" aria-label="일괄 공사">' + options(compOpts, compOpts[0][0]) + '</select>'
-    + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-c" data-kind="rows" data-labor-btn="1" disabled>공사 지정</button>'
+    + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-c" data-kind="rows" data-labor-btn="1" disabled>공사 지정</button></div>'
     + '<div class="sep"></div>'
     /* 정산완료(지급 처리)는 지급 부서 일이라 이 화면에서는 쓰지 않아 버튼을 두지 않는다. */
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-remove" data-kind="rows" data-labor-btn="1" disabled>' + icon('x', 14) + ' 출근부에서 제외</button>'
@@ -7954,8 +7957,9 @@ function exportLaborXlsx() {
       var s1 = laborFillSheet1(parts[0], data);
       var s2 = laborFillSheet2(parts[1], data);
       var wb = parts[2];
-      /* 공수 표시 서식(0.0)을 0.###로 바꿔 1.375 같은 셋째 자리 공수가 엑셀에서도 그대로 보이게 한다 */
-      var styles = laborPatchNumFmt(parts[3], '178', '0.0', '0.###');
+      /* 공수 표시 서식(0.0)을 0.0##로 바꿔 정수는 1.0, 소수는 1.5·1.375처럼 자릿수대로 보이게 한다.
+         (0.###은 정수 1을 '1.'로 보이게 해서 '1.0'이 되도록 0.0##을 쓴다) */
+      var styles = laborPatchNumFmt(parts[3], '178', '0.0', '0.0##');
       var lastRow = Math.max(15, 4 + data.logs.length);
       wb = wb.replace(/(공사팀 작업일보 상세내역'!\$A\$1:\$F\$)\d+/, '$1' + lastRow);
       wb = wb.replace(/(공사팀 작업일보 상세내역'!\$A\$4:\$G\$)\d+/, '$1' + lastRow);
