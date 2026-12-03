@@ -6829,7 +6829,7 @@ function laborChiefImport() {
   });
   laborChiefsRefresh();
   render();
-  toast(added ? '출장비 명단에서 소장님 ' + added + '명을 더했습니다.' : '출장비 명단의 소장님이 이미 모두 들어 있습니다.', added ? '' : 'alert');
+  toast(added ? '출장비 명단에서 소장님 ' + added + '명을 더했습니다.' : '출장비 명단에 더할 소장님이 없습니다. 출장비 정산서의 출장자 명단을 확인해 주세요.', added ? '' : 'alert');
 }
 /* 대장 편집 상단의 소장님 select */
 function laborChiefPick(value) {
@@ -9593,7 +9593,7 @@ function travelDelRow(i) {
   render();
 }
 
-/* ---------------- 출장자 명단 관리(추가·수정·삭제·기본 복원) ---------------- */
+/* ---------------- 출장자 명단 관리(추가·수정·삭제·명단 비우기) ---------------- */
 function travelPeopleModalInner() {
   var kind = ui.travelPeopleKind === 'daily' ? 'daily' : 'staff';
   var label = travelPeopleKindLabel(kind);
@@ -10737,7 +10737,7 @@ function vxText(v) {
   if (v === null || v === undefined) return '';
   return String(v).replace(/\r/g, '').trim();
 }
-/* 저장 형식: 숫자면 숫자, '50000000+40750000' 같은 식이면 식 그대로 */
+/* 저장 형식: 숫자면 숫자, '30000000+20000000' 같은 식이면 식 그대로 */
 function vxAmount(v) {
   if (typeof v === 'number') return isFinite(v) ? vxRound(v) : null;
   var s = str(v).replace(/,/g, '').trim();
@@ -11169,7 +11169,7 @@ function viewVendor() {
     + vendorTable(list)
     + '</div>'
     + '<p class="labor-note">· 2026공사(공사팀) 시트 구조를 그대로 옮겼습니다. 지급금액·지급율·잔액·청구후잔액·하자증권 표시는 입력값으로 자동 계산됩니다.<br>'
-    + '· 총계약금과 지급액 칸에는 <b>50000000+40750000</b>, <b>48000000*1.1</b> 같은 식을 넣을 수 있고, 엑셀 내보내기에도 수식으로 들어갑니다.<br>'
+    + '· 총계약금과 지급액 칸에는 <b>30000000+20000000</b>, <b>50000000*1.1</b> 같은 식을 넣을 수 있고, 엑셀 내보내기에도 수식으로 들어갑니다.<br>'
     + '· 행을 누르면 수정 창이 열립니다. 지급일은 여러 날짜를 줄바꿈으로 넣고, 세금계산서는 차수별 승인번호를 적습니다.</p>';
   return html;
 }
