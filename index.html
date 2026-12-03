@@ -2320,17 +2320,26 @@ function siteStats(siteId) {
 }
 /* 업무가 속한 달 — 마감일이 있으면 마감일, 없으면 등록일 기준 */
 function taskMonthKey(t) { return monthKeyOf((t && (t.due || t.createdAt)) || ''); }
-/* 특정 월의 업무 현황 (월별 집계의 단일 기준) */
+/* 특정 월의 업무 현황 (월별 집계의 단일 기준)
+   - progress·waiting은 완료되지 않은 전체(지연 포함), late는 그중 마감일이 오늘보다 지난 업무 */
 function monthTaskStats(key) {
-  var total = 0, done = 0, progress = 0, waiting = 0;
+  var total = 0, done = 0, progress = 0, waiting = 0, late = 0, lateProgress = 0, lateWaiting = 0;
   db.tasks.forEach(function (t) {
     if (taskMonthKey(t) !== key) return;
     total++;
-    if (t.status === 'done') done++;
-    else if (t.status === 'progress') progress++;
+    if (t.status === 'done') { done++; return; }
+    if (isOverdue(t)) {
+      late++;
+      if (t.status === 'progress') lateProgress++;
+      else lateWaiting++;
+    }
+    if (t.status === 'progress') progress++;
     else waiting++;
   });
-  return { key: key, total: total, done: done, progress: progress, waiting: waiting, rate: pct(done, total) };
+  return {
+    key: key, total: total, done: done, progress: progress, waiting: waiting,
+    late: late, lateProgress: lateProgress, lateWaiting: lateWaiting, rate: pct(done, total)
+  };
 }
 function monthKeysWithTasks() {
   var seen = {}, keys = [];
@@ -2698,20 +2707,24 @@ function weekCard() {
 function donutCard() {
   var key = dashMonthKey();
   var m = monthTaskStats(key);
-  var total = m.total, done = m.done, prog = m.progress, wait = m.waiting;
+  var total = m.total, done = m.done;
+  /* 지연(미완료 + 마감 지남)을 진행 중·대기에서 덜어 내 조각이 겹치지 않게 한다 */
+  var late = m.late, prog = m.progress - m.lateProgress, wait = m.waiting - m.lateWaiting;
   var pDone = total ? (done / total) * 100 : 0;
+  var pLate = total ? (late / total) * 100 : 0;
   var pProg = total ? (prog / total) * 100 : 0;
   var pWait = total ? (wait / total) * 100 : 0;
   var segs = '';
   if (total) {
     var off = 0;
     if (pDone > 0) { segs += donutSeg(pDone, off, '#16284A'); off += pDone; }
+    if (pLate > 0) { segs += donutSeg(pLate, off, '#EF4444'); off += pLate; }
     if (pProg > 0) { segs += donutSeg(pProg, off, '#3B82F6'); off += pProg; }
     if (pWait > 0) { segs += donutSeg(pWait, off, '#CBD5E1'); off += pWait; }
   } else {
     segs = '<circle cx="95" cy="95" r="64" fill="none" stroke="#EEF2F8" stroke-width="27"></circle>';
   }
-  var chart = '<svg class="donut-svg" viewBox="0 0 190 190" role="img" aria-label="' + esc(monthLabelFull(key)) + ' 전체 업무 ' + total + '건, 완료율 ' + m.rate + '%">'
+  var chart = '<svg class="donut-svg" viewBox="0 0 190 190" role="img" aria-label="' + esc(monthLabelFull(key)) + ' 전체 업무 ' + total + '건, 완료율 ' + m.rate + '%' + (late ? ', 지연 ' + late + '건' : '') + '">'
     + segs
     + '<text x="95" y="80" text-anchor="middle" font-size="11" fill="#7C8BA3" font-family="inherit">전체 업무</text>'
     + '<text x="95" y="107" text-anchor="middle" font-size="26" font-weight="800" fill="#0F1E36" font-family="inherit">' + total + '건</text>'
@@ -2739,6 +2752,7 @@ function donutCard() {
     + chart
     + '<div class="legend">'
     + leg('#16284A', '완료', done, pDone)
+    + leg('#EF4444', '지연', late, pLate)
     + leg('#3B82F6', '진행 중', prog, pProg)
     + leg('#CBD5E1', '대기', wait, pWait)
     + '</div>'
@@ -2825,7 +2839,9 @@ function viewTasks() {
   var headSub;
   if (monthActive) {
     var mm = monthTaskStats(ui.task.month);
-    headSub = '완료 ' + mm.done + '건 · 진행 중 ' + mm.progress + '건 · 대기 ' + mm.waiting + '건 · 전체 ' + db.tasks.length + '건';
+    /* 월 필터를 켜면 그 달의 숫자를 조각별로(합이 전체가 되도록) 보여 준다 */
+    headSub = '완료 ' + mm.done + '건 · 지연 ' + mm.late + '건 · 진행 중 ' + (mm.progress - mm.lateProgress)
+      + '건 · 대기 ' + (mm.waiting - mm.lateWaiting) + '건 · 전체 ' + db.tasks.length + '건';
   } else {
     headSub = '전체 ' + db.tasks.length + '건 · 진행 중 ' + s0.active + '건 · 지연 ' + s0.overdue + '건';
   }
