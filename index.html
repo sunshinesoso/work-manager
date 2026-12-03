@@ -453,6 +453,86 @@ ul{margin:0;padding:0;list-style:none}
 .detail-empty{font-size:12.5px;color:#94A3B8;padding:14px;text-align:center;background:#F8FAFC;border-radius:10px}
 .confirm-text{font-size:13.5px;color:#475569;line-height:1.7;white-space:pre-line}
 
+/* ===== 노무비 날짜 칸: 기본 공수 + 추가 근무시간 → 공수 자동 환산 ===== */
+.modal.ld-modal{max-width:660px}
+.modal-head .modal-head-ic{width:38px;height:38px;border-radius:11px;background:#EAF1FE;color:#2563EB;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.modal-head .modal-head-text{flex:1;min-width:0}
+.modal-head .modal-head-sub{display:block;font-size:11.5px;font-weight:600;color:#94A3B8;margin-top:1px}
+.modal.ld-modal .modal-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.modal.ld-modal .modal-head h3 .ld-d{color:#2563EB}
+.ld-body{padding:14px 22px 0}
+.ld-sec{margin-bottom:13px}
+.ld-sec:last-child{margin-bottom:6px}
+.ld-sec-head{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap}
+.ld-numb{width:17px;height:17px;border-radius:5px;background:#0F1E36;color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ld-sec-head b{font-size:13px;font-weight:800;color:#22314A;letter-spacing:-.2px}
+.ld-sec-head .ld-hint{margin-left:auto;font-size:11px;font-weight:700;color:#9AA8BB}
+.ld-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ld-inp{position:relative;width:146px;flex:0 0 auto}
+.ld-inp input{width:100%;height:42px;border:1px solid #DDE5F0;border-radius:11px;background:#fff;padding:0 46px 0 13px;font-family:inherit;font-size:17px;font-weight:800;color:#0F1E36;letter-spacing:-.2px;outline:none;font-variant-numeric:tabular-nums;transition:.15s}
+.ld-inp input:focus{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.13);background:#FCFDFF}
+.ld-inp .ld-unit{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11.5px;font-weight:800;color:#94A3B8;pointer-events:none}
+.ld-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.ld-chip{height:31px;min-width:44px;padding:0 10px;border:1px solid #E4EAF3;border-radius:9px;background:#fff;color:#5A6B80;font-family:inherit;font-size:12.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer;transition:.15s}
+.ld-chip:hover{border-color:#9CBDF7;color:#1D4ED8;background:#F4F8FF}
+.ld-chip.on{background:#EFF6FF;border-color:#2563EB;color:#1D4ED8;box-shadow:0 0 0 2px rgba(37,99,235,.10)}
+.ld-chip.hour{color:#8A6320;border-color:#F0E2CB;background:#FFFCF6}
+.ld-chip.hour:hover{border-color:#E7B96A;background:#FFF7EA;color:#B45309}
+.ld-chip.hour.on{background:#FEF3E2;border-color:#E39B2E;color:#B45309;box-shadow:0 0 0 2px rgba(227,155,46,.14)}
+.ld-res{padding:12px 15px 11px;border:1px solid #BFD5F7;border-radius:14px;background:linear-gradient(180deg,#F4F9FF 0%,#E9F2FE 100%);box-shadow:inset 0 1px 0 #fff}
+.ld-res-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ld-tok{display:inline-flex;align-items:center;height:26px;padding:0 9px;border-radius:7px;background:#fff;border:1px solid #D7E4F8;color:#1E3A8A;font-size:12px;font-weight:800;white-space:nowrap}
+.ld-tok.amber{background:#FFF9EF;border-color:#F3DDB8;color:#A5600E}
+.ld-eq{font-size:13px;font-weight:800;color:#7E93B0;padding:0 1px}
+.ld-big{font-size:25px;font-weight:800;color:#1D4ED8;letter-spacing:-.7px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
+.ld-big .ld-beq{font-size:15px;font-weight:800;color:#7E93B0;margin-right:6px;letter-spacing:0}
+.ld-big small{font-size:13.5px;font-weight:800;letter-spacing:-.2px;margin-left:4px}
+.ld-total{margin-left:auto;font-size:12px;font-weight:800;color:#3F6BAE;background:#DCEAFC;border-radius:7px;padding:4px 8px;white-space:nowrap}
+.ld-bar{display:flex;height:7px;border-radius:99px;overflow:hidden;margin-top:10px;background:#DCE8F8}
+.ld-bar i{display:block;height:100%;width:0;transition:width .18s}
+.ld-bar .b1{background:#2563EB}
+.ld-bar .b2{background:#F0B03A}
+.ld-bar-lg{display:flex;justify-content:space-between;gap:8px;margin-top:5px;font-size:10px;font-weight:800;color:#8296B0;letter-spacing:-.1px}
+.ld-bar-lg .r{color:#B4822A;margin-left:auto}
+.ld-comps{display:flex;gap:7px;flex-wrap:wrap}
+.ld-comp{display:inline-flex;align-items:center;gap:7px;height:35px;padding:0 11px 0 6px;border:1px solid #E4EAF3;border-radius:10px;background:#fff;color:#475569;font-size:12.5px;font-weight:700;white-space:nowrap;max-width:100%;cursor:pointer;transition:.15s}
+.ld-comp b{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;padding:0 4px;border-radius:6px;background:#F1F4F9;color:#64748B;font-size:11px;font-weight:800;flex:0 0 auto}
+.ld-comp .nm{overflow:hidden;text-overflow:ellipsis}
+.ld-comp:hover{border-color:#9CBDF7;color:#1D4ED8}
+.ld-comp.on{border-color:#2563EB;background:#EFF6FF;color:#1D4ED8;box-shadow:0 0 0 2px rgba(37,99,235,.10)}
+.ld-comp.on b{background:#2563EB;color:#fff}
+.ld-search{margin-top:8px}
+.ld-search .ss-input{width:100%;height:36px;border:1px solid #E2E8F0;border-radius:10px;padding:0 36px 0 12px;font-family:inherit;font-size:12.5px;font-weight:600;color:#0F1E36;outline:none;background:#fff}
+.ld-search .ss-input:focus{border-color:#9CBDF7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.ld-empty{font-size:11.5px;font-weight:600;color:#9AA8BB;padding:6px 0}
+.modal-foot.ld-foot{justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:8px}
+.ld-foot-left,.ld-foot-right{display:flex;align-items:center;gap:8px;min-width:0}
+.ld-foot-left .btn{height:36px;font-size:12.5px;font-weight:800;color:#7B8CA3}
+@media (max-width:560px){
+  .modal.ld-modal .modal-head{padding:14px 16px}
+  .modal-head .modal-head-ic{width:34px;height:34px;border-radius:10px}
+  .modal.ld-modal .modal-head h3{font-size:15px;white-space:normal}
+  .ld-body{padding:12px 16px 0}
+  .ld-sec{margin-bottom:11px}
+  .ld-sec-head{margin-bottom:6px}
+  .ld-inp{flex:1 1 100%;width:auto}
+  .ld-chips{flex:1 1 100%}
+  .ld-chip{flex:1 1 0;min-width:0;padding:0 6px}
+  .ld-sec-head .ld-hint{margin-left:auto;flex:0 1 auto;font-size:10px;max-width:56%;text-align:right}
+  .ld-res{padding:10px 12px 9px}
+  .ld-big{font-size:22px;margin-top:2px}
+  .ld-total{margin-left:0}
+  .ld-comp{flex:1 1 calc(50% - 4px);min-width:0}
+  .ld-comp .nm{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ld-search{margin-top:6px}
+  .modal-foot.ld-foot{padding:8px 16px 16px;gap:6px}
+  .ld-foot-left,.ld-foot-right{gap:6px;flex:1 1 100%}
+  .ld-foot-left .btn{height:34px;padding:0 10px}
+  .ld-foot-right{justify-content:flex-end}
+  .ld-foot-right .btn{flex:0 1 auto}
+  .ld-foot-right .btn-primary{padding:0 12px;font-size:12.5px}
+}
+
 /* ============ toast ============ */
 #toastRoot{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:400;align-items:flex-end}
 .toast{background:#0F1E36;color:#fff;padding:11px 15px;border-radius:11px;font-size:13px;font-weight:600;box-shadow:0 12px 30px rgba(15,30,54,.28);animation:toastIn .2s ease-out;max-width:340px;display:flex;align-items:center;gap:8px}
@@ -3623,12 +3703,17 @@ function autoGrowTextareas(root) {
 function openModal(opts) {
   var root = document.getElementById('modalRoot');
   if (!root) return;
+  var head = '<div class="modal-head">'
+    + (opts.headIcon ? '<span class="modal-head-ic">' + opts.headIcon + '</span>' : '')
+    + (opts.subtitle
+      ? '<div class="modal-head-text"><h3>' + (opts.titleHtml || esc(opts.title)) + '</h3><span class="modal-head-sub">' + esc(opts.subtitle) + '</span></div>'
+      : '<h3>' + (opts.titleHtml || esc(opts.title)) + '</h3>')
+    + '<button class="icon-sm" data-action="close-modal" aria-label="닫기">' + icon('x', 18) + '</button></div>';
   root.innerHTML = '<div class="modal-backdrop">'
-    + '<div class="modal ' + (opts.wide ? 'wide' : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">'
-    + '<div class="modal-head"><h3>' + esc(opts.title) + '</h3>'
-    + '<button class="icon-sm" data-action="close-modal" aria-label="닫기">' + icon('x', 18) + '</button></div>'
+    + '<div class="modal ' + (opts.wide ? 'wide ' : '') + (opts.cls ? esc(opts.cls) : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">'
+    + head
     + opts.body
-    + (opts.foot ? '<div class="modal-foot">' + opts.foot + '</div>' : '')
+    + (opts.foot ? '<div class="modal-foot' + (opts.footCls ? ' ' + esc(opts.footCls) : '') + '">' + opts.foot + '</div>' : '')
     + '</div></div>';
   document.body.classList.add('modal-open');
   /* 이미 들어 있던 긴 내용(수정 화면)도 열자마자 높이를 맞춘다 */
@@ -7173,6 +7258,106 @@ function laborWorkerImportFile(file) {
     toast('엑셀을 읽지 못했습니다: ' + (err && err.message ? err.message : err), 'alert');
   });
 }
+/* ---- 날짜 칸 입력 창: 기본 공수 + 추가 근무(시간) → 공수 자동 환산 ---- */
+var LABOR_DAY_HOURS = 8;   /* 1공수 = 8시간 */
+var LABOR_DAY_MAX = 3;     /* 한 칸 최대 3공수(24시간) */
+/* 저장된 공수를 '기본 공수'와 '추가 근무시간'으로 나눈다.
+   1.375 → 기본 1 + 3시간, 1.25 → 기본 1 + 2시간, 1.5 → 기본 1.5 + 0시간 */
+function laborDaySplit(v) {
+  var n = Math.round((Number(v) || 0) * 1000) / 1000;
+  if (n <= 0) return { base: 0, extra: 0 };
+  if (n >= LABOR_DAY_MAX) return { base: LABOR_DAY_MAX, extra: 0 };
+  var base = Math.floor(n * 2 + 1e-9) / 2;   /* 0.5공수 단위로 내림 */
+  if (base > LABOR_DAY_MAX) base = LABOR_DAY_MAX;
+  var extra = Math.round((n - base) * LABOR_DAY_HOURS * 1000) / 1000;
+  if (extra < 0) extra = 0;
+  return { base: base, extra: extra };
+}
+/* 입력칸에 적힌 기본 공수·추가 시간을 읽어 시간과 공수로 환산한다 */
+function laborDayRead() {
+  var bEl = document.getElementById('laborDayBase');
+  var eEl = document.getElementById('laborDayExtra');
+  var base = bEl ? Number(bEl.value) : 0;
+  var extra = eEl ? Number(eEl.value) : 0;
+  if (!isFinite(base) || base < 0) base = 0;
+  if (!isFinite(extra) || extra < 0) extra = 0;
+  if (base > LABOR_DAY_MAX) base = LABOR_DAY_MAX;
+  if (extra > LABOR_DAY_HOURS * LABOR_DAY_MAX) extra = LABOR_DAY_HOURS * LABOR_DAY_MAX;
+  var hours = Math.round((base * LABOR_DAY_HOURS + extra) * 1000) / 1000;
+  var v = Math.round(hours / LABOR_DAY_HOURS * 1000) / 1000;
+  if (v > LABOR_DAY_MAX) { v = LABOR_DAY_MAX; hours = LABOR_DAY_MAX * LABOR_DAY_HOURS; }
+  return { base: base, extra: extra, hours: hours, v: v };
+}
+function laborDaySetText(id, text) {
+  var el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+/* 미리보기(환산 결과·비율 바·적용 버튼 글자·빠른 선택 표시)를 다시 그린다 */
+function laborDayRecalc() {
+  var s = laborDayRead();
+  var baseH = Math.round(s.base * LABOR_DAY_HOURS * 1000) / 1000;
+  laborDaySetText('ldTokBase', '기본 ' + trimNum(s.base) + '공수(' + trimNum(baseH) + 'h)');
+  laborDaySetText('ldTokExtra', '추가 ' + trimNum(s.extra) + '시간');
+  laborDaySetText('ldBigNum', trimNum(s.v));
+  laborDaySetText('ldTotal', '(총 ' + trimNum(s.hours) + '시간)');
+  laborDaySetText('ldBarBaseLb', '기본 ' + trimNum(baseH) + '시간');
+  laborDaySetText('ldBarExtraLb', s.extra > 0 ? '추가 ' + trimNum(s.extra) + '시간' : '');
+  var pct = s.hours > 0 ? Math.max(0, Math.min(100, (baseH / s.hours) * 100)) : 0;
+  var b1 = document.getElementById('ldBarBase');
+  var b2 = document.getElementById('ldBarExtra');
+  if (b1) b1.style.width = pct + '%';
+  if (b2) b2.style.width = s.hours > 0 ? (100 - pct) + '%' : '0%';
+  var apply = document.getElementById('ldApply');
+  if (apply) apply.textContent = s.v > 0 ? trimNum(s.v) + ' 공수 적용' : '기록 비우기';
+  var chips = document.querySelectorAll('[data-action="labor-day-base"]');
+  for (var i = 0; i < chips.length; i++) {
+    var cv = Number(chips[i].getAttribute('data-v'));
+    chips[i].classList.toggle('on', Math.abs(cv - s.base) < 0.0005);
+  }
+  chips = document.querySelectorAll('[data-action="labor-day-extra"]');
+  for (var j = 0; j < chips.length; j++) {
+    var ev = Number(chips[j].getAttribute('data-v'));
+    chips[j].classList.toggle('on', Math.abs(ev - s.extra) < 0.0005);
+  }
+}
+/* 공사 검색 칸의 선택값을 약어 칩 표시와 맞춘다 */
+function laborDaySyncComp() {
+  var sel = document.getElementById('laborDayC');
+  var cur = sel ? str(sel.value) : '';
+  var chips = document.querySelectorAll('[data-action="labor-day-comp"]');
+  for (var i = 0; i < chips.length; i++) {
+    chips[i].classList.toggle('on', str(chips[i].getAttribute('data-c')) === cur && !!cur);
+  }
+}
+function laborDayPickBase(v) {
+  var el = document.getElementById('laborDayBase');
+  if (el) el.value = trimNum(v);
+  laborDayRecalc();
+}
+function laborDayPickExtra(v) {
+  var el = document.getElementById('laborDayExtra');
+  if (el) el.value = trimNum(v);
+  laborDayRecalc();
+}
+function laborDayPickComp(abbr) {
+  var sel = document.getElementById('laborDayC');
+  if (!sel) return;
+  sel.value = str(abbr);
+  ssRefreshSelect(sel);
+  laborDaySyncComp();
+}
+/* 초기화 — 입력한 내용만 비운다. 적용을 누르면 그 날 기록이 지워진다. */
+function laborDayReset() {
+  var bEl = document.getElementById('laborDayBase');
+  var eEl = document.getElementById('laborDayExtra');
+  var cEl = document.getElementById('laborDayC');
+  if (bEl) bEl.value = '';
+  if (eEl) eEl.value = '0';
+  if (cEl) { cEl.value = ''; ssRefreshSelect(cEl); }
+  laborDaySyncComp();
+  laborDayRecalc();
+  toast('입력한 공수·공사를 비웠습니다. 적용을 누르면 이 날 기록이 삭제됩니다.');
+}
 function openLaborDay(workerId, day) {
   var m = laborMonth();
   var w = laborWorker(workerId);
@@ -7180,24 +7365,69 @@ function openLaborDay(workerId, day) {
   if (!w || !row) { toast('출근부에서 근로자를 찾을 수 없습니다.', 'alert'); return; }
   var cur = row.days[String(day)] || {};
   var iso = str(ui.laborMonth) + '-' + pad2(day);
+  var d = parseISO(iso);
+  /* 빈 칸은 기본 1공수·추가 0시간, 저장된 값은 기본 공수 + 추가 시간으로 나눠 보여 준다 */
+  var sp = Number(cur.v) > 0 ? laborDaySplit(cur.v) : { base: 1, extra: 0 };
   var compOpts = [['', '공사 선택']].concat(m.companies.map(function (c) {
     return [c.abbr, laborCompanyComboLabel(c)];
   }));
-  var body = '<form id="laborDayForm" class="modal-body" data-worker="' + workerId + '" data-day="' + day + '" novalidate>'
-    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px">'
-    + badge('blue', w.name) + '<span class="muted" style="font-size:12.5px">' + fmtFull(iso) + '</span></div>'
-    + '<div class="form-grid">'
-    + '<div class="f"><label>공수</label><input id="laborDayV" name="v" type="number" step="0.001" min="0" max="3" value="' + esc(cur.v || '') + '" placeholder="0.5 / 1 / 1.375"></div>'
-    + '<div class="f"><label>투입 공사</label><select name="c" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, cur.c || '') + '</select></div>'
-    + '</div>'
-    + '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">'
-    + '<button type="button" class="btn btn-ghost btn-sm" data-action="labor-quick" data-v="0.5">0.5</button>'
-    + '<button type="button" class="btn btn-ghost btn-sm" data-action="labor-quick" data-v="1">1</button>'
-    + '<button type="button" class="btn btn-ghost btn-sm" data-action="labor-quick" data-v="1.5">1.5</button>'
-    + '<button type="button" class="btn btn-ghost btn-sm" data-action="labor-quick" data-v="0">비우기</button>'
-    + '<button type="button" class="btn btn-ghost btn-sm" data-action="labor-copy-prev">' + icon('refresh', 14) + ' 이전 날과 동일</button>'
+  var compChips = m.companies.length
+    ? m.companies.map(function (c) {
+      var on = str(cur.c) === str(c.abbr);
+      return '<button type="button" class="ld-comp' + (on ? ' on' : '') + '" data-action="labor-day-comp" data-c="' + esc(c.abbr) + '"'
+        + ' title="' + esc(laborCompanyComboLabel(c)) + '"><b>' + esc(c.abbr) + '</b>'
+        + '<span class="nm">' + esc(c.name || c.client || c.abbr) + '</span></button>';
+    }).join('')
+    : '<div class="ld-empty">이번 달에 등록된 공사가 없습니다. 출근현황 위 공사 목록에서 먼저 추가해 주세요.</div>';
+  var baseChips = [0, 0.5, 1, 1.5].map(function (v) {
+    return '<button type="button" class="ld-chip" data-action="labor-day-base" data-v="' + v + '">' + trimNum(v) + '</button>';
+  }).join('');
+  var extraChips = [0, 1, 2, 3, 4].map(function (v) {
+    return '<button type="button" class="ld-chip hour" data-action="labor-day-extra" data-v="' + v + '">' + (v ? '+' + v + 'h' : '0h') + '</button>';
+  }).join('');
+  var body = '<form id="laborDayForm" class="ld-body" data-worker="' + workerId + '" data-day="' + day + '" novalidate>'
+    + '<div class="ld-sec"><div class="ld-sec-head"><span class="ld-numb">1</span><b>기본 공수</b><span class="ld-hint">기본 1공수 = 8시간</span></div>'
+    + '<div class="ld-row">'
+    + '<div class="ld-inp"><input id="laborDayBase" name="base" type="number" inputmode="decimal" step="0.001" min="0" max="3" value="' + esc(trimNum(sp.base)) + '" aria-label="기본 공수"><span class="ld-unit">공수</span></div>'
+    + '<div class="ld-chips">' + baseChips + '</div>'
+    + '</div></div>'
+    + '<div class="ld-sec"><div class="ld-sec-head"><span class="ld-numb">2</span><b>추가 근무 (시간)</b><span class="ld-hint">8시간 이후 초과 근무</span></div>'
+    + '<div class="ld-row">'
+    + '<div class="ld-inp"><input id="laborDayExtra" name="extra" type="number" inputmode="decimal" step="0.25" min="0" max="24" value="' + esc(trimNum(sp.extra)) + '" aria-label="추가 근무 시간"><span class="ld-unit">시간</span></div>'
+    + '<div class="ld-chips">' + extraChips + '</div>'
+    + '</div></div>'
+    + '<div class="ld-sec"><div class="ld-sec-head"><span class="ld-numb">3</span><b>자동 환산 결과</b><span class="ld-hint">입력하면 바로 공수로 바뀝니다</span></div>'
+    + '<div class="ld-res"><div class="ld-res-top">'
+    + '<span class="ld-tok" id="ldTokBase"></span><span class="ld-eq">+</span>'
+    + '<span class="ld-tok amber" id="ldTokExtra"></span>'
+    + '<span class="ld-big"><span class="ld-beq">=</span><span id="ldBigNum"></span><small>공수</small></span>'
+    + '<span class="ld-total" id="ldTotal"></span></div>'
+    + '<div class="ld-bar"><i class="b1" id="ldBarBase"></i><i class="b2" id="ldBarExtra"></i></div>'
+    + '<div class="ld-bar-lg"><span id="ldBarBaseLb"></span><span class="r" id="ldBarExtraLb"></span></div></div></div>'
+    + '<div class="ld-sec"><div class="ld-sec-head"><b style="font-size:12.5px;color:#475569">투입 공사</b><span class="ld-hint">이번 달 등록된 공사</span></div>'
+    + '<div class="ld-comps">' + compChips + '</div>'
+    + '<div class="ld-search"><select id="laborDayC" name="c" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색">' + options(compOpts, cur.c || '') + '</select></div>'
     + '</div></form>';
-  openModal({ title: '출근 입력', body: body, foot: formFoot('저장', 'laborDayForm') });
+  var foot = '<div class="ld-foot-left">'
+    + '<button type="button" class="btn btn-ghost" data-action="labor-day-reset">초기화</button>'
+    + '<button type="button" class="btn btn-ghost" data-action="labor-copy-prev">' + icon('refresh', 14) + ' 이전 날과 동일</button>'
+    + '</div>'
+    + '<div class="ld-foot-right">'
+    + '<button type="button" class="btn btn-ghost" data-action="close-modal">취소</button>'
+    + '<button type="submit" form="laborDayForm" class="btn btn-primary" id="ldApply">공수 적용</button>'
+    + '</div>';
+  openModal({
+    title: fmtShort(iso) + ' · ' + w.name + ' 공수 입력',
+    titleHtml: '<span class="ld-d">' + esc(fmtShort(iso)) + '</span> · ' + esc(w.name) + ' 공수 입력',
+    subtitle: (d ? d.getFullYear() + '년 ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + WEEKDAYS[d.getDay()] + '요일' : fmtFull(iso)) + ' · 이번 달 출근현황',
+    headIcon: icon('calendar', 19),
+    cls: 'ld-modal',
+    body: body,
+    foot: foot,
+    footCls: 'ld-foot'
+  });
+  laborDayRecalc();
+  laborDaySyncComp();
 }
 function laborCopyPrev() {
   var form = document.getElementById('laborDayForm');
@@ -7208,27 +7438,28 @@ function laborCopyPrev() {
   if (!row || day <= 1) { toast('이전 날짜가 없습니다.', 'alert'); return; }
   var prev = row.days[String(day - 1)];
   if (!prev || !Number(prev.v)) { toast('이전 날에 입력된 공수가 없습니다.', 'alert'); return; }
-  var vEl = document.getElementById('laborDayV');
-  if (vEl) vEl.value = String(prev.v);
-  var cEl = form.elements.c;
+  var sp = laborDaySplit(prev.v);
+  var bEl = document.getElementById('laborDayBase');
+  var eEl = document.getElementById('laborDayExtra');
+  if (bEl) bEl.value = trimNum(sp.base);
+  if (eEl) eEl.value = trimNum(sp.extra);
+  var cEl = document.getElementById('laborDayC');
   if (cEl) { cEl.value = prev.c || ''; ssRefreshSelect(cEl); }
-  toast('이전 날(' + (day - 1) + '일) 공수를 불러왔습니다.');
-}
-function laborQuickValue(v) {
-  var el = document.getElementById('laborDayV');
-  if (el) el.value = v > 0 ? String(v) : '';
+  laborDaySyncComp();
+  laborDayRecalc();
+  toast('이전 날(' + (day - 1) + '일) 공수 ' + trimNum(prev.v) + '을 불러왔습니다.');
 }
 function saveLaborDayForm(form) {
   var workerId = form.getAttribute('data-worker');
   var day = Number(form.getAttribute('data-day'));
   var row = laborMonthRow(workerId);
   if (!row) { closeModal(); render(); return; }
-  var v = Number(fv(form, 'v'));
+  var s = laborDayRead();
   var c = fv(form, 'c');
-  if (!isFinite(v) || v <= 0) delete row.days[String(day)];
+  if (!(s.v > 0)) delete row.days[String(day)];
   else {
-    if (v > 3) v = 3;
-    v = Math.round(v * 1000) / 1000;
+    var v = Math.round(s.v * 1000) / 1000;
+    if (v > LABOR_DAY_MAX) v = LABOR_DAY_MAX;
     row.days[String(day)] = { v: v, c: c };
   }
   saveLabor(); closeModal(); render();
@@ -13602,7 +13833,10 @@ document.addEventListener('click', function (e) {
     case 'labor-del-worker': deleteLaborWorker(id); break;
     case 'labor-add-selected': laborAddSelectedWorkers(); break;
     case 'labor-day': openLaborDay(el.getAttribute('data-worker'), Number(el.getAttribute('data-day'))); break;
-    case 'labor-quick': laborQuickValue(Number(el.getAttribute('data-v'))); break;
+    case 'labor-day-base': laborDayPickBase(Number(el.getAttribute('data-v'))); break;
+    case 'labor-day-extra': laborDayPickExtra(Number(el.getAttribute('data-v'))); break;
+    case 'labor-day-comp': laborDayPickComp(el.getAttribute('data-c')); break;
+    case 'labor-day-reset': laborDayReset(); break;
     case 'labor-copy-prev': laborCopyPrev(); break;
     case 'labor-bulk-h': laborBulkHours(); break;
     case 'labor-bulk-c': laborBulkCompany(); break;
@@ -13673,6 +13907,7 @@ document.addEventListener('click', function (e) {
 document.addEventListener('change', function (e) {
   var el = e.target;
   if (!el || el.nodeType !== 1) return;
+  if (el.id === 'laborDayC') { laborDaySyncComp(); return; }
   /* 반복 설정 — 고른 규칙의 입력칸만 보이고, 등록 중이면 마감일도 규칙 날짜로 맞춘다 */
   if (el.hasAttribute && el.hasAttribute('data-recur-kind')) { applyRecurUI(el.form, true); return; }
   if (el.name === 'recurWeekday' || el.name === 'recurDay') { applyRecurUI(el.form, true); return; }
@@ -13845,6 +14080,8 @@ document.addEventListener('focusout', function (e) {
 document.addEventListener('input', function (e) {
   var el = e.target;
   if (!el || el.nodeType !== 1) return;
+  /* 노무비 날짜 칸: 기본 공수·추가 근무시간을 고치면 환산 결과를 바로 다시 그린다 */
+  if (el.id === 'laborDayBase' || el.id === 'laborDayExtra') { laborDayRecalc(); return; }
   if (el.getAttribute) {
     var vxField = el.getAttribute('data-vx');
     if (vxField) { vendorFormCalc(el.form); return; }
