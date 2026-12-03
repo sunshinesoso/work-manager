@@ -5690,7 +5690,7 @@ function laborAttFullView(m) {
     + '<select id="laborBulkC" data-ss="project" data-ss-placeholder="공사코드·발주처·공사명 검색" aria-label="일괄 공사">' + options(compOpts, compOpts[0][0]) + '</select>'
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-c" data-kind="rows" data-labor-btn="1" disabled>공사 지정</button>'
     + '<div class="sep"></div>'
-    + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-paid" data-kind="rows" data-labor-btn="1" disabled>' + icon('check', 14) + ' 정산완료</button>'
+    /* 정산완료(지급 처리)는 지급 부서 일이라 이 화면에서는 쓰지 않아 버튼을 두지 않는다. */
     + '<button class="btn btn-ghost btn-sm" data-action="labor-bulk-remove" data-kind="rows" data-labor-btn="1" disabled>' + icon('x', 14) + ' 출근부에서 제외</button>'
     + '<div class="sep"></div>'
     + '<span style="font-size:12px;font-weight:700;color:#475569">이전 날 복사</span>'
@@ -6067,8 +6067,8 @@ function laborLogCard(m) {
     + '<div class="labor-sec-head"><h3>' + icon('file', 17) + ' 작업일보 상세내역</h3>'
     + '<span class="sub">' + m.logs.length + '건 · 엑셀 양식 기준 12건까지 자동 확장</span>'
     + '<button class="btn btn-primary btn-sm" data-action="labor-new-log">' + icon('plus', 14) + ' 작업일보 추가</button></div>'
+    /* 작업일보는 근로자 작업일 체크해 전달하는 용도라 일괄 완료 버튼은 두지 않는다. */
     + '<div class="bulk-wrap">' + laborBulkBar('logs', m.logs.length, [
-      { action: 'labor-bulk-done', label: '일괄 완료', cls: 'btn-bulk-done', icon: 'check' },
       { action: 'labor-bulk-del', label: '일괄 삭제', cls: 'btn-bulk-del', icon: 'trash' }
     ]) + '</div>'
     + body + '</div>';
