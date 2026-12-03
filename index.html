@@ -2249,7 +2249,8 @@ function taskSort(a, b) {
 }
 function todayTasks() {
   var today = todayISO();
-  return db.tasks.filter(function (t) { return t.due === today; })
+  /* 오늘 마감이면서 아직 완료되지 않은 업무만 — 완료하면 목록에서 빠지고 '완료 업무' 카드로 이동 */
+  return db.tasks.filter(function (t) { return t.due === today && !isDone(t); })
     .sort(function (a, b) {
       return cmpDue(a, b) || statusRank(a) - statusRank(b) || (a.createdAt < b.createdAt ? -1 : 1);
     });
@@ -2479,7 +2480,7 @@ function viewDashboard() {
     + summaryCard('완료 업무', s.done, 'check-circle', 'violet')
     + '</section>'
     + '<section class="dash-row2">' + todayCard() + todoCard() + '</section>'
-    + '<section class="dash-row3">' + weekCard() + donutCard() + doneCard() + '</section>';
+    + '<section class="dash-row3">' + doneCard() + weekCard() + donutCard() + '</section>';
 }
 function bannerHTML() {
   return '<div class="card banner">'
@@ -2584,7 +2585,8 @@ function doneRow(t) {
   var where = siteName(t.siteId) || projectName(t.projectId) || '';
   var when = t.completedAt ? ('완료 ' + fmtDone(t.completedAt)) : (t.due ? ('마감 ' + fmtDue(t)) : '');
   return '<div class="list-row done-row" data-action="edit-task" data-id="' + t.id + '">'
-    + '<span class="done-check">' + icon('check', 13) + '</span>'
+    + '<input type="checkbox" class="chk done-chk" data-action="toggle-task" data-id="' + t.id + '" checked'
+    + ' title="체크를 해제하면 완료가 취소됩니다" aria-label="' + esc(t.title) + ' 완료 취소">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
     + (where ? '<span class="done-where" title="' + esc(where) + '">' + esc(where) + '</span>' : '')
     + typeBadge(t.type)
@@ -2606,7 +2608,7 @@ function doneCard() {
     + '<div class="card-head light">'
     + '<div class="head-icon soft-green">' + icon('check-circle', 20) + '</div>'
     + '<div class="head-text"><h2>완료 업무 <span class="count green-count">' + list.length + '건</span></h2>'
-    + '<div class="head-sub">항목을 누르면 업무를 열어 확인·수정할 수 있습니다.</div></div>'
+    + '<div class="head-sub">체크를 해제하면 완료가 취소되고 다시 할 일로 돌아갑니다.</div></div>'
     + '<button class="link" data-action="done-tasks">전체 보기 ' + icon('chevron-right', 14) + '</button>'
     + '</div>'
     + '<div class="list">' + body + '</div>'
