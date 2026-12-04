@@ -110,7 +110,6 @@ ul{margin:0;padding:0;list-style:none}
 .badge{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:700;padding:4px 9px;border-radius:7px;white-space:nowrap;line-height:1.25}
 .badge.blue{background:#EAF1FE;color:#2563EB}
 .badge.personal{background:#F1EDFE;color:#7C3AED}
-.badge.company{background:#EAF1FE;color:#2563EB}
 .badge.green{background:#E6F7EE;color:#15803D}
 .badge.red{background:#FDECEC;color:#DC2626}
 .badge.gray{background:#F1F4F9;color:#64748B}
@@ -333,8 +332,8 @@ ul{margin:0;padding:0;list-style:none}
 .cal-cell.today{background:#F4F8FF;box-shadow:inset 0 0 0 2px #C4D9FA}
 .cal-cell.today .cal-date{background:#2563EB;color:#fff}
 .chip{display:block;font-size:11px;font-weight:700;border-radius:6px;padding:3px 6px;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.4}
-.chip.event-company{background:#EAF1FE;color:#1D4ED8}
-.chip.event-personal{background:#F3EEFE;color:#6D28D9}
+.chip.event{background:#EAF1FE;color:#1D4ED8}
+.chip.event.is-done{opacity:.55;text-decoration:line-through}
 .chip.task{background:#F1F5F9;color:#475569;border-left:3px solid #94A3B8}
 .chip.task.done{opacity:.55;text-decoration:line-through}
 .chip.task.overdue{background:#FFF1F1;color:#B91C1C;border-left-color:#EF4444}
@@ -2563,11 +2562,6 @@ function toast(msg, kind) {
 function badge(cls, text) {
   return '<span class="badge ' + cls + '">' + esc(text) + '</span>';
 }
-function typeBadge(type) {
-  return type === 'personal'
-    ? '<span class="badge personal">' + icon('user', 12) + '개인</span>'
-    : '<span class="badge company">' + icon('building', 12) + '회사</span>';
-}
 function statusBadge(status) {
   var s = TASK_STATUS[status] || TASK_STATUS.waiting;
   return badge(s.cls, s.label);
@@ -2780,7 +2774,7 @@ function weekCard() {
     var cls = 'week-row' + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '') + (iso === today ? ' hl' : '');
     var items = [];
     db.events.filter(function (e) { return e.date === iso; }).forEach(function (e) {
-      items.push({ kind: 'event', id: e.id, title: e.title, type: e.type });
+      items.push({ kind: 'event', id: e.id, title: e.title });
     });
     db.tasks.filter(function (t) { return t.due === iso; }).sort(taskSort).forEach(function (t) {
       items.push({ kind: 'task', id: t.id, title: t.title, type: t.type, done: isDone(t), overdue: isOverdue(t), recur: !!recurrenceOf(t), time: isTimeHM(t.dueTime) ? fmtTime(t.dueTime) : '' });
@@ -2795,7 +2789,6 @@ function weekCard() {
       rows += '<button class="' + cls + '" data-action="' + (it.kind === 'task' ? 'edit-task' : 'edit-event') + '" data-id="' + it.id + '">'
         + '<span class="week-date">' + (idx === 0 ? fmtShort(iso) : '') + '</span>'
         + '<span class="week-title ' + (it.done ? 'done' : '') + '">' + (it.time ? '<span class="week-time">' + esc(it.time) + '</span>' : '') + (it.recur ? '🔁 ' : '') + esc(it.title) + (it.overdue ? ' <b class="t-red" style="font-size:11px">지연</b>' : '') + '</span>'
-        + (it.kind === 'event' ? typeBadge(it.type) : '')
         + '</button>';
     });
     if (items.length > 2) {
@@ -3383,8 +3376,7 @@ function viewCalendar() {
     + '<button class="icon-sm" data-action="cal-next" aria-label="다음 달">' + icon('chevron-right', 16) + '</button>'
     + '<button class="btn btn-ghost btn-sm" data-action="cal-today">오늘</button>'
     + '<div class="spacer"></div>'
-    + '<div class="cal-legend"><span><i style="background:#2563EB"></i>회사 일정</span>'
-    + '<span><i style="background:#7C3AED"></i>개인 일정</span>'
+    + '<div class="cal-legend"><span><i style="background:#2563EB"></i>일정</span>'
     + '<span><i style="background:#94A3B8"></i>업무 마감</span>'
     + '<span><i style="background:#EF4444"></i>지연 업무</span></div>'
     + '</div>'
@@ -3398,7 +3390,6 @@ function eventListRow(e) {
     + bulkCheckbox('events', e.id, e.title)
     + '<span class="week-date">' + fmtShort(e.date) + '</span>'
     + '<span class="task-title" title="' + esc(e.title) + '">' + esc(e.title) + '</span>'
-    + typeBadge(e.type)
     + (done ? badge('green', '완료') : '')
     + '<button class="icon-sm" data-action="edit-event" data-id="' + e.id + '" aria-label="수정">' + icon('edit', 15) + '</button>'
     + '<button class="icon-sm danger" data-action="del-event" data-id="' + e.id + '" aria-label="삭제">' + icon('trash', 15) + '</button>'
@@ -3410,7 +3401,7 @@ function calCell(iso, monthIdx) {
   var dow = d.getDay();
   var items = [];
   db.events.filter(function (e) { return e.date === iso; }).sort(function (a, b) { return a.title < b.title ? -1 : 1; }).forEach(function (e) {
-    items.push('<span class="chip event-' + e.type + (e.done ? ' is-done' : '') + '">' + esc(e.title) + '</span>');
+    items.push('<span class="chip event' + (e.done ? ' is-done' : '') + '">' + esc(e.title) + '</span>');
   });
   db.tasks.filter(function (t) { return t.due === iso; }).sort(taskSort).forEach(function (t) {
     var cls = 'chip task' + (isDone(t) ? ' done' : '') + (isOverdue(t) ? ' overdue' : '');
@@ -4556,12 +4547,11 @@ function saveDocForm(form) {
 function openEventModal(id, presetDate) {
   var e = id ? byId(db.events, id) : null;
   if (id && !e) return;
-  var d = e || { title: '', date: presetDate || todayISO(), type: 'company', projectId: '', memo: '' };
+  var d = e || { title: '', date: presetDate || todayISO(), projectId: '', memo: '' };
   var body = '<form id="eventForm" class="modal-body" data-id="' + (e ? e.id : '') + '" novalidate><div class="form-grid">'
     + '<div class="f full"><label>일정명 <span class="req">*</span></label>'
     + '<input name="title" maxlength="100" value="' + esc(d.title) + '" placeholder="예) 발주처 미팅"></div>'
     + '<div class="f"><label>날짜 <span class="req">*</span></label><input type="date" name="date" value="' + esc(d.date) + '"></div>'
-    + '<div class="f"><label>구분</label><select name="type">' + options([['company', '회사'], ['personal', '개인']], d.type) + '</select></div>'
     + '<div class="f"><label>프로젝트</label><select name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select></div>'
     + newProjectField()
     + '<div class="f full"><label>메모</label><textarea name="memo" maxlength="500" placeholder="장소·준비물 등">' + esc(d.memo) + '</textarea></div>'
@@ -4575,7 +4565,11 @@ function saveEventForm(form) {
   if (!title) return fieldError(form, 'title', '일정명을 입력해 주세요.');
   var date = fv(form, 'date');
   if (!isISODate(date)) return fieldError(form, 'date', '날짜를 선택해 주세요.');
-  var payload = { title: title, date: date, type: fv(form, 'type') === 'personal' ? 'personal' : 'company', projectId: resolveProjectPick(form, fv(form, 'projectId'), ''), memo: fv(form, 'memo'), done: !!(form.elements.done && form.elements.done.checked) };
+  var prev = id ? byId(db.events, id) : null;
+  var payload = { title: title, date: date,
+    /* 구분(회사/개인)은 화면에서 뺐다. 예전 일정의 값은 그대로 두고 새 일정만 기본값으로 저장한다 */
+    type: prev && (prev.type === 'personal' || prev.type === 'company') ? prev.type : 'company',
+    projectId: resolveProjectPick(form, fv(form, 'projectId'), ''), memo: fv(form, 'memo'), done: !!(form.elements.done && form.elements.done.checked) };
   if (id) {
     var e = byId(db.events, id);
     if (!e) { closeModal(); render(); return; }
@@ -4668,11 +4662,11 @@ function openSiteDetail(id) {
 }
 function openDayModal(iso) {
   var events = db.events.filter(function (e) { return e.date === iso; }).sort(function (a, b) {
-    return a.type === b.type ? (a.title < b.title ? -1 : 1) : (a.type === 'company' ? -1 : 1);
+    return a.title < b.title ? -1 : 1;
   });
   var tasks = db.tasks.filter(function (t) { return t.due === iso; }).sort(taskSort);
   var evRows = events.map(function (e) {
-    return '<div class="detail-row">' + (e.type === 'personal' ? badge('personal', '개인') : badge('company', '회사'))
+    return '<div class="detail-row">'
       + '<span class="t">' + esc(e.title) + '</span>'
       + '<button class="icon-sm" data-action="edit-event" data-id="' + e.id + '" aria-label="일정 수정">' + icon('edit', 14) + '</button>'
       + '<button class="icon-sm danger" data-action="del-event" data-id="' + e.id + '" aria-label="일정 삭제">' + icon('trash', 14) + '</button></div>';
