@@ -167,7 +167,6 @@ ul{margin:0;padding:0;list-style:none}
 .card-head.light .count{color:#DC2626;font-size:16px}
 .card-head.light .count.green-count{color:#16A34A}
 .done-check{width:20px;height:20px;border-radius:6px;background:#E6F7EE;color:#16A34A;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
-.done-where{font-size:11.5px;font-weight:700;color:#64748B;background:#F1F5F9;border-radius:99px;padding:3px 9px;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .done-date{font-size:11.5px;font-weight:700;color:#94A3B8;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .head-sub{font-size:12.5px;color:#A9BAD4;margin-top:3px}
 .card-head.light .head-sub{color:#94A3B8}
@@ -995,7 +994,6 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .trv-move[disabled]{opacity:.3;cursor:default}
 @media (max-width:640px){.trv-drag{width:26px;height:34px;font-size:16px}.trv-row-tools{gap:0}}
 .trv-staff-detail{min-width:1080px}
-.dash-row3 .done-where{max-width:120px}
 
 /* ============ responsive ============ */
 @media (max-width:1480px){
@@ -2724,13 +2722,11 @@ function doneTasks() {
   });
 }
 function doneRow(t) {
-  var where = siteName(t.siteId) || projectName(t.projectId) || '';
   var when = t.completedAt ? ('완료 ' + fmtDone(t.completedAt)) : (t.due ? ('마감 ' + fmtDue(t)) : '');
   return '<div class="list-row done-row" data-action="edit-task" data-id="' + t.id + '">'
     + '<input type="checkbox" class="chk done-chk" data-action="toggle-task" data-id="' + t.id + '" checked'
     + ' title="체크를 해제하면 완료가 취소됩니다" aria-label="' + esc(t.title) + ' 완료 취소">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
-    + (where ? '<span class="done-where" title="' + esc(where) + '">' + esc(where) + '</span>' : '')
     + clientBadge(t)
     + (when ? '<span class="done-date">' + icon('calendar', 12) + ' ' + when + '</span>' : '')
     + '</div>';
