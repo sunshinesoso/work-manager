@@ -441,6 +441,51 @@ ul{margin:0;padding:0;list-style:none}
 .recur-hint{font-size:11px;font-weight:600;color:#7C8BA3;line-height:1.5}
 .recur-hint b{color:#1D4ED8;font-weight:800}
 .badge.recur{background:#F1EDFE;color:#7C3AED}
+/* ===== 결재선 (서류 위치) ===== */
+.modal.appr-modal{max-width:640px}
+.approve{margin-top:2px;border:1px solid #DCE7F9;background:linear-gradient(180deg,#F8FBFF 0%,#FBFDFF 100%);border-radius:14px;padding:14px 14px 13px}
+.ap-head{display:flex;align-items:center;gap:8px;margin-bottom:11px;flex-wrap:wrap;row-gap:6px}
+.ap-title{font-size:12.5px;font-weight:800;color:#1E3A66;letter-spacing:-.1px;display:flex;align-items:center;gap:6px}
+.ap-title .opt{font-size:11px;font-weight:600;color:#93A4BE}
+.ap-preview{margin-left:auto;display:flex;align-items:center;gap:6px}
+.ap-preview .ap-prev-label{font-size:10.5px;font-weight:700;color:#9AA8BA}
+.ap-prev-none{font-size:10.5px;font-weight:700;color:#A3B0C2}
+.ap-steps{display:flex;align-items:center;flex-wrap:wrap;row-gap:6px}
+.schip{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 9px;border-radius:9px;border:1px solid #E2E8F0;background:#fff;font-family:inherit;font-size:12px;font-weight:700;color:#64748B;white-space:nowrap;flex:0 0 auto;letter-spacing:-.2px;cursor:pointer;transition:.15s}
+.schip:hover{border-color:#9CBDF7;color:#1D4ED8}
+.schip .sdot{width:16px;height:16px;border-radius:50%;background:#F1F4F9;color:#9AA8BA;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.schip.done{border-color:#C9EBD8;background:#F5FCF8;color:#15803D}
+.schip.done .sdot{background:#16A34A;color:#fff}
+.schip.cur{border-color:#2563EB;background:#EAF1FE;color:#1D4ED8;box-shadow:0 0 0 3px rgba(37,99,235,.13);font-weight:800}
+.schip.cur .sdot{background:#2563EB;color:#fff}
+.schip.none{color:#94A3B8;border-style:dashed}
+.schip.none.cur{border-style:solid;border-color:#94A3B8;background:#F8FAFC;color:#475569;box-shadow:0 0 0 3px rgba(148,163,184,.16)}
+.schip.none.cur .sdot{background:#94A3B8;color:#fff}
+.sbar{height:2px;border-radius:2px;background:#E4EAF3;flex:1 1 6px;min-width:6px;margin:0 5px}
+.sbar.done{background:#8FD0AC}
+.sdiv{width:1px;height:22px;background:#DBE3EE;margin:0 8px;flex:0 0 auto}
+.ap-hint{margin-top:9px;font-size:11px;font-weight:600;color:#94A3B8;display:flex;align-items:flex-start;gap:5px;line-height:1.45}
+.ap-hint .ic{flex:0 0 auto;margin-top:1px}
+.ap-fields{display:flex;gap:8px;margin-top:11px;flex-wrap:wrap}
+.ap-fields .f{gap:5px}
+.ap-fields .f.date{flex:0 0 152px}
+.ap-fields .f.memo{flex:1 1 160px}
+.ap-fields .f label{font-size:11px;color:#7C8BA3;font-weight:700}
+.ap-fields .f input{height:34px;font-size:12.5px;border-radius:9px}
+.ap-fields .f.date input{font-weight:700;font-variant-numeric:tabular-nums}
+/* 목록·대시보드 제목 옆 결재 뱃지 */
+.doc-badge{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px 0 6px;border-radius:7px;font-size:11px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;flex:0 0 auto}
+.doc-badge .ic{width:13px;height:13px;flex:0 0 auto}
+.doc-badge.st-write{background:#F1F4F9;color:#64748B}
+.doc-badge.st-ing{background:#EAF1FE;color:#2563EB}
+.doc-badge.st-ing2{background:#EAF1FE;color:#1D4ED8}
+.doc-badge.st-final{background:#E6F7EE;color:#15803D}
+@media (max-width:760px){
+  .ap-steps{row-gap:6px}
+  .sbar,.sdiv{display:none}
+  .schip{height:30px;padding:0 8px;font-size:11.5px;margin-right:4px}
+  .ap-fields .f.date{flex:1 1 100%}
+}
 .list-time{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#2563EB;background:#EFF6FF;border:1px solid #DCE9FB;border-radius:8px;padding:3px 8px;white-space:nowrap}
 .due-sub{font-size:11px;font-weight:700;color:#64748B;margin-top:2px;white-space:nowrap}
 .week-time{font-size:10.5px;font-weight:800;color:#2563EB;background:#EFF6FB;border-radius:5px;padding:1px 5px;margin-right:4px}
@@ -1403,6 +1448,24 @@ var TASK_STATUS = {
   waiting: { label: '대기', cls: 'gray' },
   done: { label: '완료', cls: 'green' }
 };
+/* 결재선(서류 위치) — 단계 순서대로. none 은 '해당 없음'(목록에 뱃지 없음) */
+var APPROVAL_STAGES = [
+  { key: 'none', label: '해당 없음' },
+  { key: 'write', label: '작성완료' },
+  { key: 'director', label: '이사' },
+  { key: 'vp', label: '부사장' },
+  { key: 'ceo', label: '대표' },
+  { key: 'handoff', label: '관리팀 전달' }
+];
+/* 목록·대시보드 제목 옆 뱃지 — 결재 중(이사·부사장·대표)은 파랑, 관리팀 전달은 초록, 작성완료는 회색 */
+var APPROVAL_BADGE = {
+  write: { label: '작성완료', cls: 'st-write' },
+  director: { label: '이사 결재중', cls: 'st-ing' },
+  vp: { label: '부사장 결재중', cls: 'st-ing' },
+  ceo: { label: '대표 결재중', cls: 'st-ing2' },
+  handoff: { label: '관리팀 전달', cls: 'st-final' }
+};
+var APPROVAL_APPROVERS = ['director', 'vp', 'ceo'];
 var DOC_STATUS = {
   writing: { label: '작성중', cls: 'gray' },
   submitted: { label: '제출완료', cls: 'green' },
@@ -1607,6 +1670,15 @@ function recurrenceBadge(t) {
   if (!r) return '';
   return '<span class="badge recur" title="반복 업무 · ' + esc(recurrenceLabel(r)) + '">🔁 ' + esc(recurrenceLabel(r)) + '</span>';
 }
+/* 목록·대시보드 제목 옆 결재 뱃지 — 결재선이 '해당 없음' 이면 아무것도 그리지 않는다 */
+function approvalBadge(t) {
+  var a = approvalOf(t);
+  var b = APPROVAL_BADGE[a.stage];
+  if (!b) return '';
+  var tip = b.label + (a.date ? ' · ' + fmtShort(a.date) : '') + (a.memo ? ' · ' + a.memo : '');
+  return '<span class="doc-badge ' + b.cls + '" title="' + esc(tip) + '">'
+    + icon(a.stage === 'handoff' ? 'file-check' : 'file', 13) + esc(b.label) + '</span>';
+}
 /* 달력 칩·주간 목록처럼 좁은 곳에 쓰는 표시 */
 function recurrenceMark(t) { return recurrenceOf(t) ? '🔁 ' : ''; }
 /* 그 달의 마지막 날 (month 는 0부터) */
@@ -1746,6 +1818,8 @@ var ICONS = {
   layers: '<path d="M12 3 3 7.8l9 4.8 9-4.8L12 3Z"/><path d="M3 12.4l9 4.8 9-4.8"/><path d="M3 16.9l9 4.8 9-4.8"/>',
   crane: '<path d="M7 21.5V4.5"/><path d="M2.5 4.5h17"/><path d="M7 4.5l3.6-2.7"/><path d="M7 9l3 2.8M10 9l-3 2.8M7 14.4l3 2.8M10 14.4l-3 2.8"/><path d="M15.5 4.5v3.9"/><rect x="13.4" y="8.4" width="4.2" height="3.2" rx="0.6"/><path d="M3.5 21.5h7"/><path d="M20 4.5v2.4"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+  'file-check': '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5"/><path d="m9 15.2 1.8 1.8 3.4-3.7"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
   calendar: '<rect x="3.2" y="5" width="17.6" height="15.8" rx="2.2"/><path d="M8 3v4M16 3v4M3.2 10h17.6"/>',
   chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16.5v-4"/><path d="M12.5 16.5V8.5"/><path d="M17 16.5v-6.5"/>',
   settings: '<circle cx="12" cy="12" r="3.1"/><path d="M12 2.6v3M12 18.4v3M2.6 12h3M18.4 12h3M5.4 5.4l2.1 2.1M16.5 16.5l2.1 2.1M18.6 5.4l-2.1 2.1M7.5 16.5l-2.1 2.1"/>',
@@ -1856,9 +1930,33 @@ function normTask(t) {
     recurrence: normRecurrence(t.recurrence),
     recurrenceSpawned: safeRef(t.recurrenceSpawned),
     sourceTaskId: safeRef(t.sourceTaskId),
+    /* 결재선(서류 위치) — 없거나 'none' 이면 해당 없음 */
+    approval: normApproval(t.approval),
     createdAt: str(t.createdAt) || new Date().toISOString()
   };
 }
+/* 결재 단계 이름 찾기 — 모르는 값은 '해당 없음' */
+function approvalStageMeta(key) {
+  for (var i = 0; i < APPROVAL_STAGES.length; i++) if (APPROVAL_STAGES[i].key === key) return APPROVAL_STAGES[i];
+  return APPROVAL_STAGES[0];
+}
+function approvalStageIndex(key) {
+  for (var i = 0; i < APPROVAL_STAGES.length; i++) if (APPROVAL_STAGES[i].key === key) return i;
+  return 0;
+}
+/* 예전 데이터·백업 파일에 approval 이 없어도 안전하게 읽는다 */
+function normApproval(a) {
+  a = a || {};
+  var key = str(a.stage).trim();
+  if (key === 'writing') key = 'write';           /* 초기 시안 이름('작성중') 호환 */
+  if (!APPROVAL_BADGE[key]) key = 'none';
+  return {
+    stage: key,
+    date: isISODate(a.date) ? a.date : '',
+    memo: str(a.memo).slice(0, 120)
+  };
+}
+function approvalOf(t) { return normApproval(t && t.approval); }
 /* 여러 이름의 날짜 값 중 첫 번째 정상 날짜를 쓴다 (예전 이름의 데이터도 그대로 살린다) */
 function firstISO() {
   for (var i = 0; i < arguments.length; i++) if (isISODate(arguments[i])) return arguments[i];
@@ -1971,7 +2069,7 @@ var ui = {
   weekOffset: 0,
   calMonth: null,
   dashMonth: null,
-  task: { q: '', status: 'all', type: 'all', site: 'all', month: 'all' },
+  task: { q: '', status: 'all', type: 'all', site: 'all', month: 'all', approval: 'all' },
   project: { q: '', status: 'all' },
   projectView: { mode: 'list', sort: 'no', dir: 'asc' },
   doc: { q: '', site: 'all', cat: 'all', status: 'all' },
@@ -2547,6 +2645,7 @@ function todayRow(t) {
   return '<div class="list-row ' + (done ? 'is-done' : '') + '" data-action="edit-task" data-id="' + t.id + '">'
     + '<input type="checkbox" class="chk" data-action="toggle-task" data-id="' + t.id + '" ' + (done ? 'checked' : '') + ' aria-label="' + esc(t.title) + ' 완료 처리">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
+    + approvalBadge(t)
     + typeBadge(t.type)
     + when
     + '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>'
@@ -2579,6 +2678,7 @@ function todoRow(t) {
   return '<div class="list-row" data-action="edit-task" data-id="' + t.id + '">'
     + '<input type="checkbox" class="chk" data-action="toggle-task" data-id="' + t.id + '" aria-label="' + esc(t.title) + ' 완료 처리">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
+    + approvalBadge(t)
     + typeBadge(t.type)
     + (t.due ? todoDueBadge(t) : statusBadge(t.status))
     + '</div>';
@@ -2781,6 +2881,13 @@ function filteredTasks() {
     } else if (ui.task.status !== 'all' && t.status !== ui.task.status) {
       return false;
     }
+    /* 전체 결재 필터 — 결재 중(이사·부사장·대표)과 단계별 서류만 모아 본다 */
+    if (ui.task.approval !== 'all') {
+      var apStage = approvalOf(t).stage;
+      if (ui.task.approval === 'ing') {
+        if (APPROVAL_APPROVERS.indexOf(apStage) < 0) return false;
+      } else if (apStage !== ui.task.approval) return false;
+    }
     if (q) {
       var hay = (t.title + ' ' + (t.note || '') + ' ' + siteName(t.siteId) + ' ' + projectName(t.projectId)).toLowerCase();
       if (hay.indexOf(q) < 0) return false;
@@ -2817,8 +2924,11 @@ function viewTasks() {
     + '<select data-filter="task.type" aria-label="구분 필터">'
     + options([['all', '전체 구분'], ['company', '회사'], ['personal', '개인']], ui.task.type)
     + '</select>'
+    + '<select data-filter="task.approval" aria-label="결재 필터">'
+    + options([['all', '전체 결재'], ['ing', '결재 중'], ['write', '작성완료'], ['director', '이사 결재중'], ['vp', '부사장 결재중'], ['ceo', '대표 결재중'], ['handoff', '관리팀 전달']], ui.task.approval)
+    + '</select>'
     + '<select data-filter="task.site" aria-label="현장 필터">' + options(sitePairs, ui.task.site) + '</select>'
-    + (ui.task.q || ui.task.status !== 'all' || ui.task.type !== 'all' || ui.task.site !== 'all' || monthActive
+    + (ui.task.q || ui.task.status !== 'all' || ui.task.type !== 'all' || ui.task.site !== 'all' || ui.task.approval !== 'all' || monthActive
       ? '<button class="link" data-action="reset-task-filter">필터 초기화</button>' : '')
     + '<div class="spacer"></div>'
     + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건</span>'
@@ -2873,6 +2983,7 @@ function taskTableRow(t) {
     + '<td class="sel-cell">' + bulkCheckbox('tasks', t.id, t.title) + '</td>'
     + '<td><div class="cell-title"><span class="txt" title="' + esc(t.title) + '">' + esc(t.title) + '</span>'
     + recurrenceBadge(t)
+    + approvalBadge(t)
     + (t.note ? '<span class="muted" title="' + esc(t.note) + '">' + icon('file', 13) + '</span>' : '') + '</div>'
     + (isDone(t) && t.completedAt ? '<div class="due-sub">' + icon('check', 11) + ' 완료 ' + esc(fmtDone(t.completedAt)) + '</div>' : '') + '</td>'
     + '<td>' + typeBadge(t.type) + '</td>'
@@ -3846,6 +3957,73 @@ function applyTaskSiteHint(form, linked) {
     ? '이 프로젝트에 연결된 현장입니다.'
     : (linked.length ? '이 프로젝트에 연결된 현장 ' + linked.length + '곳입니다.' : '이 프로젝트에 연결된 현장이 없습니다.');
 }
+/* ------------------------- 결재선 (서류 위치) ------------------------- */
+/* 단계 칸 — 누르면 그 자리로 저장되고 앞 단계는 ✓ 로 바뀐다 */
+function approvalStepsHTML(stage) {
+  var cur = approvalStageIndex(stage);
+  var check = '<svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var out = '';
+  APPROVAL_STAGES.forEach(function (s, i) {
+    if (i === 1) out += '<span class="sdiv"></span>';
+    if (i > 1) out += '<span class="sbar' + (cur >= i ? ' done' : '') + '"></span>';
+    var cls = 'schip';
+    if (s.key === 'none') cls += ' none';
+    if (i > 0 && cur > 0 && i < cur) cls += ' done';
+    if (i === cur) cls += ' cur';
+    var dot;
+    if (i === 0) dot = '–';
+    else if (cur > 0 && i < cur) dot = check;
+    else dot = String(i);
+    out += '<button type="button" class="' + cls + '" data-action="set-approval-stage" data-stage="' + s.key + '" aria-pressed="' + (i === cur ? 'true' : 'false') + '" title="' + esc(s.label) + ' 단계로 표시">'
+      + '<span class="sdot">' + dot + '</span>' + esc(s.label) + '</button>';
+  });
+  return out;
+}
+function approvalPreviewHTML(stage) {
+  var b = APPROVAL_BADGE[stage];
+  if (!b) return '<span class="ap-prev-none">해당 없음 · 뱃지 없음</span>';
+  return '<span class="doc-badge ' + b.cls + '">' + icon(stage === 'handoff' ? 'file-check' : 'file', 13) + esc(b.label) + '</span>';
+}
+function approvalSectionHTML(d) {
+  var a = normApproval(d && d.approval);
+  return '<div class="f full"><div class="approve">'
+    + '<div class="ap-head">'
+    + '<div class="ap-title">결재선 <span class="opt">(서류 위치)</span></div>'
+    + '<div class="ap-preview"><span class="ap-prev-label">목록 표시</span><span data-ap-preview>' + approvalPreviewHTML(a.stage) + '</span></div>'
+    + '</div>'
+    + '<input type="hidden" name="approvalStage" value="' + esc(a.stage) + '">'
+    + '<div class="ap-steps" data-ap-steps>' + approvalStepsHTML(a.stage) + '</div>'
+    + '<div class="ap-hint">' + icon('info', 12)
+    + '<span>단계를 한 번 누르면 그 자리로 저장되고, 앞 단계는 자동으로 완료(✓) 처리됩니다.</span></div>'
+    + '<div class="ap-fields">'
+    + '<div class="f date"><label for="taskApprovalDate">전달일</label>'
+    + '<input id="taskApprovalDate" type="date" name="approvalDate" value="' + esc(a.date) + '"></div>'
+    + '<div class="f memo"><label for="taskApprovalMemo">전달 메모</label>'
+    + '<input id="taskApprovalMemo" type="text" name="approvalMemo" maxlength="120" value="' + esc(a.memo) + '" placeholder="예) 부사장님께 전달 (12/4 오전 인수인계)"></div>'
+    + '</div></div></div>';
+}
+/* 단계를 골랐을 때 단계 칸·미리보기 뱃지·전달일을 그 자리에서 갱신 */
+function applyApprovalUI(form) {
+  if (!form || !form.querySelector) return;
+  var hid = form.elements ? form.elements.approvalStage : null;
+  var stage = hid ? str(hid.value) : 'none';
+  var steps = form.querySelector('[data-ap-steps]');
+  if (steps) steps.innerHTML = approvalStepsHTML(stage);
+  var prev = form.querySelector('[data-ap-preview]');
+  if (prev) prev.innerHTML = approvalPreviewHTML(stage);
+}
+/* 폼에 담긴 결재선 읽기 — 해당 없음이면 뱃지 없이 저장 */
+function approvalFromForm(form) {
+  if (!form || !form.elements) return null;
+  var hid = form.elements.approvalStage;
+  var stage = hid ? str(hid.value) : 'none';
+  if (!APPROVAL_BADGE[stage]) stage = 'none';
+  var dateEl = form.elements.approvalDate;
+  var memoEl = form.elements.approvalMemo;
+  var date = dateEl ? str(dateEl.value).trim() : '';
+  var memo = memoEl ? str(memoEl.value).trim() : '';
+  return { stage: stage, date: isISODate(date) ? date : '', memo: memo.slice(0, 120) };
+}
 function openTaskModal(id, preset) {
   var t = id ? byId(db.tasks, id) : null;
   if (id && !t) return;
@@ -3896,12 +4074,13 @@ function openTaskModal(id, preset) {
     + '<span class="f-hint" data-site-hint></span></div>'
     + '<div class="f"><label for="taskProject">프로젝트</label><select id="taskProject" name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select></div>'
     + newProjectField()
+    + approvalSectionHTML(d)
     + '<div class="f full"><div class="f-label-row"><label for="taskNote">메모</label>'
     + '<button type="button" class="note-clear" data-action="clear-note" title="메모 내용을 한 번에 지웁니다" aria-label="메모 지우기">'
     + icon('x', 12) + ' 메모 지우기</button></div>'
     + '<textarea id="taskNote" name="note" class="note-area" maxlength="1000" rows="7" placeholder="업무에 필요한 내용을 편하게 적어 두세요.&#10;예) 발주처 담당자 연락처, 준비 서류, 현장 상황, 협의 내용">' + esc(d.note) + '</textarea></div>'
     + '</div></form>';
-  openModal({ title: t ? '업무 수정' : '업무 등록', body: body, foot: formFoot(t ? '저장' : '등록', 'taskForm') });
+  openModal({ title: t ? '업무 수정' : '업무 등록', body: body, foot: formFoot(t ? '저장' : '등록', 'taskForm'), cls: 'appr-modal' });
   var form = document.getElementById('taskForm');
   if (form) {
     updateRecurHint(form);
@@ -3985,7 +4164,8 @@ function saveTaskForm(form) {
     siteId: siteId,
     projectId: projectId,
     note: fv(form, 'note'),
-    recurrence: recurrenceFromForm(form)
+    recurrence: recurrenceFromForm(form),
+    approval: approvalFromForm(form)
   };
   if (id) {
     var t = prev;
@@ -13804,6 +13984,19 @@ document.addEventListener('click', function (e) {
       projectId: el.getAttribute('data-project') || ''
     }); break;
     case 'edit-task': openTaskModal(id); break;
+    case 'set-approval-stage': {
+      var apForm = el.closest ? el.closest('form') : null;
+      if (!apForm || !apForm.elements) break;
+      var apHid = apForm.elements.approvalStage;
+      var apKey = el.getAttribute('data-stage') || 'none';
+      if (!APPROVAL_BADGE[apKey]) apKey = 'none';
+      if (apHid) apHid.value = apKey;
+      /* 단계를 고르면 전달일을 비워 두지 않고 오늘로 채운다(직접 적은 날짜는 그대로) */
+      var apDate = apForm.elements.approvalDate;
+      if (apDate && apKey !== 'none' && !isISODate(apDate.value)) apDate.value = todayISO();
+      applyApprovalUI(apForm);
+      break;
+    }
     case 'del-task': deleteTask(id); break;
     case 'new-project': openProjectModal(); break;
     case 'clear-note': {
@@ -13861,7 +14054,7 @@ document.addEventListener('click', function (e) {
       render(); break;
     }
     case 'cal-today': ui.calMonth = new Date(); render(); break;
-    case 'reset-task-filter': ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: 'all' }; render(); break;
+    case 'reset-task-filter': ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: 'all', approval: 'all' }; render(); break;
     case 'reset-doc-filter': ui.doc = { q: '', site: 'all', cat: 'all', status: 'all' }; render(); break;
     case 'bulk-complete': bulkComplete(el.getAttribute('data-bulk')); break;
     case 'bulk-delete': bulkDelete(el.getAttribute('data-bulk')); break;
