@@ -2882,11 +2882,12 @@ function filteredTasks() {
       return false;
     }
     /* 전체 결재 필터 — 결재 중(이사·부사장·대표)과 단계별 서류만 모아 본다 */
-    if (ui.task.approval !== 'all') {
+    var apFilter = ui.task.approval || 'all';
+    if (apFilter !== 'all') {
       var apStage = approvalOf(t).stage;
-      if (ui.task.approval === 'ing') {
+      if (apFilter === 'ing') {
         if (APPROVAL_APPROVERS.indexOf(apStage) < 0) return false;
-      } else if (apStage !== ui.task.approval) return false;
+      } else if (apStage !== apFilter) return false;
     }
     if (q) {
       var hay = (t.title + ' ' + (t.note || '') + ' ' + siteName(t.siteId) + ' ' + projectName(t.projectId)).toLowerCase();
@@ -2928,7 +2929,7 @@ function viewTasks() {
     + options([['all', '전체 결재'], ['ing', '결재 중'], ['write', '작성완료'], ['director', '이사 결재중'], ['vp', '부사장 결재중'], ['ceo', '대표 결재중'], ['handoff', '관리팀 전달']], ui.task.approval)
     + '</select>'
     + '<select data-filter="task.site" aria-label="현장 필터">' + options(sitePairs, ui.task.site) + '</select>'
-    + (ui.task.q || ui.task.status !== 'all' || ui.task.type !== 'all' || ui.task.site !== 'all' || ui.task.approval !== 'all' || monthActive
+    + (ui.task.q || ui.task.status !== 'all' || ui.task.type !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive
       ? '<button class="link" data-action="reset-task-filter">필터 초기화</button>' : '')
     + '<div class="spacer"></div>'
     + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건</span>'
@@ -3702,7 +3703,7 @@ function setDashMonth(key) {
 function openMonthTasks(key) {
   var month = key || dashMonthKey();
   ui.dashMonth = month;
-  ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: month };
+  ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: month, approval: 'all' };
   go('tasks', { keepMonth: true });
 }
 function go(view, opts) {
@@ -12331,7 +12332,7 @@ function resetAll() {
     onConfirm: function () {
       db = emptyDB();
       saveDB();
-      ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: 'all' };
+      ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: 'all', approval: 'all' };
       ui.doc = { q: '', site: 'all', cat: 'all', status: 'all' };
       ui.weekOffset = 0;
       ui.calMonth = new Date();
@@ -14040,7 +14041,7 @@ document.addEventListener('click', function (e) {
     case 'dash-month-now': setDashMonth(currentMonthKey()); break;
     case 'month-detail': openMonthTasks(el.getAttribute('data-month') || dashMonthKey()); break;
     case 'done-tasks':
-      ui.task = { q: '', status: 'done', type: 'all', site: 'all', month: 'all' };
+      ui.task = { q: '', status: 'done', type: 'all', site: 'all', month: 'all', approval: 'all' };
       go('tasks');
       break;
     case 'cal-prev': {
