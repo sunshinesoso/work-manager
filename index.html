@@ -1401,22 +1401,22 @@ select.ss-native{display:none!important}
    업무관리 — 빠른 보기 탭 · 마감일/프로젝트 정렬
    ========================================================= */
 .quick-tabs{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.qt-label{font-size:11.5px;font-weight:900;color:#94A3B8;letter-spacing:.3px;margin-right:1px}
-.qt{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:12px;background:#fff;border:1px solid #E6EBF2;font-family:inherit;font-weight:800;font-size:13px;color:#475569;box-shadow:0 1px 2px rgba(15,30,54,.04);cursor:pointer;line-height:1}
-.qt:hover{border-color:#CBD9EE;color:#1D4ED8}
-.qt .n{font-size:12.5px;font-weight:900;color:#94A3B8;background:#F2F5FA;border-radius:7px;padding:2px 7px}
-.qt.active{background:#1D4ED8;border-color:#1D4ED8;color:#fff;box-shadow:0 6px 14px rgba(29,78,216,.24)}
-.qt.active .n{background:rgba(255,255,255,.22);color:#fff}
-.qt.late{color:#DC2626;border-color:#F4C6C6;background:#FFF7F7}
-.qt.late .n{background:#FCE6E6;color:#DC2626}
-.qt.late.active{background:#DC2626;border-color:#DC2626;color:#fff;box-shadow:0 6px 14px rgba(220,38,38,.24)}
-.qt.late.active .n{background:rgba(255,255,255,.22);color:#fff}
-.qt.today{color:#0F766E;border-color:#BFE6E1;background:#F3FCFB}
-.qt.today .n{background:#DDF6F2;color:#0F766E}
-.qt.today.active{background:#0F766E;border-color:#0F766E;color:#fff;box-shadow:0 6px 14px rgba(15,118,110,.22)}
-.qt.today.active .n{background:rgba(255,255,255,.22);color:#fff}
-.qt-hint{margin-left:auto;font-size:12px;font-weight:800;color:#94A3B8;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #E6EBF2;border-radius:10px;padding:7px 11px}
-.qt-hint b{color:#2563EB}
+.qf-label{font-size:11.5px;font-weight:900;color:#94A3B8;letter-spacing:.3px;margin-right:1px}
+.qf{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:12px;background:#fff;border:1px solid #E6EBF2;font-family:inherit;font-weight:800;font-size:13px;color:#475569;box-shadow:0 1px 2px rgba(15,30,54,.04);cursor:pointer;line-height:1}
+.qf:hover{border-color:#CBD9EE;color:#1D4ED8}
+.qf .n{font-size:12.5px;font-weight:900;color:#94A3B8;background:#F2F5FA;border-radius:7px;padding:2px 7px}
+.qf.active{background:#1D4ED8;border-color:#1D4ED8;color:#fff;box-shadow:0 6px 14px rgba(29,78,216,.24)}
+.qf.active .n{background:rgba(255,255,255,.22);color:#fff}
+.qf.late{color:#DC2626;border-color:#F4C6C6;background:#FFF7F7}
+.qf.late .n{background:#FCE6E6;color:#DC2626}
+.qf.late.active{background:#DC2626;border-color:#DC2626;color:#fff;box-shadow:0 6px 14px rgba(220,38,38,.24)}
+.qf.late.active .n{background:rgba(255,255,255,.22);color:#fff}
+.qf.today{color:#0F766E;border-color:#BFE6E1;background:#F3FCFB}
+.qf.today .n{background:#DDF6F2;color:#0F766E}
+.qf.today.active{background:#0F766E;border-color:#0F766E;color:#fff;box-shadow:0 6px 14px rgba(15,118,110,.22)}
+.qf.today.active .n{background:rgba(255,255,255,.22);color:#fff}
+.qf-hint{margin-left:auto;font-size:12px;font-weight:800;color:#94A3B8;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #E6EBF2;border-radius:10px;padding:7px 11px}
+.qf-hint b{color:#2563EB}
 .table tbody tr.late-row:not(.is-selected){background:#FFFDFD}
 .table tbody tr.late-row:not(.is-selected):hover{background:#FFF7F7}
 .table tbody tr.late-row td:first-child{box-shadow:inset 3px 0 0 #EF4444}
@@ -1429,8 +1429,8 @@ select.ss-native{display:none!important}
 @media (max-width:640px){
   .dash-top > .sum-card:last-child{grid-column:auto}
   .dash-row2 > .card,.done-card{height:400px}
-  .qt{height:34px;padding:0 11px;font-size:12.3px}
-  .qt-hint{display:none}
+  .qf{height:34px;padding:0 11px;font-size:12.3px}
+  .qf-hint{display:none}
 }
 </style>
 </head>
@@ -3081,17 +3081,17 @@ function taskQuickTabs() {
   var s = stats();
   var cur = taskQuickState();
   function tab(key, label, n, cls) {
-    return '<button type="button" class="qt' + (cls ? ' ' + cls : '') + (cur === key ? ' active' : '') + '"'
+    return '<button type="button" class="qf' + (cls ? ' ' + cls : '') + (cur === key ? ' active' : '') + '"'
       + ' data-action="task-quick" data-qf="' + key + '" aria-pressed="' + (cur === key) + '">'
       + label + ' <span class="n">' + n + '</span></button>';
   }
-  return '<div class="quick-tabs"><span class="qt-label">빠른 보기</span>'
+  return '<div class="quick-tabs"><span class="qf-label">빠른 보기</span>'
     + tab('all', '전체', db.tasks.length)
     + tab('active', '미완료', s.active)
     + tab('today', '오늘', todayTasks().length, 'today')
     + tab('late', '지연만', s.overdue, 'late')
     + tab('done', '완료', s.done)
-    + '<span class="qt-hint">' + icon('info', 13) + ' 헤더를 누르면 <b>오름차순 ▲ / 내림차순 ▼</b></span>'
+    + '<span class="qf-hint">' + icon('info', 13) + ' 헤더를 누르면 <b>오름차순 ▲ / 내림차순 ▼</b></span>'
     + '</div>';
 }
 function setTaskQuick(qf) {
