@@ -1359,6 +1359,79 @@ select.ss-native{display:none!important}
 .cp.cp-empty{background:#F8FAFC;border-color:#EDF1F6;color:#A3B0C2;font-size:11px;font-weight:700;gap:5px;box-shadow:none}
 .cp.cp-empty .ic{opacity:.75}
 @media (max-width:760px){.badge.client .cname{max-width:76px}}
+
+/* =========================================================
+   대시보드 1안 — 지연 업무 요약 카드 · 카드 고정 높이 스크롤
+   ========================================================= */
+.dash-top{grid-template-columns:minmax(0,3.4fr) repeat(4,minmax(0,1fr))}
+.dash-top .sum-card{padding:14px 14px;gap:9px}
+.dash-top .sum-icon{width:40px;height:40px;border-radius:12px}
+.dash-top .sum-label{font-size:11.8px;white-space:normal;line-height:1.25;letter-spacing:-.2px}
+.dash-top .sum-value{font-size:24px;letter-spacing:-.8px}
+/* 지연 업무 카드 — 1건 이상이면 빨강, 0건이면 조용한 회색 */
+.sum-card.late-sum{position:relative;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.sum-card.late-sum:hover{border-color:#E7C9C9;box-shadow:0 8px 18px rgba(220,38,38,.10)}
+.sum-card.late-sum.hot{background:linear-gradient(122deg,#FFF6F6 0%,#FFFFFF 74%);border-color:#F3C6C6}
+.sum-card.late-sum.hot .sum-label{color:#B91C1C}
+.sum-card.late-sum.hot .sum-value{color:#DC2626}
+.sum-card.late-sum.calm .sum-value{color:#94A3B8}
+.sum-card.late-sum .sum-go{position:absolute;right:10px;top:9px;width:21px;height:21px;border-radius:50%;background:#FCE8E8;color:#DC2626;display:flex;align-items:center;justify-content:center}
+.sum-card.late-sum.calm .sum-go{display:none}
+/* 카드 높이 고정 + 우측 스크롤바 (오늘 할 일 · 해야 할 일 · 완료 업무) */
+.dash-row2 > .card,.done-card{height:470px;display:flex;flex-direction:column;min-width:0;position:relative}
+.list-bar{position:absolute;right:3px;bottom:6px;width:11px;pointer-events:none;z-index:3}
+.list-thumb{position:absolute;left:1px;width:9px;border-radius:99px;background:#BCC9DA;border:2px solid #fff;box-sizing:border-box;box-shadow:0 1px 2px rgba(15,30,54,.10)}
+.dash-row2 > .card > .card-head,.done-card > .card-head{flex:0 0 auto}
+.dash-row2 > .card > .list,.done-card > .list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#CBD5E1 transparent}
+.dash-row2 > .card > .list::-webkit-scrollbar,.done-card > .list::-webkit-scrollbar{width:9px}
+.dash-row2 > .card > .list::-webkit-scrollbar-track,.done-card > .list::-webkit-scrollbar-track{background:transparent}
+.dash-row2 > .card > .list::-webkit-scrollbar-thumb,.done-card > .list::-webkit-scrollbar-thumb{background:#D2DCEA;border-radius:99px;border:2px solid #fff;background-clip:padding-box}
+.dash-row2 > .card > .list::-webkit-scrollbar-thumb:hover,.done-card > .list::-webkit-scrollbar-thumb:hover{background:#B7C4D6;background-clip:padding-box}
+.list-row.late-lead{background:#FFFBFB}
+.list-row.late-lead .task-title{color:#26303F}
+/* 카드 머리 — 지연만 토글 */
+.todo-tool{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:9px;background:#FFF3F3;color:#DC2626;font-size:12px;font-weight:900;border:1px solid #F5C8C8;white-space:nowrap;font-family:inherit;cursor:pointer;line-height:1}
+.todo-tool:hover{border-color:#EFB4B4}
+.todo-tool .tool-x{font-size:11px;font-weight:900;opacity:.8}
+.todo-tool.on{background:#DC2626;color:#fff;border-color:#DC2626;box-shadow:0 6px 14px rgba(220,38,38,.26)}
+.todo-tool.zero{background:rgba(255,255,255,.08);color:#94A3B8;border-color:rgba(255,255,255,.18);cursor:default}
+.todo-tool.zero:hover{border-color:rgba(255,255,255,.18)}
+
+/* =========================================================
+   업무관리 — 빠른 보기 탭 · 마감일/프로젝트 정렬
+   ========================================================= */
+.quick-tabs{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.qt-label{font-size:11.5px;font-weight:900;color:#94A3B8;letter-spacing:.3px;margin-right:1px}
+.qt{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:12px;background:#fff;border:1px solid #E6EBF2;font-family:inherit;font-weight:800;font-size:13px;color:#475569;box-shadow:0 1px 2px rgba(15,30,54,.04);cursor:pointer;line-height:1}
+.qt:hover{border-color:#CBD9EE;color:#1D4ED8}
+.qt .n{font-size:12.5px;font-weight:900;color:#94A3B8;background:#F2F5FA;border-radius:7px;padding:2px 7px}
+.qt.active{background:#1D4ED8;border-color:#1D4ED8;color:#fff;box-shadow:0 6px 14px rgba(29,78,216,.24)}
+.qt.active .n{background:rgba(255,255,255,.22);color:#fff}
+.qt.late{color:#DC2626;border-color:#F4C6C6;background:#FFF7F7}
+.qt.late .n{background:#FCE6E6;color:#DC2626}
+.qt.late.active{background:#DC2626;border-color:#DC2626;color:#fff;box-shadow:0 6px 14px rgba(220,38,38,.24)}
+.qt.late.active .n{background:rgba(255,255,255,.22);color:#fff}
+.qt.today{color:#0F766E;border-color:#BFE6E1;background:#F3FCFB}
+.qt.today .n{background:#DDF6F2;color:#0F766E}
+.qt.today.active{background:#0F766E;border-color:#0F766E;color:#fff;box-shadow:0 6px 14px rgba(15,118,110,.22)}
+.qt.today.active .n{background:rgba(255,255,255,.22);color:#fff}
+.qt-hint{margin-left:auto;font-size:12px;font-weight:800;color:#94A3B8;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #E6EBF2;border-radius:10px;padding:7px 11px}
+.qt-hint b{color:#2563EB}
+.table tbody tr.late-row:not(.is-selected){background:#FFFDFD}
+.table tbody tr.late-row:not(.is-selected):hover{background:#FFF7F7}
+.table tbody tr.late-row td:first-child{box-shadow:inset 3px 0 0 #EF4444}
+@media (max-width:1360px){
+  .dash-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .dash-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){
+  .dash-top > .sum-card:last-child{grid-column:auto}
+  .dash-row2 > .card,.done-card{height:400px}
+  .qt{height:34px;padding:0 11px;font-size:12.3px}
+  .qt-hint{display:none}
+}
 </style>
 </head>
 <body>
@@ -2098,7 +2171,8 @@ var ui = {
   weekOffset: 0,
   calMonth: null,
   dashMonth: null,
-  task: { q: '', status: 'all', site: 'all', month: 'all', approval: 'all' },
+  task: { q: '', status: 'all', site: 'all', month: 'all', approval: 'all', dueToday: false, sort: 'none', dir: 'asc' },
+  todoLate: false,
   project: { q: '', status: 'all' },
   projectView: { mode: 'list', sort: 'no', dir: 'asc' },
   doc: { q: '', site: 'all', cat: 'all', status: 'all' },
@@ -2605,6 +2679,7 @@ function viewDashboard() {
     + summaryCard('진행 중 업무', s.active, 'clipboard-check', 'blue')
     + summaryCard('이번 달 완료', s.monthDone, 'check', 'green')
     + summaryCard('오늘 완료', s.todayDone, 'check-circle', 'violet')
+    + lateSummaryCard(s.overdue)
     + '</section>'
     + '<section class="dash-row2">' + todayCard() + todoCard() + '</section>'
     + '<section class="dash-row3">' + doneCard() + weekCard() + donutCard() + '</section>';
@@ -2628,22 +2703,34 @@ function summaryCard(label, value, iconName, tone) {
     + '<div class="sum-value">' + value + '<span>건</span></div></div>'
     + '</div>';
 }
+/* 지연 업무 요약 카드 — 누르면 업무관리의 '지연만' 보기로 이동한다.
+   1건 이상이면 붉게 강조하고, 0건이면 회색 '0건'으로 조용해진다. */
+function lateSummaryCard(n) {
+  var hot = n > 0;
+  return '<div class="card sum-card late-sum ' + (hot ? 'hot' : 'calm') + '" data-action="go-late" role="button" tabindex="0"'
+    + ' title="지연 업무만 모아 보기" aria-label="지연 업무 ' + n + '건, 지연 업무만 보기">'
+    + '<div class="sum-icon tone-' + (hot ? 'red' : 'slate') + '">' + icon('alert', 22) + '</div>'
+    + '<div class="sum-body"><div class="sum-label">지연 업무</div>'
+    + '<div class="sum-value">' + n + '<span>건</span></div></div>'
+    + '<span class="sum-go">' + icon('chevron-right', 13) + '</span>'
+    + '</div>';
+}
 function todayCard() {
   var list = todayTasks();
   var body;
   if (!list.length) {
     body = emptyState('check-circle', '오늘 마감인 업무가 없습니다', '새 업무를 추가하면 이곳에서 바로 확인할 수 있어요.', '', '');
   } else {
-    body = list.slice(0, 8).map(todayRow).join('');
-    if (list.length > 8) {
-      body += '<div class="list-more"><button class="link" data-action="go" data-view="tasks">+' + (list.length - 8) + '건 더 보기</button></div>';
-    }
+    body = list.map(todayRow).join('');
   }
-  return '<div class="card">'
+  return '<div class="card today-card">'
     + '<div class="card-head dark">'
     + '<div class="head-icon">' + icon('clipboard', 22) + '</div>'
     + '<div class="head-text"><h2>오늘 할 일 <span class="count">' + list.length + '건</span></h2>'
     + '<div class="head-sub">오늘 반드시 처리할 업무입니다.</div></div>'
+    + '<div class="head-actions">'
+    + '<button class="link" data-action="go-today">전체 보기 ' + icon('chevron-right', 14) + '</button>'
+    + '</div>'
     + '</div>'
     + '<div class="list">' + body + '</div>'
     + '</div>';
@@ -2664,30 +2751,44 @@ function todayRow(t) {
     + '</div>';
 }
 function todoCard() {
-  var list = todoTasks();
+  var all = todoTasks();
+  var late = all.filter(isOverdue);
+  var onlyLate = !!ui.todoLate && late.length > 0;
+  var list = onlyLate ? late : all;
   var body;
   if (!list.length) {
     body = emptyState('check-circle', '해야 할 일이 없습니다', '완료되지 않은 업무가 생기면 이곳에 모아 보여드려요.', '', '');
   } else {
-    body = list.slice(0, 8).map(todoRow).join('');
-    if (list.length > 8) {
-      body += '<div class="list-more"><button class="link" data-action="go" data-view="tasks">+' + (list.length - 8) + '건 더 보기</button></div>';
-    }
+    body = list.map(todoRow).join('');
   }
-  return '<div class="card">'
+  /* 지연만 토글 — 1건 이상일 때만 누를 수 있고, 0건이면 회색 '지연 0'으로 조용해진다 */
+  var lateToggle;
+  if (!late.length) {
+    lateToggle = '<span class="todo-tool zero" title="지연 업무가 없습니다">'
+      + icon('alert', 13) + '<span>지연 0</span></span>';
+  } else {
+    lateToggle = '<button type="button" class="todo-tool' + (onlyLate ? ' on' : '') + '" data-action="todo-late-toggle"'
+      + ' aria-pressed="' + onlyLate + '" title="' + (onlyLate ? '전체 업무로 돌아가기' : '지연 업무만 보기') + '">'
+      + icon('alert', 13) + '<span>지연만 (' + late.length + ')</span>'
+      + (onlyLate ? '<span class="tool-x">✕</span>' : '') + '</button>';
+  }
+  return '<div class="card todo-card">'
     + '<div class="card-head dark">'
     + '<div class="head-icon">' + icon('clipboard-check', 22) + '</div>'
     + '<div class="head-text"><h2>해야 할 일 <span class="count">' + list.length + '건</span></h2>'
-    + '<div class="head-sub">완료되지 않은 전체 할 일입니다.</div></div>'
+    + '<div class="head-sub">' + (onlyLate
+      ? '지연 업무만 보고 있습니다 · 전체 ' + all.length + '건'
+      : '완료되지 않은 전체 ' + all.length + '건' + (late.length ? ' · 지연 ' + late.length + '건 포함' : '')) + '</div></div>'
     + '<div class="head-actions">'
-    + '<button class="link" data-action="go" data-view="tasks">전체 보기 ' + icon('chevron-right', 14) + '</button>'
+    + lateToggle
+    + '<button class="link" data-action="go-active">미완료 전체 보기 ' + icon('chevron-right', 14) + '</button>'
     + '</div>'
     + '</div>'
     + '<div class="list">' + body + '</div>'
     + '</div>';
 }
 function todoRow(t) {
-  return '<div class="list-row" data-action="edit-task" data-id="' + t.id + '">'
+  return '<div class="list-row' + (isOverdue(t) ? ' late-lead' : '') + '" data-action="edit-task" data-id="' + t.id + '">'
     + '<input type="checkbox" class="chk" data-action="toggle-task" data-id="' + t.id + '" aria-label="' + esc(t.title) + ' 완료 처리">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
     + approvalBadge(t)
@@ -2737,12 +2838,9 @@ function doneCard() {
   if (!list.length) {
     body = emptyState('check-circle', '오늘 완료한 업무가 없습니다', '업무를 완료 처리하면 오늘 완료한 업무가 이곳에 모여요.', '', '');
   } else {
-    body = list.slice(0, 6).map(doneRow).join('');
-    if (list.length > 6) {
-      body += '<div class="list-more"><button class="link" data-action="done-tasks">+' + (list.length - 6) + '건 더 보기</button></div>';
-    }
+    body = list.map(doneRow).join('');
   }
-  return '<div class="card">'
+  return '<div class="card done-card">'
     + '<div class="card-head light">'
     + '<div class="head-icon soft-green">' + icon('check-circle', 20) + '</div>'
     + '<div class="head-text"><h2>완료 업무 <span class="count green-count">' + list.length + '건</span></h2>'
@@ -2876,16 +2974,31 @@ function donutSeg(pct, offset, color) {
 }
 
 /* ------------------------- tasks ------------------------- */
+/* 업무관리 필터의 기본값 — 빠른 보기(전체/미완료/오늘/지연만/완료)와 정렬 상태를 함께 초기화한다 */
+function newTaskFilter(status, opts) {
+  opts = opts || {};
+  return {
+    q: '', status: status || 'all', site: 'all', month: opts.month || 'all', approval: 'all',
+    dueToday: !!opts.dueToday, sort: 'none', dir: 'asc'
+  };
+}
 function filteredTasks() {
   var q = ui.task.q.trim().toLowerCase();
+  var today = todayISO();
   return db.tasks.filter(function (t) {
     if (ui.task.month !== 'all' && taskMonthKey(t) !== ui.task.month) return false;
     if (ui.task.site !== 'all') {
       if (ui.task.site === 'none') { if (t.siteId) return false; }
       else if (t.siteId !== ui.task.site) return false;
     }
+    /* 오늘 — 마감일이 오늘인 미완료 업무(대시보드 '오늘 할 일' 카드와 같은 기준) */
+    if (ui.task.dueToday) {
+      if (t.due !== today || isDone(t)) return false;
+    }
     if (ui.task.status === 'overdue') {
       if (!isOverdue(t)) return false;
+    } else if (ui.task.status === 'active') {
+      if (isDone(t)) return false;
     } else if (ui.task.status !== 'all' && t.status !== ui.task.status) {
       return false;
     }
@@ -2902,7 +3015,94 @@ function filteredTasks() {
       if (hay.indexOf(q) < 0) return false;
     }
     return true;
-  }).sort(taskSort);
+  }).sort(taskListSort);
+}
+/* 업무관리 목록 정렬 — 마감일/프로젝트 헤더에서 고른 순서가 있을 때만 적용한다.
+   마감일이 없는 업무와 프로젝트가 없는 업무는 방향과 상관없이 항상 뒤에 둔다. */
+function taskSortValue(t, by) {
+  if (by === 'due') return isISODate(t.due) ? t.due : '';
+  if (by === 'project') return str(projectName(t.projectId)).trim();
+  return '';
+}
+function taskListSort(a, b) {
+  var by = ui.task.sort || 'none';
+  if (by !== 'due' && by !== 'project') return taskSort(a, b);
+  var dir = ui.task.dir === 'desc' ? -1 : 1;
+  var av = taskSortValue(a, by), bv = taskSortValue(b, by);
+  if (!av && !bv) return taskSort(a, b);
+  if (!av) return 1;
+  if (!bv) return -1;
+  if (av !== bv) {
+    if (by === 'project') return av.localeCompare(bv, 'ko', { numeric: true, sensitivity: 'base' }) * dir;
+    return av < bv ? -1 * dir : 1 * dir;
+  }
+  return taskSort(a, b);
+}
+/* 헤더를 누를 때마다 오름차순 ▲ → 내림차순 ▼ → 기본 ⇅ */
+function cycleTaskSort(by) {
+  if (ui.task.sort !== by) { ui.task.sort = by; ui.task.dir = 'asc'; }
+  else if (ui.task.dir === 'asc') { ui.task.dir = 'desc'; }
+  else { ui.task.sort = 'none'; ui.task.dir = 'asc'; }
+  render();
+}
+function taskSortIndHTML(state) {
+  if (state === 'asc') {
+    return '<span class="sort-ind"><svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M4.5 0 9 6H0L4.5 0Z" fill="currentColor"/></svg></span>';
+  }
+  if (state === 'desc') {
+    return '<span class="sort-ind"><svg width="9" height="6" viewBox="0 0 9 6" aria-hidden="true"><path d="M4.5 6 0 0h9L4.5 6Z" fill="currentColor"/></svg></span>';
+  }
+  return '<span class="sort-ind"><svg width="9" height="12" viewBox="0 0 9 12" aria-hidden="true">'
+    + '<path d="M4.5 0 8.6 4.6H0.4L4.5 0Z" fill="#C3CDDB"/><path d="M4.5 12 0.4 7.4h8.2L4.5 12Z" fill="#C3CDDB"/></svg></span>';
+}
+function taskSortHead(by, label) {
+  var on = ui.task.sort === by;
+  var desc = ui.task.dir === 'desc';
+  return '<th class="sortable' + (on ? ' on' : '') + '" data-action="task-sort" data-by="' + by + '" tabindex="0"'
+    + ' aria-sort="' + (on ? (desc ? 'descending' : 'ascending') : 'none') + '"'
+    + ' title="누를 때마다 오름차순 ▲ · 내림차순 ▼ · 기본 순서 ⇅">' + label
+    + taskSortIndHTML(on ? (desc ? 'desc' : 'asc') : 'none') + '</th>';
+}
+function taskSortLabel() {
+  if (ui.task.sort === 'due') return '마감일 ' + (ui.task.dir === 'desc' ? '▼' : '▲');
+  if (ui.task.sort === 'project') return '프로젝트 ' + (ui.task.dir === 'desc' ? '▼' : '▲');
+  return '';
+}
+/* 업무관리 빠른 보기 — 지금 어떤 탭이 켜져 있는지 */
+function taskQuickState() {
+  if (ui.task.dueToday) return 'today';
+  if (ui.task.status === 'all') return 'all';
+  if (ui.task.status === 'active') return 'active';
+  if (ui.task.status === 'overdue') return 'late';
+  if (ui.task.status === 'done') return 'done';
+  return '';
+}
+function taskQuickTabs() {
+  var s = stats();
+  var cur = taskQuickState();
+  function tab(key, label, n, cls) {
+    return '<button type="button" class="qt' + (cls ? ' ' + cls : '') + (cur === key ? ' active' : '') + '"'
+      + ' data-action="task-quick" data-qf="' + key + '" aria-pressed="' + (cur === key) + '">'
+      + label + ' <span class="n">' + n + '</span></button>';
+  }
+  return '<div class="quick-tabs"><span class="qt-label">빠른 보기</span>'
+    + tab('all', '전체', db.tasks.length)
+    + tab('active', '미완료', s.active)
+    + tab('today', '오늘', todayTasks().length, 'today')
+    + tab('late', '지연만', s.overdue, 'late')
+    + tab('done', '완료', s.done)
+    + '<span class="qt-hint">' + icon('info', 13) + ' 헤더를 누르면 <b>오름차순 ▲ / 내림차순 ▼</b></span>'
+    + '</div>';
+}
+function setTaskQuick(qf) {
+  ui.task.status = qf === 'active' ? 'active' : qf === 'late' ? 'overdue' : qf === 'done' ? 'done' : 'all';
+  ui.task.dueToday = qf === 'today';
+  render();
+}
+/* 대시보드에서 빠른 보기로 바로 이동 */
+function openTaskQuick(qf) {
+  ui.task = newTaskFilter(qf === 'active' ? 'active' : qf === 'late' ? 'overdue' : qf === 'done' ? 'done' : 'all', { dueToday: qf === 'today' });
+  go('tasks');
 }
 function monthFilterOptions() {
   var keys = monthKeysWithTasks();
@@ -2928,16 +3128,17 @@ function viewTasks() {
     + '<input id="taskSearch" type="search" placeholder="업무명·메모·현장 검색" value="' + esc(ui.task.q) + '" aria-label="업무 검색"></div>'
     + '<select data-filter="task.month" class="month-select" aria-label="월 필터">' + options(monthPairs, ui.task.month) + '</select>'
     + '<select data-filter="task.status" aria-label="상태 필터">'
-    + options([['all', '전체 상태'], ['progress', '진행 중'], ['waiting', '대기'], ['done', '완료'], ['overdue', '지연']], ui.task.status)
+    + options([['all', '전체 상태'], ['active', '미완료 전체'], ['progress', '진행 중'], ['waiting', '대기'], ['done', '완료'], ['overdue', '지연']], ui.task.status)
     + '</select>'
     + '<select data-filter="task.approval" aria-label="결재 필터">'
     + options([['all', '전체 결재'], ['ing', '결재 중'], ['write', '작성완료'], ['director', '이사 결재중'], ['vp', '부사장 결재중'], ['ceo', '대표 결재중'], ['handoff', '관리팀 전달']], ui.task.approval)
     + '</select>'
     + '<select data-filter="task.site" aria-label="현장 필터">' + options(sitePairs, ui.task.site) + '</select>'
-    + (ui.task.q || ui.task.status !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive
+    + (ui.task.q || ui.task.status !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive || ui.task.dueToday
       ? '<button class="link" data-action="reset-task-filter">필터 초기화</button>' : '')
     + '<div class="spacer"></div>'
-    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건</span>'
+    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건'
+    + (taskSortLabel() ? ' · ' + taskSortLabel() : '') + '</span>'
     + '</div>';
   var body;
   if (!db.tasks.length) {
@@ -2949,7 +3150,10 @@ function viewTasks() {
   } else {
     body = '<div class="table-scroll"><table class="table"><thead><tr>'
       + '<th class="sel-cell">' + bulkSelectAllBox('tasks') + '</th>'
-      + '<th style="min-width:220px">업무명</th><th>현장</th><th>프로젝트</th><th>마감일</th><th>상태</th><th style="text-align:right">관리</th>'
+      + '<th style="min-width:220px">업무명</th><th>현장</th>'
+      + taskSortHead('project', '프로젝트')
+      + taskSortHead('due', '마감일')
+      + '<th>상태</th><th style="text-align:right">관리</th>'
       + '</tr></thead><tbody>' + list.map(taskTableRow).join('') + '</tbody></table></div>';
   }
   var headSub;
@@ -2966,6 +3170,7 @@ function viewTasks() {
     : '';
   return '<div class="view-head"><div class="view-head-text"><p class="view-sub">' + esc(headSub) + '</p>' + monthChip + '</div>'
     + '<button class="btn btn-primary" data-action="new-task">' + icon('plus', 16) + ' 업무 등록</button></div>'
+    + taskQuickTabs()
     + toolbar
     + bulkBar('tasks', list.length)
     + '<div class="table-card">' + body + '</div>';
@@ -2985,7 +3190,8 @@ function taskTableRow(t) {
   }
   var statusSel = '<select class="mini-select st-' + t.status + '" data-action="set-task-status" data-id="' + t.id + '" aria-label="상태 변경">'
     + options([['progress', '진행 중'], ['waiting', '대기'], ['done', '완료']], t.status) + '</select>';
-  return '<tr' + (selHas('tasks', t.id) ? ' class="is-selected"' : '') + ' data-row-id="' + t.id + '">'
+  var rowCls = selHas('tasks', t.id) ? 'is-selected' : (isOverdue(t) ? 'late-row' : '');
+  return '<tr' + (rowCls ? ' class="' + rowCls + '"' : '') + ' data-row-id="' + t.id + '">'
     + '<td class="sel-cell">' + bulkCheckbox('tasks', t.id, t.title) + '</td>'
     + '<td><div class="cell-title"><span class="txt" title="' + esc(t.title) + '">' + esc(t.title) + '</span>'
     + recurrenceBadge(t)
@@ -3682,7 +3888,50 @@ function render() {
     root.classList.add('view-anim');
   }
   paintStorageNote();
+  paintListBars();
 }
+/* 대시보드 카드의 고정 높이 목록에 보이는 스크롤 슬라이드를 그린다.
+   스크롤바가 자리를 차지하는 브라우저(PC Chrome·Edge)는 기본 스크롤바를 그대로 쓰고,
+   겹침형(overlay) 스크롤바를 쓰는 환경에서만 카드 오른쪽에 직접 슬라이드를 그린다. */
+function paintListBars() {
+  var cards = document.querySelectorAll('.dash-row2 > .card, .done-card');
+  for (var i = 0; i < cards.length; i++) {
+    var card = cards[i];
+    var list = null;
+    for (var k = 0; k < card.children.length; k++) {
+      if (card.children[k].classList && card.children[k].classList.contains('list')) { list = card.children[k]; break; }
+    }
+    if (!list) continue;
+    if (!list.__barBind) {
+      list.__barBind = 1;
+      list.addEventListener('scroll', function (e) { paintListBarFor(e.target); }, { passive: true });
+    }
+    paintListBarFor(list);
+  }
+}
+function paintListBarFor(list) {
+  var card = list.parentNode;
+  if (!card) return;
+  var bar = card.querySelector(':scope > .list-bar');
+  var need = list.scrollHeight > list.clientHeight + 2;
+  /* offsetWidth == clientWidth 면 스크롤바가 자리를 차지하지 않는(겹침형) 환경이다 */
+  var overlay = list.offsetWidth === list.clientWidth;
+  if (!need || !overlay) { if (bar) bar.parentNode.removeChild(bar); return; }
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.className = 'list-bar';
+    bar.innerHTML = '<div class="list-thumb"></div>';
+    card.appendChild(bar);
+  }
+  var thumb = bar.firstChild, ch = list.clientHeight, sh = list.scrollHeight;
+  bar.style.top = (list.offsetTop + 4) + 'px';
+  var h = Math.max(30, Math.round(ch * ch / sh));
+  var max = sh - ch;
+  var top = max > 0 ? Math.round((list.scrollTop / max) * (ch - h)) : 0;
+  thumb.style.height = h + 'px';
+  thumb.style.top = top + 'px';
+}
+window.addEventListener('resize', paintListBars);
 function paintStorageNote() {
   var el = document.getElementById('storageNote');
   if (el) el.textContent = '자동 저장됨 · ' + db.tasks.length + '개 업무';
@@ -3697,7 +3946,7 @@ function setDashMonth(key) {
 function openMonthTasks(key) {
   var month = key || dashMonthKey();
   ui.dashMonth = month;
-  ui.task = { q: '', status: 'all', site: 'all', month: month, approval: 'all' };
+  ui.task = newTaskFilter('all', { month: month });
   go('tasks', { keepMonth: true });
 }
 function go(view, opts) {
@@ -12329,7 +12578,7 @@ function resetAll() {
     onConfirm: function () {
       db = emptyDB();
       saveDB();
-      ui.task = { q: '', status: 'all', site: 'all', month: 'all', approval: 'all' };
+      ui.task = newTaskFilter('all');
       ui.doc = { q: '', site: 'all', cat: 'all', status: 'all' };
       ui.weekOffset = 0;
       ui.calMonth = new Date();
@@ -12359,7 +12608,11 @@ function resetAll() {
 function applyFilter(path, value) {
   var parts = path.split('.');
   if (parts.length !== 2) return;
-  if (parts[0] === 'task') ui.task[parts[1]] = value;
+  if (parts[0] === 'task') {
+    ui.task[parts[1]] = value;
+    /* 상태를 직접 고르면 '오늘' 빠른 보기는 함께 꺼진다 */
+    if (parts[1] === 'status') ui.task.dueToday = false;
+  }
   else if (parts[0] === 'project') ui.project[parts[1]] = value;
   else if (parts[0] === 'doc') ui.doc[parts[1]] = value;
   render();
@@ -14038,9 +14291,15 @@ document.addEventListener('click', function (e) {
     case 'dash-month-now': setDashMonth(currentMonthKey()); break;
     case 'month-detail': openMonthTasks(el.getAttribute('data-month') || dashMonthKey()); break;
     case 'done-tasks':
-      ui.task = { q: '', status: 'done', site: 'all', month: 'all', approval: 'all' };
+      ui.task = newTaskFilter('done');
       go('tasks');
       break;
+    case 'go-late': openTaskQuick('late'); break;
+    case 'go-today': openTaskQuick('today'); break;
+    case 'go-active': openTaskQuick('active'); break;
+    case 'task-quick': setTaskQuick(el.getAttribute('data-qf')); break;
+    case 'task-sort': cycleTaskSort(el.getAttribute('data-by')); break;
+    case 'todo-late-toggle': ui.todoLate = !ui.todoLate; render(); break;
     case 'cal-prev': {
       var cm = ui.calMonth || new Date();
       ui.calMonth = new Date(cm.getFullYear(), cm.getMonth() - 1, 1);
@@ -14052,7 +14311,7 @@ document.addEventListener('click', function (e) {
       render(); break;
     }
     case 'cal-today': ui.calMonth = new Date(); render(); break;
-    case 'reset-task-filter': ui.task = { q: '', status: 'all', site: 'all', month: 'all', approval: 'all' }; render(); break;
+    case 'reset-task-filter': ui.task = newTaskFilter('all'); render(); break;
     case 'reset-doc-filter': ui.doc = { q: '', site: 'all', cat: 'all', status: 'all' }; render(); break;
     case 'bulk-complete': bulkComplete(el.getAttribute('data-bulk')); break;
     case 'bulk-delete': bulkDelete(el.getAttribute('data-bulk')); break;
@@ -14487,6 +14746,16 @@ document.addEventListener('keydown', function (e) {
     if (act === 'project-sort') {
       e.preventDefault();
       sortProjectsByNo();
+      return;
+    }
+    if (act === 'task-sort') {
+      e.preventDefault();
+      cycleTaskSort(e.target.getAttribute('data-by'));
+      return;
+    }
+    if (act === 'go-late') {
+      e.preventDefault();
+      openTaskQuick('late');
       return;
     }
     if (act === 'labor-sort-worker-name') {
