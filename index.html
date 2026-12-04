@@ -1351,6 +1351,17 @@ select.ss-native{display:none!important}
 .labor-import-q{width:100%;height:38px;border:1px solid #DCE4EF;border-radius:10px;padding:0 12px;font-family:inherit;font-size:13px;font-weight:700;color:#0F1E36;background:#fff;outline:none;box-sizing:border-box;margin-bottom:9px}
 .labor-import-q:focus{border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
 @media (max-width:640px){.ss-item{padding:10px}.ss-panel{max-height:260px}}
+/* ===== 발주처 뱃지 — 프로젝트에 연결된 발주처를 업무명 옆에 붙인다 ===== */
+.badge.client{background:#E4F4EF;color:#0B6A5E;border:1px solid #C4E2DA;padding:3px 8px 3px 7px;font-size:11px;font-weight:800;letter-spacing:-.2px;gap:4px;border-radius:7px;line-height:1.25}
+.badge.client .ic{opacity:.85}
+.badge.client .cname{display:inline-block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+/* 업무 등록·수정 모달 — 프로젝트 아래 발주처 미리보기 */
+.cp{display:flex;align-items:center;gap:7px;min-height:29px;padding:4px 8px 4px 10px;border-radius:9px;background:#FBFDFC;border:1px solid #D8E7E2;box-shadow:inset 2px 0 0 #8FCABB;flex-wrap:wrap;row-gap:4px;margin-top:-2px}
+.cp .cp-k{font-size:10.5px;font-weight:800;color:#5E8C84;letter-spacing:.2px}
+.cp .cp-note{margin-left:auto;font-size:10.5px;font-weight:700;color:#9DB6B1}
+.cp.cp-empty{background:#F8FAFC;border-color:#EDF1F6;color:#A3B0C2;font-size:11px;font-weight:700;gap:5px;box-shadow:none}
+.cp.cp-empty .ic{opacity:.75}
+@media (max-width:760px){.badge.client .cname{max-width:76px}}
 </style>
 </head>
 <body>
@@ -1678,6 +1689,27 @@ function approvalBadge(t) {
   var tip = b.label + (a.date ? ' · ' + fmtShort(a.date) : '') + (a.memo ? ' · ' + a.memo : '');
   return '<span class="doc-badge ' + b.cls + '" title="' + esc(tip) + '">'
     + icon(a.stage === 'handoff' ? 'file-check' : 'file', 13) + esc(b.label) + '</span>';
+}
+/* 업무에 연결된 프로젝트의 발주처 이름 — 없으면 빈 문자열 */
+function taskClient(t) {
+  var p = (t && t.projectId) ? byId(db.projects, t.projectId) : null;
+  return p ? str(p.client).trim() : '';
+}
+/* 목록·대시보드 제목 옆 발주처 뱃지 — 프로젝트가 없거나 발주처가 비어 있으면 그리지 않는다 */
+function clientBadge(t) {
+  var cl = taskClient(t);
+  if (!cl) return '';
+  return '<span class="badge client" title="발주처 · ' + esc(cl) + '">' + icon('building', 12)
+    + '<span class="cname">' + esc(cl) + '</span></span>';
+}
+/* 업무 등록 모달의 발주처 미리보기 — 프로젝트를 고르면 그 발주처가 바로 보인다 */
+function clientPreviewHTML(pid) {
+  var p = pid ? byId(db.projects, pid) : null;
+  if (!p) return '<div class="cp cp-empty">' + icon('building', 12) + '<span>프로젝트를 고르면 발주처가 여기에 표시됩니다</span></div>';
+  var cl = str(p.client).trim();
+  if (!cl) return '<div class="cp cp-empty">' + icon('alert', 12) + '<span>이 프로젝트에는 발주처가 비어 있습니다 — 프로젝트 관리에서 입력</span></div>';
+  return '<div class="cp"><span class="cp-k">발주처</span><span class="badge client">' + icon('building', 12)
+    + '<span class="cname">' + esc(cl) + '</span></span><span class="cp-note">자동 연결</span></div>';
 }
 /* 달력 칩·주간 목록처럼 좁은 곳에 쓰는 표시 */
 function recurrenceMark(t) { return recurrenceOf(t) ? '🔁 ' : ''; }
@@ -2069,7 +2101,7 @@ var ui = {
   weekOffset: 0,
   calMonth: null,
   dashMonth: null,
-  task: { q: '', status: 'all', type: 'all', site: 'all', month: 'all', approval: 'all' },
+  task: { q: '', status: 'all', site: 'all', month: 'all', approval: 'all' },
   project: { q: '', status: 'all' },
   projectView: { mode: 'list', sort: 'no', dir: 'asc' },
   doc: { q: '', site: 'all', cat: 'all', status: 'all' },
@@ -2458,18 +2490,6 @@ function monthlySeries(n) {
   }
   return out;
 }
-function typeStats() {
-  var out = [];
-  [['company', '회사'], ['personal', '개인']].forEach(function (pair) {
-    var ts = db.tasks.filter(function (t) { return t.type === pair[0]; });
-    var done = ts.filter(isDone).length;
-    out.push({
-      key: pair[0], label: pair[1], total: ts.length, done: done,
-      late: ts.filter(isOverdue).length, rate: pct(done, ts.length)
-    });
-  });
-  return out;
-}
 function allSiteStats() {
   return db.sites.map(function (s) {
     var st = siteStats(s.id);
@@ -2646,7 +2666,7 @@ function todayRow(t) {
     + '<input type="checkbox" class="chk" data-action="toggle-task" data-id="' + t.id + '" ' + (done ? 'checked' : '') + ' aria-label="' + esc(t.title) + ' 완료 처리">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
     + approvalBadge(t)
-    + typeBadge(t.type)
+    + clientBadge(t)
     + when
     + '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span>'
     + '</div>';
@@ -2679,7 +2699,7 @@ function todoRow(t) {
     + '<input type="checkbox" class="chk" data-action="toggle-task" data-id="' + t.id + '" aria-label="' + esc(t.title) + ' 완료 처리">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
     + approvalBadge(t)
-    + typeBadge(t.type)
+    + clientBadge(t)
     + (t.due ? todoDueBadge(t) : statusBadge(t.status))
     + '</div>';
 }
@@ -2717,7 +2737,7 @@ function doneRow(t) {
     + ' title="체크를 해제하면 완료가 취소됩니다" aria-label="' + esc(t.title) + ' 완료 취소">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
     + (where ? '<span class="done-where" title="' + esc(where) + '">' + esc(where) + '</span>' : '')
-    + typeBadge(t.type)
+    + clientBadge(t)
     + (when ? '<span class="done-date">' + icon('calendar', 12) + ' ' + when + '</span>' : '')
     + '</div>';
 }
@@ -2775,7 +2795,7 @@ function weekCard() {
       rows += '<button class="' + cls + '" data-action="' + (it.kind === 'task' ? 'edit-task' : 'edit-event') + '" data-id="' + it.id + '">'
         + '<span class="week-date">' + (idx === 0 ? fmtShort(iso) : '') + '</span>'
         + '<span class="week-title ' + (it.done ? 'done' : '') + '">' + (it.time ? '<span class="week-time">' + esc(it.time) + '</span>' : '') + (it.recur ? '🔁 ' : '') + esc(it.title) + (it.overdue ? ' <b class="t-red" style="font-size:11px">지연</b>' : '') + '</span>'
-        + typeBadge(it.type)
+        + (it.kind === 'event' ? typeBadge(it.type) : '')
         + '</button>';
     });
     if (items.length > 2) {
@@ -2871,7 +2891,6 @@ function filteredTasks() {
   var q = ui.task.q.trim().toLowerCase();
   return db.tasks.filter(function (t) {
     if (ui.task.month !== 'all' && taskMonthKey(t) !== ui.task.month) return false;
-    if (ui.task.type !== 'all' && t.type !== ui.task.type) return false;
     if (ui.task.site !== 'all') {
       if (ui.task.site === 'none') { if (t.siteId) return false; }
       else if (t.siteId !== ui.task.site) return false;
@@ -2922,14 +2941,11 @@ function viewTasks() {
     + '<select data-filter="task.status" aria-label="상태 필터">'
     + options([['all', '전체 상태'], ['progress', '진행 중'], ['waiting', '대기'], ['done', '완료'], ['overdue', '지연']], ui.task.status)
     + '</select>'
-    + '<select data-filter="task.type" aria-label="구분 필터">'
-    + options([['all', '전체 구분'], ['company', '회사'], ['personal', '개인']], ui.task.type)
-    + '</select>'
     + '<select data-filter="task.approval" aria-label="결재 필터">'
     + options([['all', '전체 결재'], ['ing', '결재 중'], ['write', '작성완료'], ['director', '이사 결재중'], ['vp', '부사장 결재중'], ['ceo', '대표 결재중'], ['handoff', '관리팀 전달']], ui.task.approval)
     + '</select>'
     + '<select data-filter="task.site" aria-label="현장 필터">' + options(sitePairs, ui.task.site) + '</select>'
-    + (ui.task.q || ui.task.status !== 'all' || ui.task.type !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive
+    + (ui.task.q || ui.task.status !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive
       ? '<button class="link" data-action="reset-task-filter">필터 초기화</button>' : '')
     + '<div class="spacer"></div>'
     + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건</span>'
@@ -2944,7 +2960,7 @@ function viewTasks() {
   } else {
     body = '<div class="table-scroll"><table class="table"><thead><tr>'
       + '<th class="sel-cell">' + bulkSelectAllBox('tasks') + '</th>'
-      + '<th style="min-width:220px">업무명</th><th>구분</th><th>현장</th><th>프로젝트</th><th>마감일</th><th>상태</th><th style="text-align:right">관리</th>'
+      + '<th style="min-width:220px">업무명</th><th>현장</th><th>프로젝트</th><th>마감일</th><th>상태</th><th style="text-align:right">관리</th>'
       + '</tr></thead><tbody>' + list.map(taskTableRow).join('') + '</tbody></table></div>';
   }
   var headSub;
@@ -2985,9 +3001,9 @@ function taskTableRow(t) {
     + '<td><div class="cell-title"><span class="txt" title="' + esc(t.title) + '">' + esc(t.title) + '</span>'
     + recurrenceBadge(t)
     + approvalBadge(t)
+    + clientBadge(t)
     + (t.note ? '<span class="muted" title="' + esc(t.note) + '">' + icon('file', 13) + '</span>' : '') + '</div>'
     + (isDone(t) && t.completedAt ? '<div class="due-sub">' + icon('check', 11) + ' 완료 ' + esc(fmtDone(t.completedAt)) + '</div>' : '') + '</td>'
-    + '<td>' + typeBadge(t.type) + '</td>'
     + '<td class="nowrap">' + (t.siteId ? esc(siteName(t.siteId)) : '<span class="muted">-</span>') + '</td>'
     + '<td class="nowrap">' + (t.projectId ? esc(projectName(t.projectId)) : '<span class="muted">-</span>') + '</td>'
     + '<td>' + due + '</td>'
@@ -3413,7 +3429,6 @@ function viewReports() {
   var ds = docStats();
   var months = monthlySeries(6);
   var sites = allSiteStats();
-  var types = typeStats();
   var kpis = '<div class="kpi-grid">'
     + kpi('전체 업무', s.total, 'clipboard', 'blue', '대기 포함 전체 등록 건수')
     + kpi('완료', s.done, 'check-circle', 'green', '완료율 ' + s.rate + '%')
@@ -3428,18 +3443,10 @@ function viewReports() {
       : emptyState('chart', '아직 통계가 없습니다', '업무를 등록하면 월별 완료 추이가 이곳에 표시됩니다.', '업무 등록', 'new-task'))
     + '</div>'
     + '</div>';
-  var typeRows = types.map(function (t) {
-    return '<tr><td class="t-strong">' + t.label + '</td>'
-      + '<td class="num">' + t.total + '</td><td class="num">' + t.done + '</td>'
-      + '<td class="num">' + t.rate + '%</td><td class="num">' + t.late + '</td></tr>';
-  }).join('');
   var breakdownCard = '<div class="report-card">'
-    + '<div class="report-head"><h3>구분별 · 문서 현황</h3></div>'
+    + '<div class="report-head"><h3>문서 현황</h3></div>'
     + '<div class="report-body">'
-    + '<table class="data-table"><thead><tr><th>구분</th><th class="num">전체</th><th class="num">완료</th><th class="num">완료율</th><th class="num">지연</th></tr></thead><tbody>'
-    + (types.some(function (t) { return t.total; }) ? typeRows : '<tr><td colspan="5" class="muted" style="text-align:center;padding:18px">데이터 없음</td></tr>')
-    + '</tbody></table>'
-    + '<table class="data-table" style="margin-top:14px"><thead><tr><th>문서 상태</th><th class="num">건수</th><th class="num">비율</th></tr></thead><tbody>'
+    + '<table class="data-table"><thead><tr><th>문서 상태</th><th class="num">건수</th><th class="num">비율</th></tr></thead><tbody>'
     + '<tr><td>제출완료</td><td class="num">' + ds.submitted + '</td><td class="num">' + pct(ds.submitted, ds.total) + '%</td></tr>'
     + '<tr><td>작성중</td><td class="num">' + ds.writing + '</td><td class="num">' + pct(ds.writing, ds.total) + '%</td></tr>'
     + '<tr><td>보완필요</td><td class="num">' + ds.fix + '</td><td class="num">' + pct(ds.fix, ds.total) + '%</td></tr>'
@@ -3703,7 +3710,7 @@ function setDashMonth(key) {
 function openMonthTasks(key) {
   var month = key || dashMonthKey();
   ui.dashMonth = month;
-  ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: month, approval: 'all' };
+  ui.task = { q: '', status: 'all', site: 'all', month: month, approval: 'all' };
   go('tasks', { keepMonth: true });
 }
 function go(view, opts) {
@@ -3788,9 +3795,8 @@ function notifHTML() {
   function taskItem(t, ddayHtml) {
     return '<button class="notif-item" data-action="edit-task" data-id="' + t.id + '">' + ddayHtml
       + '<span class="notif-title">' + esc(t.title) + '</span>'
-      + '<span class="sr-meta">' + esc(typeLabel(t.type)) + (isTimeHM(t.dueTime) ? ' · ' + esc(fmtTime(t.dueTime)) : '') + '</span></button>';
+      + '<span class="sr-meta">' + esc(taskClient(t) || projectName(t.projectId)) + (isTimeHM(t.dueTime) ? ' · ' + esc(fmtTime(t.dueTime)) : '') + '</span></button>';
   }
-  function typeLabel(v) { return v === 'personal' ? '개인' : '회사'; }
   var html = '<div class="notif-head"><b>알림</b><span>' + n.count + '건</span></div><div class="notif-body">';
   if (n.overdue.length) {
     html += '<div class="notif-sec">지연 업무 ' + n.overdue.length + '건</div>';
@@ -4046,7 +4052,6 @@ function openTaskModal(id, preset) {
   var body = '<form id="taskForm" class="modal-body" data-id="' + (t ? t.id : '') + '" novalidate><div class="form-grid">'
     + '<div class="f full"><label for="taskTitle">업무명 <span class="req">*</span></label>'
     + '<input id="taskTitle" name="title" maxlength="80" value="' + esc(d.title) + '" placeholder="예) A현장 지급요청서 작성"></div>'
-    + '<div class="f"><label>구분</label><select name="type">' + options([['company', '회사'], ['personal', '개인']], d.type) + '</select></div>'
     + '<div class="f"><label>상태</label><select name="status">' + options([['progress', '진행 중'], ['waiting', '대기'], ['done', '완료']], d.status) + '</select></div>'
     + '<div class="f full"><label for="taskDue">마감일 <span class="opt">(비우면 오늘로 저장)</span></label>'
     + '<div class="due-row">'
@@ -4073,7 +4078,8 @@ function openTaskModal(id, preset) {
     + '</div></div>'
     + '<div class="f"><label for="taskSite">현장</label><select id="taskSite" name="siteId">' + siteOptions(d.siteId) + '</select>'
     + '<span class="f-hint" data-site-hint></span></div>'
-    + '<div class="f"><label for="taskProject">프로젝트</label><select id="taskProject" name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select></div>'
+    + '<div class="f"><label for="taskProject">프로젝트</label><select id="taskProject" name="projectId" data-ss="project">' + projectOptions(d.projectId) + '</select>'
+    + '<div data-client-preview>' + clientPreviewHTML(d.projectId) + '</div></div>'
     + newProjectField()
     + approvalSectionHTML(d)
     + '<div class="f full"><div class="f-label-row"><label for="taskNote">메모</label>'
@@ -4158,7 +4164,8 @@ function saveTaskForm(form) {
   var projectId = resolveProjectPick(form, fv(form, 'projectId'), siteId ? siteName(siteId) : '');
   var payload = {
     title: title,
-    type: fv(form, 'type') === 'personal' ? 'personal' : 'company',
+    /* 구분(회사/개인)은 화면에서 뺐다. 예전 업무의 값은 그대로 두고 새 업무만 기본값으로 저장한다 */
+    type: prev && (prev.type === 'personal' || prev.type === 'company') ? prev.type : 'company',
     status: status,
     due: dueVal,
     dueTime: dueTime,
@@ -12218,10 +12225,10 @@ function csvDone(v) {
 }
 function exportTasksCSV() {
   if (!db.tasks.length) { toast('내보낼 업무가 없습니다.', 'alert'); return; }
-  var rows = [['업무명', '구분', '상태', '현장', '프로젝트', '마감일시', '완료일시', '메모']];
+  var rows = [['업무명', '발주처', '상태', '현장', '프로젝트', '마감일시', '완료일시', '메모']];
   db.tasks.slice().sort(taskSort).forEach(function (t) {
     rows.push([
-      t.title, t.type === 'personal' ? '개인' : '회사', TASK_STATUS[t.status].label,
+      t.title, taskClient(t), TASK_STATUS[t.status].label,
       siteName(t.siteId), projectName(t.projectId), csvDue(t), csvDone(t.completedAt), t.note
     ]);
   });
@@ -12255,9 +12262,9 @@ function exportAllCSV() {
   rows.push(['문서', ds.total, '제출완료', ds.submitted, '작성중', ds.writing, '보완필요', ds.fix, '제출률(%)', ds.rate]);
   rows.push([]);
   rows.push(['[업무 목록]']);
-  rows.push(['업무명', '구분', '상태', '현장', '프로젝트', '마감일시', '완료일시', '메모']);
+  rows.push(['업무명', '발주처', '상태', '현장', '프로젝트', '마감일시', '완료일시', '메모']);
   db.tasks.slice().sort(taskSort).forEach(function (t) {
-    rows.push([t.title, t.type === 'personal' ? '개인' : '회사', TASK_STATUS[t.status].label, siteName(t.siteId), projectName(t.projectId), csvDue(t), csvDone(t.completedAt), t.note]);
+    rows.push([t.title, taskClient(t), TASK_STATUS[t.status].label, siteName(t.siteId), projectName(t.projectId), csvDue(t), csvDone(t.completedAt), t.note]);
   });
   rows.push([]);
   rows.push(['[현장별 현황]']);
@@ -12332,7 +12339,7 @@ function resetAll() {
     onConfirm: function () {
       db = emptyDB();
       saveDB();
-      ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: 'all', approval: 'all' };
+      ui.task = { q: '', status: 'all', site: 'all', month: 'all', approval: 'all' };
       ui.doc = { q: '', site: 'all', cat: 'all', status: 'all' };
       ui.weekOffset = 0;
       ui.calMonth = new Date();
@@ -14041,7 +14048,7 @@ document.addEventListener('click', function (e) {
     case 'dash-month-now': setDashMonth(currentMonthKey()); break;
     case 'month-detail': openMonthTasks(el.getAttribute('data-month') || dashMonthKey()); break;
     case 'done-tasks':
-      ui.task = { q: '', status: 'done', type: 'all', site: 'all', month: 'all', approval: 'all' };
+      ui.task = { q: '', status: 'done', site: 'all', month: 'all', approval: 'all' };
       go('tasks');
       break;
     case 'cal-prev': {
@@ -14055,7 +14062,7 @@ document.addEventListener('click', function (e) {
       render(); break;
     }
     case 'cal-today': ui.calMonth = new Date(); render(); break;
-    case 'reset-task-filter': ui.task = { q: '', status: 'all', type: 'all', site: 'all', month: 'all', approval: 'all' }; render(); break;
+    case 'reset-task-filter': ui.task = { q: '', status: 'all', site: 'all', month: 'all', approval: 'all' }; render(); break;
     case 'reset-doc-filter': ui.doc = { q: '', site: 'all', cat: 'all', status: 'all' }; render(); break;
     case 'bulk-complete': bulkComplete(el.getAttribute('data-bulk')); break;
     case 'bulk-delete': bulkDelete(el.getAttribute('data-bulk')); break;
@@ -14185,7 +14192,12 @@ document.addEventListener('change', function (e) {
     }
     return;
   }
-  if (el.id === 'taskProject') { applyTaskSiteFilter(el.form, true); return; }
+  if (el.id === 'taskProject') {
+    var cpBox = document.querySelector('[data-client-preview]');
+    if (cpBox) cpBox.innerHTML = clientPreviewHTML(el.value);
+    applyTaskSiteFilter(el.form, true);
+    return;
+  }
   if (el.id === 'importFile') {
     if (el.files && el.files[0]) importJSON(el.files[0]);
     el.value = '';
