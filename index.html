@@ -471,6 +471,37 @@ ul{margin:0;padding:0;list-style:none}
 .ap-fields .f label{font-size:11px;color:#7C8BA3;font-weight:700}
 .ap-fields .f input{height:34px;font-size:12.5px;border-radius:9px}
 .ap-fields .f.date input{font-weight:700;font-variant-numeric:tabular-nums}
+/* 결재선 안 — 업체 결제 연동(선택) */
+.ap-link{margin-top:11px;border:1px solid #E3EAF4;border-radius:11px;background:#fff}
+.ap-link[data-open="1"]{border-color:#CFE0F6;box-shadow:0 1px 2px rgba(30,58,102,.05)}
+.ap-link-head{display:flex;align-items:center;gap:8px;padding:0 10px;min-height:36px;flex-wrap:wrap;row-gap:4px}
+.ap-link-toggle{display:flex;align-items:center;gap:6px;flex:1 1 auto;min-width:0;border:0;background:none;font-family:inherit;font-size:12px;font-weight:800;color:#33507C;letter-spacing:-.2px;cursor:pointer;padding:8px 0;text-align:left}
+.ap-link-toggle .opt{font-size:11px;font-weight:600;color:#93A4BE}
+.ap-link-toggle .ic{flex:0 0 auto;color:#6B87B3}
+.ap-link-toggle .chev{margin-left:auto;color:#9AA8BA;transition:transform .15s;display:inline-flex}
+.ap-link[data-open="1"] .ap-link-toggle .chev{transform:rotate(180deg)}
+.vl-badge{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:999px;background:#F1F4F9;color:#8A99AD;white-space:nowrap;flex:0 0 auto}
+.vl-badge.ready{background:#EAF1FE;color:#1D4ED8}
+.vl-badge.on{background:#E6F7EE;color:#15803D}
+.ap-link-body{padding:2px 10px 11px;display:none}
+.ap-link[data-open="1"] .ap-link-body{display:block}
+.vl-grid{display:flex;gap:8px;flex-wrap:wrap}
+.vl-grid .f{gap:5px}
+.vl-grid .vl-vendor{flex:1 1 230px;min-width:0}
+.vl-grid .vl-amt{flex:1 1 210px;min-width:0}
+.vl-grid .f label{font-size:11px;color:#7C8BA3;font-weight:700}
+.vl-grid .f select,.vl-grid .f input{height:34px;font-size:12.5px;border-radius:9px}
+.vl-amt-row{display:flex;gap:6px}
+.vl-amt-row input{flex:1 1 auto;min-width:0;font-weight:700;font-variant-numeric:tabular-nums}
+.vl-quick{flex:0 0 auto;height:34px;padding:0 10px;border-radius:9px;border:1px solid #D7E3F4;background:#F7FAFF;color:#2A5CA8;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.vl-quick:hover{border-color:#9CBDF7;background:#EEF5FF}
+.vl-calc{font-size:11.5px;font-weight:800;color:#1D4ED8;font-variant-numeric:tabular-nums;min-height:15px}
+.vl-calc.bad{color:#C2410C}
+.vl-calc.warn{color:#B45309}
+.vl-over{font-weight:700;color:#B45309;background:#FFF7ED;border:1px solid #FDE4C7;border-radius:6px;padding:1px 5px;margin-left:2px}
+.vl-hint{margin-top:7px;font-size:11px;font-weight:600;color:#94A3B8;line-height:1.45;display:flex;align-items:flex-start;gap:5px}
+.vl-hint.on{color:#15803D}
+.vl-hint .ic{flex:0 0 auto;margin-top:1px}
 /* 목록·대시보드 제목 옆 결재 뱃지 */
 .doc-badge{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px 0 6px;border-radius:7px;font-size:11px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;flex:0 0 auto}
 .doc-badge .ic{width:13px;height:13px;flex:0 0 auto}
@@ -483,6 +514,7 @@ ul{margin:0;padding:0;list-style:none}
   .sbar,.sdiv{display:none}
   .schip{height:30px;padding:0 8px;font-size:11.5px;margin-right:4px}
   .ap-fields .f.date{flex:1 1 100%}
+  .vl-grid .vl-vendor,.vl-grid .vl-amt{flex:1 1 100%}
 }
 .list-time{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#2563EB;background:#EFF6FF;border:1px solid #DCE9FB;border-radius:8px;padding:3px 8px;white-space:nowrap}
 .due-sub{font-size:11px;font-weight:700;color:#64748B;margin-top:2px;white-space:nowrap}
@@ -2073,6 +2105,8 @@ function normTask(t) {
     sourceTaskId: safeRef(t.sourceTaskId),
     /* 결재선(서류 위치) — 없거나 'none' 이면 해당 없음 */
     approval: normApproval(t.approval),
+    /* 업체 결제 연동(선택) — 연결 업체와 상신금액. 예전 데이터에는 없으므로 빈 값으로 읽는다 */
+    vendorLink: normVendorLink(t.vendorLink || { id: t.vendorId, amount: t.billAmount }),
     createdAt: str(t.createdAt) || new Date().toISOString()
   };
 }
@@ -2098,6 +2132,15 @@ function normApproval(a) {
   };
 }
 function approvalOf(t) { return normApproval(t && t.approval); }
+/* 업체 결제 연동 — 연결 업체(vendorId)와 상신금액(billAmount). 없으면 빈 값 */
+function normVendorLink(v) {
+  v = v || {};
+  var id = safeRef(v.id !== undefined && v.id !== null ? v.id : v.vendorId);
+  var raw = v.amount !== undefined && v.amount !== null ? v.amount : v.billAmount;
+  var n = typeof raw === 'number' ? raw : vxNum(raw);
+  return { id: id, amount: isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0 };
+}
+function vendorLinkOf(t) { return normVendorLink(t && t.vendorLink); }
 /* 여러 이름의 날짜 값 중 첫 번째 정상 날짜를 쓴다 (예전 이름의 데이터도 그대로 살린다) */
 function firstISO() {
   for (var i = 0; i < arguments.length; i++) if (isISODate(arguments[i])) return arguments[i];
@@ -4282,7 +4325,127 @@ function approvalSectionHTML(d) {
     + '<input id="taskApprovalDate" type="date" name="approvalDate" value="' + esc(a.date) + '"></div>'
     + '<div class="f memo"><label for="taskApprovalMemo">전달 메모</label>'
     + '<input id="taskApprovalMemo" type="text" name="approvalMemo" maxlength="120" value="' + esc(a.memo) + '" placeholder="예) 부사장님께 전달 (12/4 오전 인수인계)"></div>'
-    + '</div></div></div>';
+    + '</div>'
+    + vendorLinkSectionHTML(d)
+    + '</div></div>';
+}
+/* ---------------- 업체 결제 연동 (업무 ↔ 업체 결제 현황) ---------------- */
+/* 고른 프로젝트와 같은 업체인지 — 공사명·공사코드가 같거나 projectId 가 같으면 연결된 것으로 본다 */
+function vendorLinkRelated(x, prj) {
+  if (!prj || !x) return false;
+  if (str(x.projectId) && str(x.projectId) === prj.id) return true;
+  var pn = nameKey(prj.name), pc = str(prj.no).trim();
+  if (pn && nameKey(x.name) === pn) return true;
+  if (pc && str(x.code).trim() === pc) return true;
+  return false;
+}
+/* 연결 업체 선택지 — 프로젝트와 연결된 업체를 위에 모아 보여 주고, 나머지도 고를 수 있다 */
+function vendorLinkOptions(selectedId, projectId) {
+  var prj = projectId ? byId(db.projects, projectId) : null;
+  var rows = arr(vendor.items).map(function (x, i) { return { x: x, i: i, rel: vendorLinkRelated(x, prj) }; });
+  rows.sort(function (p, q) { return p.rel === q.rel ? p.i - q.i : (p.rel ? -1 : 1); });
+  function optionHTML(x) {
+    var c = vendorCalc(x);
+    var label = (str(x.name) ? '[' + str(x.name) + '] ' : '') + (str(x.vendor) || '상호 없음') + ' · 잔액 ' + vxWonNum(c.S) + '원';
+    return '<option value="' + esc(x.id) + '"' + (x.id === selectedId ? ' selected' : '') + '>' + esc(label) + '</option>';
+  }
+  var rel = rows.filter(function (r) { return r.rel; }), rest = rows.filter(function (r) { return !r.rel; });
+  var out = '<option value="">연결 안 함</option>';
+  if (rel.length && rest.length) {
+    out += '<optgroup label="이 프로젝트 업체">' + rel.map(function (r) { return optionHTML(r.x); }).join('') + '</optgroup>'
+      + '<optgroup label="전체 업체">' + rest.map(function (r) { return optionHTML(r.x); }).join('') + '</optgroup>';
+  } else {
+    out += rel.concat(rest).map(function (r) { return optionHTML(r.x); }).join('');
+  }
+  return out;
+}
+/* 금액 칸이 비어 있으면 '', 수식이면 계산 결과를 '= 30,000,000원' 처럼 */
+function vendorBillCalc(raw) {
+  var s = str(raw).trim();
+  if (!s) return { text: '', ok: true, n: 0 };
+  var n = vxEval(s);
+  if (!isFinite(n) || n < 0) return { text: '금액을 확인해 주세요', ok: false, n: 0 };
+  return { text: '= ' + vxWon(n), ok: true, n: Math.round(n * 100) / 100 };
+}
+function vendorLinkSectionHTML(d) {
+  var link = normVendorLink(d && d.vendorLink);
+  var a = normApproval(d && d.approval);
+  var open = (link.id || a.stage === 'handoff') ? '1' : '0';
+  var amountVal = link.amount > 0 ? vxWonNum(link.amount) : '';
+  return '<div class="ap-link" data-vl data-open="' + open + '">'
+    + '<div class="ap-link-head">'
+    + '<button type="button" class="ap-link-toggle" data-action="toggle-vendor-link" aria-expanded="' + (open === '1' ? 'true' : 'false') + '">'
+    + icon('wallet', 14) + '<span>업체 결제 연동 <span class="opt">(선택)</span></span>'
+    + '<span class="chev">' + icon('chevron-down', 13) + '</span></button>'
+    + '<span class="vl-badge" data-vl-badge>연결 안 함</span>'
+    + '</div>'
+    + '<div class="ap-link-body">'
+    + '<div class="vl-grid">'
+    + '<div class="f vl-vendor"><label for="taskVendorLink">연결 업체</label>'
+    + '<select id="taskVendorLink" name="vendorLinkId">' + vendorLinkOptions(link.id, d && d.projectId) + '</select></div>'
+    + '<div class="f vl-amt"><label for="taskVendorAmount">상신금액</label>'
+    + '<div class="vl-amt-row">'
+    + '<input id="taskVendorAmount" name="vendorBillAmount" type="text" inputmode="decimal" autocomplete="off" value="' + esc(amountVal) + '" placeholder="예) 30000000 또는 30000000*1.1">'
+    + '<button type="button" class="vl-quick" data-action="vendor-bill-full" title="연결한 업체의 미지급 잔액을 채웁니다">잔액 전액</button>'
+    + '</div>'
+    + '<span class="vl-calc" data-vl-calc></span></div>'
+    + '</div>'
+    + '<div class="vl-hint" data-vl-hint></div>'
+    + '</div></div>';
+}
+/* 연동 상태 미리보기 — 단계·업체·금액·전달일이 바뀔 때마다 그 자리에서 갱신한다 */
+function paintVendorLink(form) {
+  if (!form || !form.querySelector) return;
+  var box = form.querySelector('[data-vl]');
+  if (!box) return;
+  var id = fv(form, 'vendorLinkId');
+  var v = id ? byId(arr(vendor.items), id) : null;
+  var calc = vendorBillCalc(fv(form, 'vendorBillAmount'));
+  var hid = form.elements.approvalStage;
+  var stage = hid && APPROVAL_BADGE[hid.value] ? hid.value : 'none';
+  var dateEl = form.elements.approvalDate;
+  var date = dateEl && isISODate(dateEl.value) ? dateEl.value : todayISO();
+  var calcEl = box.querySelector('[data-vl-calc]');
+  var over = !!v && calc.ok && calc.n > vendorCalc(v).S + 0.5;
+  if (calcEl) {
+    calcEl.className = 'vl-calc' + (!calc.ok ? ' bad' : (over ? ' warn' : ''));
+    calcEl.innerHTML = esc(calc.text) + (over ? ' <span class="vl-over">미지급 잔액 ' + vxWon(vendorCalc(v).S) + '보다 큼</span>' : '');
+  }
+  var badge = box.querySelector('[data-vl-badge]');
+  var hint = box.querySelector('[data-vl-hint]');
+  var state = 'off', badgeTxt = '연결 안 함', hintTxt = '업체를 고르고 상신금액을 적으면, 관리팀 전달로 저장할 때 업체 결제 현황에 청구 진행중·상신일이 함께 반영됩니다.';
+  if (v && calc.n > 0) {
+    var submitLabel = vxSubmitLabel(date, vxSubmitDateKey(date));
+    if (stage === 'handoff') {
+      state = 'on'; badgeTxt = '저장하면 반영';
+      hintTxt = '저장하면 업체 결제 현황의 \'' + (str(v.vendor) || str(v.name)) + '\'에 청구 진행중 ' + vxWon(calc.n) + ' · ' + submitLabel + '이 반영됩니다.';
+    } else {
+      state = 'ready'; badgeTxt = '전달 시 반영';
+      hintTxt = '결재선을 \'관리팀 전달\'로 바꾸고 저장하면 업체 결제 현황에 청구 진행중 ' + vxWon(calc.n) + ' · ' + submitLabel + '이 반영됩니다.';
+    }
+  } else if (v) {
+    state = 'ready'; badgeTxt = '금액 입력 필요';
+    hintTxt = '\'' + (str(v.vendor) || str(v.name)) + '\'을(를) 연결했습니다. 상신금액을 적으면 반영 금액이 계산됩니다. (미지급 잔액 ' + vxWon(vendorCalc(v).S) + ')';
+  }
+  if (badge) { badge.textContent = badgeTxt; badge.className = 'vl-badge ' + state; }
+  if (hint) { hint.className = 'vl-hint' + (state === 'on' ? ' on' : ''); hint.innerHTML = icon(state === 'on' ? 'check-circle' : 'info', 12) + '<span>' + esc(hintTxt) + '</span>'; }
+}
+/* 연결 업체 목록을 지금 고른 프로젝트 기준으로 다시 채운다(프로젝트를 바꿨을 때) */
+function refreshVendorLinkOptions(form) {
+  if (!form || !form.querySelector) return;
+  var sel = form.querySelector('[name="vendorLinkId"]');
+  if (!sel) return;
+  var cur = str(sel.value);
+  sel.innerHTML = vendorLinkOptions(cur, fv(form, 'projectId'));
+  paintVendorLink(form);
+}
+/* 폼의 연동 영역을 펼치거나 접는다 */
+function setVendorLinkOpen(form, open) {
+  var box = form && form.querySelector ? form.querySelector('[data-vl]') : null;
+  if (!box) return;
+  box.setAttribute('data-open', open ? '1' : '0');
+  var btn = box.querySelector('[data-action="toggle-vendor-link"]');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 /* 단계를 골랐을 때 단계 칸·미리보기 뱃지·전달일을 그 자리에서 갱신 */
 function applyApprovalUI(form) {
@@ -4293,6 +4456,9 @@ function applyApprovalUI(form) {
   if (steps) steps.innerHTML = approvalStepsHTML(stage);
   var prev = form.querySelector('[data-ap-preview]');
   if (prev) prev.innerHTML = approvalPreviewHTML(stage);
+  /* 관리팀 전달을 고르면 업체 결제 연동 영역을 펼쳐 바로 고를 수 있게 한다 */
+  if (stage === 'handoff') setVendorLinkOpen(form, true);
+  paintVendorLink(form);
 }
 /* 폼에 담긴 결재선 읽기 — 해당 없음이면 뱃지 없이 저장 */
 function approvalFromForm(form) {
@@ -4369,6 +4535,7 @@ function openTaskModal(id, preset) {
     if (recKind !== 'none') applyRecurUI(form, false);
     /* 새 업무는 프로젝트를 이미 골라 둔 경우 연결된 현장을 바로 선택, 수정은 저장된 현장을 그대로 둔다 */
     applyTaskSiteFilter(form, !t);
+    paintVendorLink(form);
   }
 }
 /* 폼에서 고른 반복 규칙 읽기 (반복 안 함이면 null) */
@@ -4448,7 +4615,8 @@ function saveTaskForm(form) {
     projectId: projectId,
     note: fv(form, 'note'),
     recurrence: recurrenceFromForm(form),
-    approval: approvalFromForm(form)
+    approval: approvalFromForm(form),
+    vendorLink: normVendorLink({ id: fv(form, 'vendorLinkId'), amount: fv(form, 'vendorBillAmount') })
   };
   if (id) {
     var t = prev;
@@ -4460,7 +4628,8 @@ function saveTaskForm(form) {
       if (!isISODateTime(t.completedAt)) t.completedAt = nowStamp();
       if (!wasDone) spawnedEdit = spawnNextRecurrence(t);
     } else t.completedAt = '';
-    toast('업무를 수정했습니다.' + spawnedToast(spawnedEdit));
+    var linkedEdit = applyTaskVendorLink(payload.approval, payload.vendorLink);
+    toast(linkedEdit ? linkedEdit.toast : ('업무를 수정했습니다.' + spawnedToast(spawnedEdit)));
   } else {
     var nt = normTask(payload);
     nt.id = uid('task');
@@ -4468,11 +4637,32 @@ function saveTaskForm(form) {
     if (nt.status === 'done') nt.completedAt = nowStamp();
     db.tasks.push(nt);
     var spawnedNew = nt.status === 'done' ? spawnNextRecurrence(nt) : null;
-    toast('업무를 등록했습니다.' + spawnedToast(spawnedNew));
+    var linkedNew = applyTaskVendorLink(nt.approval, nt.vendorLink);
+    toast(linkedNew ? linkedNew.toast : ('업무를 등록했습니다.' + spawnedToast(spawnedNew)));
   }
   saveDB();
   closeModal();
   render();
+}
+/* 관리팀 전달 + 연결 업체 + 상신금액이면 업체 결제 현황에 청구 진행중·상신일을 반영한다.
+   반영했으면 토스트 문구를 돌려주고, 아니면 null(기존 안내 문구를 그대로 쓴다). */
+function applyTaskVendorLink(approval, link) {
+  var a = normApproval(approval), l = normVendorLink(link);
+  if (!l.id || !(l.amount > 0)) return null;
+  if (a.stage !== 'handoff') return null;
+  var v = byId(arr(vendor.items), l.id);
+  if (!v) return null;
+  var submit = isISODate(a.date) ? a.date : todayISO();
+  v.billed = l.amount;
+  v.submit = submit;
+  v.updated = todayISO();
+  saveVendor();
+  var tag = str(v.name) ? (str(v.vendor) + '(' + str(v.name) + ')') : (str(v.vendor) || str(v.name));
+  return {
+    vendor: v, amount: l.amount, submit: submit,
+    toast: '저장했습니다. 업체 결제 현황 \'' + tag + '\'에 청구 진행중 ' + vxWonNum(l.amount) + '원 · '
+      + vxSubmitLabel(submit, vxSubmitDateKey(submit)) + ' 반영됨'
+  };
 }
 
 /* ------------------------- project form ------------------------- */
@@ -14449,6 +14639,26 @@ document.addEventListener('click', function (e) {
       break;
     }
     case 'del-task': deleteTask(id); break;
+    case 'toggle-vendor-link': {
+      var vlForm = el.closest ? el.closest('form') : null;
+      var vlBox = vlForm && vlForm.querySelector ? vlForm.querySelector('[data-vl]') : null;
+      if (vlBox) setVendorLinkOpen(vlForm, vlBox.getAttribute('data-open') !== '1');
+      break;
+    }
+    case 'vendor-bill-full': {
+      var vfForm = el.closest ? el.closest('form') : null;
+      if (!vfForm) break;
+      var vfSel = vfForm.elements.vendorLinkId;
+      var vfItem = vfSel && vfSel.value ? byId(arr(vendor.items), vfSel.value) : null;
+      var vfAmt = vfForm.elements.vendorBillAmount;
+      if (!vfItem || !vfAmt) { toast('먼저 연결할 업체를 골라 주세요.'); break; }
+      var vfBal = vendorCalc(vfItem).S;
+      if (!(vfBal > 0.5)) { toast('이 업체는 미지급 잔액이 없습니다.'); break; }
+      vfAmt.value = vxWonNum(vfBal);
+      setVendorLinkOpen(vfForm, true);
+      paintVendorLink(vfForm);
+      break;
+    }
     case 'new-project': openProjectModal(); break;
     case 'clear-note': {
       var nf = el.closest ? el.closest('form') : null;
@@ -14650,8 +14860,12 @@ document.addEventListener('change', function (e) {
     var cpBox = document.querySelector('[data-client-preview]');
     if (cpBox) cpBox.innerHTML = clientPreviewHTML(el.value);
     applyTaskSiteFilter(el.form, true);
+    /* 프로젝트에 맞는 업체를 위로 올려 다시 채운다 */
+    refreshVendorLinkOptions(el.form);
     return;
   }
+  if (el.name === 'vendorLinkId') { paintVendorLink(el.form); return; }
+  if (el.name === 'approvalDate') { paintVendorLink(el.form); return; }
   if (el.id === 'importFile') {
     if (el.files && el.files[0]) importJSON(el.files[0]);
     el.value = '';
@@ -14813,6 +15027,8 @@ document.addEventListener('input', function (e) {
   if (!el || el.nodeType !== 1) return;
   /* 노무비 날짜 칸: 기본 공수·추가 근무시간을 고치면 환산 결과를 바로 다시 그린다 */
   if (el.id === 'laborDayBase' || el.id === 'laborDayExtra') { laborDayRecalc(); return; }
+  /* 상신금액을 고쳐 쓰면 '= 30,000,000원' 과 연동 안내를 바로 다시 계산한다 */
+  if (el.name === 'vendorBillAmount') { paintVendorLink(el.form); return; }
   if (el.getAttribute) {
     var vxField = el.getAttribute('data-vx');
     if (vxField) { vendorFormCalc(el.form); return; }
