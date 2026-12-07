@@ -1117,6 +1117,9 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .vx-bar-right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .vx-kpis{grid-template-columns:repeat(auto-fit,minmax(142px,1fr))}
 .vx-kpis .labor-kpi .v{font-size:19px;white-space:nowrap}
+/* 시안: 세금계산서 승인번호가 길어도 표가 옆으로 넘치지 않게 줄바꿈 허용 */
+.vx-table-clean td .vx-cell-tax{white-space:normal}
+.vx-table-clean td .vx-cell-tax span{white-space:normal;word-break:normal;overflow-wrap:anywhere}
 .vx-kpi-blue .v{color:#1D4ED8}
 .vx-kpi-red{border-color:#F6D5D5;background:linear-gradient(180deg,#FFF9F9,#fff)}
 .vx-kpi-red .v{color:#DC2626}
@@ -1171,8 +1174,24 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .vx-cell-tax b{display:block;font-size:10px;font-weight:800;color:#A3AFC0;letter-spacing:.2px}
 .vx-cell-tax span{display:block;color:#64748B;font-weight:700}
 .vx-cell-tax i{font-style:normal;font-weight:800;color:#94A3B8;margin-right:3px}
-.vx-rate-cell{min-width:140px;padding-right:22px}
-.vx-progress{position:relative;height:7px;border-radius:99px;background:#EDF1F7;overflow:hidden;min-width:92px}
+/* 청구 진행중 열: 청구서를 올린 건만 주황 굵은 글씨, 나머지는 -(회색) */
+.vx-table-clean th.vx-bill-th{color:#B45309;cursor:pointer}
+.vx-table-clean .vx-bill-cell{text-align:right;white-space:nowrap}
+.vx-table-clean .vx-bill-cell b{display:inline-block;padding:3px 8px;border-radius:7px;background:#FFF5E8;font-weight:800;color:#C2410C;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+/* 청구 금액 아래 작은 상신일 (정렬 기준이 되는 값) */
+.vx-table-clean .vx-bill-cell .vx-bill-sub{display:block;margin-top:4px;font-size:11px;font-weight:700;line-height:1.3;color:#AEB9C7;font-variant-numeric:tabular-nums;letter-spacing:0}
+.vx-table-clean .vx-bill-cell .vx-bill-sub.on{color:#B45309}
+/* 청구 진행중 머리: 지급율과 같은 정렬 버튼(주황 계열) */
+.vx-table-clean th.vx-bill-th .vx-sort{color:#B45309}
+.vx-table-clean th.vx-bill-th .vx-sort:hover{border-color:#F0D6AE;background:#FFF5E8;color:#92400E}
+.vx-table-clean th.vx-bill-th .vx-sort:focus-visible{border-color:#EA580C;box-shadow:0 0 0 3px rgba(234,88,12,.18)}
+.vx-table-clean th.vx-bill-th .vx-sort.on{color:#B45309;background:#FFF5E8;border-color:#F0D6AE;box-shadow:0 0 0 2px rgba(234,88,12,.07)}
+.vx-table-clean th.vx-bill-th .vx-sort.on .ic{color:#EA580C}
+.vx-th-sub{display:block;margin-top:3px;font-size:10px;font-weight:700;color:#9BA8BA;letter-spacing:.2px}
+.vx-table-clean .vx-nil{display:inline-block;padding:0 8px;color:#C3CCD9;font-weight:700}
+.vx-table tfoot td.vx-bill-foot{color:#C2410C;font-weight:800;padding-right:24px}
+.vx-rate-cell{min-width:118px;padding-right:14px}
+.vx-progress{position:relative;height:7px;border-radius:99px;background:#EDF1F7;overflow:hidden;min-width:80px}
 .vx-progress>span{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#60A5FA,#2563EB)}
 .vx-progress.paid>span{background:linear-gradient(90deg,#34D399,#16A34A)}
 .vx-rate-num{font-size:12px;font-weight:800;color:#334155;margin-top:5px;font-variant-numeric:tabular-nums}
@@ -1197,6 +1216,8 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
   .vx-money{font-size:12.5px}
   .vx-rate-cell{min-width:78px;padding-right:6px}
   .vx-progress{min-width:56px}
+  .vx-th-sub{display:none}
+  .vx-table-clean .vx-bill-cell .vx-bill-sub{font-size:10.5px;white-space:normal}
 }
 .vx-table .num.vx-due{color:#DC2626;font-weight:800}
 .vx-table tfoot td{background:#F8FAFC;font-weight:800;border-top:1px solid #E2E8F0;white-space:nowrap;font-size:12px}
@@ -11382,7 +11403,7 @@ function vendorFilterState() {
   if (typeof f.q !== 'string') f.q = '';
   if (typeof f.project !== 'string') f.project = 'all';
   if (typeof f.vendor !== 'string') f.vendor = 'all';
-  if (f.sort !== 'rate-asc' && f.sort !== 'rate-desc') f.sort = '';
+  if (f.sort !== 'rate-asc' && f.sort !== 'rate-desc' && f.sort !== 'submit-asc' && f.sort !== 'submit-desc') f.sort = '';
   /* 예전 단일 선택(status) 값이 남아 있으면 다중 선택 목록으로 옮긴다 */
   if (!Array.isArray(f.statuses)) {
     f.statuses = (typeof f.status === 'string' && f.status !== 'all' && VENDOR_STATUS[f.status]) ? [f.status] : vendorDefaultStatuses();
@@ -11448,6 +11469,17 @@ function vendorSorted(list) {
     return av < bv ? -1 : av > bv ? 1 : 0;
   });
   var mode = vendorFilterState().sort;
+  /* 상신일 정렬: 날짜가 있는 건을 위에서 최신순/오래된순으로, 날짜가 없는 건(미지급 등)은 항상 맨 아래 */
+  if (mode === 'submit-asc' || mode === 'submit-desc') {
+    var sdir = mode === 'submit-asc' ? 1 : -1;
+    return base.sort(function (a, b) {
+      var ka = vxSubmitDateKey(a.submit), kb = vxSubmitDateKey(b.submit);
+      if (ka === null && kb === null) return 0;
+      if (ka === null) return 1;
+      if (kb === null) return -1;
+      return ka === kb ? 0 : (ka < kb ? -1 : 1) * sdir;
+    });
+  }
   if (mode !== 'rate-asc' && mode !== 'rate-desc') return base;
   var dir = mode === 'rate-asc' ? 1 : -1;
   /* 화면에 보이는 지급율(소수 1자리) 기준으로 묶고, 같은 지급율은 기본 순서(프로젝트→공사명→상호) 유지 */
@@ -11458,6 +11490,46 @@ function vendorSorted(list) {
   });
 }
 function vxRateKey(r) { return Math.round((r || 0) * 1000); }
+/* 상신일 표기: 날짜로 읽히면 '상신일 12/4'(올해는 월/일), '완료' 같은 글자는 '상신 완료' */
+function vxSubmitInfo(v) {
+  var s = str(v).trim();
+  if (!s) return null;
+  var k = vxSubmitDateKey(s);
+  return { raw: s, key: k, label: vxSubmitLabel(s, k) };
+}
+function vxSubmitLabel(raw, k) {
+  if (k === null) return '상신 ' + raw;
+  var y = Math.floor(k / 10000), mo = Math.floor((k % 10000) / 100), d = k % 100;
+  var when = y === new Date().getFullYear() ? (mo + '/' + d) : (String(y).slice(2) + '.' + mo + '.' + d);
+  return '상신일 ' + when;
+}
+/* 상신일에서 정렬용 날짜 키(YYYYMMDD)를 뽑는다. '2026-12-04' '2026.12.04' '12/4' '12월 4일' 모두 읽고, 날짜가 없으면 null */
+function vxSubmitDateKey(v) {
+  var s = str(v).trim();
+  if (!s) return null;
+  var m = s.match(/(\d{4})\s*[-\/.년]\s*(\d{1,2})\s*[-\/.월]\s*(\d{1,2})/);
+  if (m) {
+    var y = Number(m[1]), mo1 = Number(m[2]), d1 = Number(m[3]);
+    if (mo1 >= 1 && mo1 <= 12 && d1 >= 1 && d1 <= 31) return y * 10000 + mo1 * 100 + d1;
+    return null;
+  }
+  m = s.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/);
+  if (m) return vxSubmitYearKey(Number(m[1]), Number(m[2]));
+  m = s.match(/(?:^|[^\d])(\d{1,2})\s*[-\/.]\s*(\d{1,2})(?:[^\d]|$)/);
+  if (m) return vxSubmitYearKey(Number(m[1]), Number(m[2]));
+  return null;
+}
+/* 월/일만 적힌 상신일은 올해 것으로 본다 */
+function vxSubmitYearKey(mo, d) {
+  if (!(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return null;
+  return new Date().getFullYear() * 10000 + mo * 100 + d;
+}
+/* 상신일 정렬: 기본 → 최신순(내림차순) → 오래된순(오름차순) → 기본 */
+function vendorCycleSubmitSort() {
+  var f = vendorFilterState();
+  f.sort = f.sort === 'submit-desc' ? 'submit-asc' : f.sort === 'submit-asc' ? '' : 'submit-desc';
+  render();
+}
 /* 지급율 정렬: 기본 → 오름차순 → 내림차순 → 기본 */
 function vendorCycleRateSort() {
   var f = vendorFilterState();
@@ -11491,6 +11563,17 @@ function vendorTotals(list) {
   });
   t.rate = t.D ? t.Q / t.D : 0;
   return t;
+}
+
+/* 표의 '청구 진행중' 열·합계에서 쓰는 값 — 상태가 '청구 진행중'인 건의 청구금액(T)만 더한다. */
+function vendorBillingTotal(list) {
+  var sum = 0, count = 0;
+  list.forEach(function (x) {
+    if (vendorStatus(x) !== 'billing') return;
+    sum += vendorCalc(x).T;
+    count += 1;
+  });
+  return { amount: sum, count: count };
 }
 
 /* ---------------- 화면 ---------------- */
@@ -11564,24 +11647,29 @@ function vendorTable(list) {
     var dates = [x.date1, x.date2, x.date3].map(vxDateLine).filter(function (s) { return s; }).join(' / ');
     var barW = Math.max(0, Math.min(100, (Number(c.rate) || 0) * 100));
     var rateTxt = vxRate(c.rate);
-    var billSub = c.T ? '청구 ' + vxWonNum(c.T) + ' · 청구후잔액 ' + vxWonNum(c.V) : '';
+    var billAmt = st === 'billing' ? c.T : 0;
+    var sub = vxSubmitInfo(x.submit);
+    var balSub = billAmt > 0.5 ? '청구후잔액 ' + vxWonNum(c.V) : '';
     var taxes = vxTaxLines(x);
     return '<tr data-action="vendor-edit" data-id="' + x.id + '">'
       + '<td class="vx-proj">'
       + '<b>' + (vxMulti(x.name) || '<span class="muted">이름 없음</span>') + '</b>'
       + (str(x.code) ? '<span>' + esc(str(x.code)) + '</span>' : '') + '</td>'
-      + '<td class="vx-vendor">' + (esc(x.vendor) || '<span class="muted">-</span>')
-      + (str(x.submit) ? '<div class="vx-cell-sub">상신일 ' + esc(str(x.submit)) + '</div>' : '') + '</td>'
+      + '<td class="vx-vendor">' + (esc(x.vendor) || '<span class="muted">-</span>') + '</td>'
       + '<td><span class="badge ' + meta.cls + '">' + meta.label + '</span></td>'
       + '<td class="num vx-money">' + vxWonNum(c.D) + '</td>'
       + '<td class="num vx-money">' + vxWonNum(c.Q)
       + (dates ? '<div class="vx-cell-sub" style="text-align:right">지급일 ' + esc(dates) + '</div>' : '')
       + (taxes.length ? '<div class="vx-cell-sub vx-cell-tax" style="text-align:right" title="세금계산서 승인번호">'
         + '<b>세금계산서</b>'
-        + taxes.map(function (t) { return '<span>' + (t.tag ? '<i>' + t.tag + '</i>' : '') + esc(t.text) + '</span>'; }).join('')
+        + taxes.map(function (t) { return '<span>' + (t.tag ? '<i>' + t.tag + '</i>' : '') + esc(t.text).replace(/-/g, '-<wbr>') + '</span>'; }).join('')
         + '</div>' : '') + '</td>'
       + '<td class="num vx-money ' + (c.S > 0.5 ? 'due' : 'clear') + '">' + vxWonNum(c.S)
-      + (billSub ? '<div class="vx-cell-sub" style="text-align:right">' + esc(billSub) + '</div>' : '') + '</td>'
+      + (balSub ? '<div class="vx-cell-sub" style="text-align:right">' + esc(balSub) + '</div>' : '') + '</td>'
+      + '<td class="num vx-bill-cell">'
+      + (billAmt > 0.5 ? '<b>' + vxWonNum(billAmt) + '</b>' : '<span class="vx-nil">-</span>')
+      + (sub ? '<span class="vx-bill-sub' + (billAmt > 0.5 ? ' on' : '') + '">' + esc(sub.label) + '</span>' : '')
+      + '</td>'
       + '<td class="vx-rate-cell">'
       + '<div class="vx-progress' + (st === 'paid' ? ' paid' : '') + '" role="img" aria-label="지급율 ' + rateTxt + '"><span style="width:' + barW + '%"></span></div>'
       + '<div class="vx-rate-num">' + rateTxt + '</div></td>'
@@ -11600,12 +11688,27 @@ function vendorTable(list) {
       : '지급율 정렬 안 됨. 누르면 오름차순';
   var sortTh = '<th class="vx-sort-th" aria-sort="'
     + (sortMode === 'rate-asc' ? 'ascending' : sortMode === 'rate-desc' ? 'descending' : 'none') + '">'
-    + '<button type="button" class="vx-sort' + (sortMode ? ' on' : '') + '" data-action="vendor-sort-rate"'
+    + '<button type="button" class="vx-sort' + (sortMode === 'rate-asc' || sortMode === 'rate-desc' ? ' on' : '') + '" data-action="vendor-sort-rate"'
     + ' title="' + esc(sortAria) + '" aria-label="' + esc(sortAria) + '">지급율<span class="ic" aria-hidden="true">' + sortIc + '</span></button></th>';
+  /* 청구 진행중 머리도 같은 방식으로 상신일 정렬(최신순 → 오래된순 → 기본) */
+  var subSort = sortMode === 'submit-asc' || sortMode === 'submit-desc';
+  var subIc = sortMode === 'submit-asc' ? '↑' : sortMode === 'submit-desc' ? '↓' : '↕';
+  var subAria = sortMode === 'submit-desc'
+    ? '상신일 최신순(내림차순) 정렬됨. 다시 누르면 오래된순'
+    : sortMode === 'submit-asc'
+      ? '상신일 오래된순(오름차순) 정렬됨. 다시 누르면 기본 순서'
+      : '상신일 정렬 안 됨. 누르면 최신순';
+  var billTh = '<th class="num vx-bill-th vx-sort-th" data-action="vendor-sort-submit" aria-sort="'
+    + (sortMode === 'submit-asc' ? 'ascending' : sortMode === 'submit-desc' ? 'descending' : 'none') + '">'
+    + '<button type="button" class="vx-sort' + (subSort ? ' on' : '') + '" data-action="vendor-sort-submit"'
+    + ' title="' + esc(subAria) + '" aria-label="' + esc(subAria) + '">청구 진행중<span class="ic" aria-hidden="true">' + subIc + '</span></button>'
+    + '<span class="vx-th-sub">상신일 순</span></th>';
+  var bt = vendorBillingTotal(list);
   return '<div class="table-scroll"><table class="labor-table vx-table vx-table-clean">'
     + '<thead><tr>'
     + '<th>프로젝트 / 공정</th><th>상호(업체)</th><th>상태</th>'
-    + '<th class="num">계약금액</th><th class="num">기지급액</th><th class="num">미지급 잔액</th>' + sortTh
+    + '<th class="num">계약금액</th><th class="num">기지급액</th><th class="num">미지급 잔액</th>'
+    + billTh + sortTh
     + '<th style="text-align:right">관리</th>'
     + '</tr></thead><tbody>' + body + '</tbody>'
     + '<tfoot><tr>'
@@ -11613,6 +11716,8 @@ function vendorTable(list) {
     + '<td class="num">' + vxWonNum(t.D) + '</td>'
     + '<td class="num">' + vxWonNum(t.Q) + '</td>'
     + '<td class="num' + (t.S > 0.5 ? ' vx-due' : '') + '">' + vxWonNum(t.S) + '</td>'
+    + '<td class="num vx-bill-cell vx-bill-foot" title="청구 진행중 ' + bt.count + '건의 청구금액 합계">'
+    + (bt.amount > 0.5 ? vxWonNum(bt.amount) : '<span class="vx-nil">-</span>') + '</td>'
     + '<td class="vx-rate-cell vx-foot-rate">' + vxRate(t.rate) + '</td>'
     + '<td></td></tr></tfoot></table></div>';
 }
@@ -14392,6 +14497,7 @@ document.addEventListener('click', function (e) {
     case 'vendor-csv': exportVendorCSV(); break;
     case 'vendor-reset-filter': vendorResetFilter(); break;
     case 'vendor-sort-rate': vendorCycleRateSort(); break;
+    case 'vendor-sort-submit': vendorCycleSubmitSort(); break;
     case 'vendor-status': vendorToggleStatus(el.getAttribute('data-status')); break;
     case 'vendor-status-all': vendorStatusAll(); break;
     case 'travel-add-purpose': travelAddPurpose(); break;
