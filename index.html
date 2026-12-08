@@ -14376,6 +14376,7 @@ var RCV_CATS = [
   ['fuel', '유류/통행료'],
   ['stay', '숙박대'],
   ['meal', '식대'],
+  ['material', '자재비'],
   ['etc', '기타경비']
 ];
 function rcvNewState() {
@@ -15517,10 +15518,11 @@ function rcvNormDate(v) {
 function rcvNormCat(v) {
   var s = str(v).replace(/\s+/g, '').toLowerCase();
   if (!s) return '';
-  if (s === 'fuel' || s === 'stay' || s === 'meal' || s === 'etc') return s;
+  if (s === 'fuel' || s === 'stay' || s === 'meal' || s === 'material' || s === 'etc') return s;
   if (/유류|주유|기름|통행|주차|톨게|하이패스|fuel|gas|oil|toll|parking/.test(s)) return 'fuel';
   if (/숙박|숙소|호텔|모텔|펜션|여관|리조트|콘도|게스트하우스|민박|호스텔|stay|hotel|motel|lodg/.test(s)) return 'stay';
   if (/식대|식사|음식|밥|커피|카페|식당|meal|food|lunch|dinner|cafe/.test(s)) return 'meal';
+  if (/자재|자재비|철물|건재|공구|부품|볼트|배관|전기재료|소모품|material|supplies|hardware/.test(s)) return 'material';
   if (/기타|잡비|기타경비|etc|other|misc/.test(s)) return 'etc';
   return '';
 }
@@ -15532,7 +15534,9 @@ var RCV_CAT_WORDS = {
   /* 숙박 상호 안에 있어도 숙박비가 아닌 지출 — 편의점·식당·주차장 같은 경우 */
   notStay: /편의점|gs25|세븐일레븐|7eleven|이마트24|미니스톱|마트|슈퍼|식당|김밥|분식|커피|카페|베이커리|제과|주유소|충전소|세차|정비|약국|주차|노래방|pc방/,
   fuel: /주유|오일|기름|lpg|충전소|톨게이트|통행료|하이패스|주차|parking|ktx|srt|택시|버스|철도|코레일|고속도로|유료도로|통행/,
-  meal: /식당|음식점|한식|중식|일식|분식|김밥|국밥|짬뽕|짜장|탕수육|칼국수|냉면|돈까스|돈가스|갈비|삼겹|밥상|백반|찌개|백숙|치킨|피자|버거|패스트푸드|카페|커피|베이커리|제과|빵|도넛|디저트|주점|호프|레스토랑|restaurant|cafe|coffee/
+  meal: /식당|음식점|한식|중식|일식|분식|김밥|국밥|짬뽕|짜장|탕수육|칼국수|냉면|돈까스|돈가스|갈비|삼겹|밥상|백반|찌개|백숙|치킨|피자|버거|패스트푸드|카페|커피|베이커리|제과|빵|도넛|디저트|주점|호프|레스토랑|restaurant|cafe|coffee/,
+  /* 공사 자재 업종 — 상호·품목에 이 말이 있으면 자재비 */
+  material: /철물|건재|공구|자재|볼트|너트|배관|파이프|전기재료|전선|케이블|차단기|콘센트|소모품|목재|합판|각관|시멘트|레미콘|몰탈|타일|페인트|실리콘|단열재|보온재|방수|hardware|material/
 };
 function rcvWordCat(s) {
   var t = str(s).replace(/\s+/g, '').toLowerCase();
@@ -15541,6 +15545,7 @@ function rcvWordCat(s) {
   if (stay && !RCV_CAT_WORDS.notStay.test(t)) return 'stay';
   if (RCV_CAT_WORDS.fuel.test(t)) return 'fuel';
   if (RCV_CAT_WORDS.meal.test(t)) return 'meal';
+  if (RCV_CAT_WORDS.material.test(t)) return 'material';
   return '';
 }
 /* 응답에서 상호·품목에 해당하는 글만 모은다 (분류 값 자체는 넣지 않는다) */
@@ -15805,10 +15810,11 @@ function rcvPrompt() {
     + 'When the first of the three parts is 24~29 that part is the year 2024~2029, not a day. '
     + 'If the year is not printed at all use ' + new Date().getFullYear() + '. '
     + 'Never use today\'s date, and never use a date that is not printed on this receipt. '
-    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비". Decide from what the receipt is for: '
+    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "자재비", "기타경비". Decide from what the receipt is for: '
     + '모텔·호텔·리조트·펜션·콘도·게스트하우스·여관·여인숙·유스호스텔·민박·숙박 → "숙박대", '
     + '식당·밥상·짬뽕·국밥·김밥·분식·카페·커피·치킨·피자 → "식대", '
     + '주유소·충전소·톨게이트·통행료·하이패스·주차·KTX·택시·버스 → "유류/통행료", '
+    + '철물점·건재상·공구·자재·부품·볼트·배관·전기재료·소모품(공사자재) → "자재비", '
     + '그 밖의 경비 → "기타경비". A lodging word on the receipt always wins over "기타경비"), '
     + '"amount" (integer in Korean won, digits only, no commas — the FINAL amount actually paid, VAT INCLUDED). '
     + 'Take it from the 합계, 합 계, 계, 합계금액, 합계 금액, 총액, 요금, 청구금액, 승인금액, 결제금액 or 받을금액 line. '
@@ -16070,7 +16076,9 @@ function rcvBody() {
     + '<div class="rcv-head">' + icon('receipt', 18)
     + '<div><b>' + esc(who) + ' · ' + esc(kind) + ' 정산서에 채웁니다</b>'
     + '<div class="muted">영수증 사진·PDF를 올리면 ' + esc(engineNote) + ' 읽은 내용은 표에서 확인·수정한 뒤에 정산서에 들어갑니다.'
-    + (staff ? '' : '<br>일용직 양식에는 상호 칸이 없어, 상호명은 비고(데이터)로 저장되고 엑셀에는 금액만 들어갑니다.')
+    + (staff
+      ? '<br>상용직 양식에는 자재비 칸이 없어, 자재비로 고른 영수증은 기타경비로 들어갑니다.'
+      : '<br>일용직 양식에는 상호 칸이 없어, 상호명은 비고(데이터)로 저장되고 엑셀에는 금액만 들어갑니다. 자재비는 자재비 칸에 들어가고, 같은 날 같은 분류는 한 줄에 40000+36000 처럼 합쳐집니다.')
     + '</div>'
     + '<div class="rcv-vendor-line">' + icon('check', 12) + '한 번 정산한 업체는 사업자번호·전화·주소로 기억해 두었다가, 상호가 안 읽히는 영수증에 상호·분류를 다시 채웁니다. <b>기억한 업체 ' + vendorMemo.items.length + '곳</b></div>'
     + '</div></div>'
@@ -16390,7 +16398,7 @@ function rcvRowBlank(r) {
   }
   return true;
 }
-/* 정산서의 빈 칸을 채우고, 칸이 없으면 행을 추가한다 (기존 값은 건드리지 않는다) */
+/* 정산서의 빈 칸을 채우고, 칸이 없으면 행을 추가한다 (기존 값은 지우지 않고 더한다) */
 function rcvFindTargetRow(rep, date, cat) {
   var rows = arr(rep.rows), i, r;
   /* 1) 같은 날짜 행의 빈 칸 */
@@ -16400,7 +16408,15 @@ function rcvFindTargetRow(rep, date, cat) {
       if (r.date === date && !str(r[cat]).trim()) return r;
     }
   }
-  /* 2) 아직 아무것도 안 적은 행 — 날짜도 비었거나 오늘(새 정산서 기본 줄)이면 날짜를 맞춰 쓴다 */
+  /* 2) 같은 날짜 행에 그 분류 금액이 이미 적혀 있으면 새 행을 만들지 않고 그 행에 이어 붙인다
+        (2026-12-08: 같은 날 식대가 40000 / 36000 처럼 여러 행으로 나뉘던 문제) */
+  if (date) {
+    for (i = 0; i < rows.length; i++) {
+      r = rows[i];
+      if (r.date === date && str(r[cat]).trim()) return r;
+    }
+  }
+  /* 3) 아직 아무것도 안 적은 행 — 날짜도 비었거나 오늘(새 정산서 기본 줄)이면 날짜를 맞춰 쓴다 */
   for (i = 0; i < rows.length; i++) {
     r = rows[i];
     if (!rcvRowBlank(r)) continue;
@@ -16409,10 +16425,36 @@ function rcvFindTargetRow(rep, date, cat) {
   }
   return null;
 }
+/* 같은 칸에 이미 적힌 금액 뒤에 '+금액'을 이어 붙인다 (40000 → 40000+36000 → 40000+36000+45000).
+   이미 '40000+36000' 같은 식이어도 그대로 뒤에 더해 트래블 합계·엑셀 수식이 맞게 한다. */
+function rcvSumCell(cur, amt) {
+  var n = Math.round(Number(amt) || 0);
+  var s = str(cur).trim().replace(/^=+/, '').replace(/[\s,]/g, '');
+  if (!n) return s;
+  if (!s) return String(n);
+  /* 숫자·연산자로만 된 금액 식이면 그대로 계산되는 형태로 잇는다 */
+  if (/^[0-9+\-*/().]+$/.test(s)) {
+    return /[+\-*/]$/.test(s) ? s + String(n) : s + '+' + String(n);
+  }
+  /* 금액이 아닌 글(메모 등)이 섞인 칸은 글을 지우지 않고 덧붙인다 — 합계 칸이 '확인 필요'로 보인다 */
+  return s + '+' + String(n);
+}
+/* 같은 날 영수증이 여럿이면 비고에 상호를 쉼표로 이어 붙인다 (같은 상호는 한 번만) */
+function rcvNoteAdd(note, memo) {
+  var m = str(memo).replace(/\s+/g, ' ').trim().slice(0, 40);
+  var s = str(note).replace(/\s+/g, ' ').trim();
+  if (!m) return s;
+  var parts = s ? s.split(/\s*,\s*/) : [];
+  for (var i = 0; i < parts.length; i++) {
+    if (parts[i].toLowerCase() === m.toLowerCase()) return s;
+  }
+  parts.push(m);
+  return parts.join(', ').slice(0, 120);
+}
 function rcvFillReport(rep, items) {
   var max = travMaxRows(rep);
   var staff = travIsStaff(rep);
-  var st = { applied: 0, added: 0, skipped: 0 };
+  var st = { applied: 0, added: 0, merged: 0, skipped: 0 };
   var list = arr(items).slice().sort(function (a, b) { return str(a.date).localeCompare(str(b.date)); });
   list.forEach(function (it) {
     var cat = rcvNormCat(it.cat) || rcvWordCat(it.memo) || 'etc';
@@ -16428,8 +16470,12 @@ function rcvFillReport(rep, items) {
       rep.rows.push(row);
       st.added += 1;
     }
-    if (amt) row[cat] = String(amt);
-    if (memo && !str(row.note).trim()) row.note = memo;
+    if (amt) {
+      var had = str(row[cat]).trim();
+      row[cat] = rcvSumCell(row[cat], amt);
+      if (had) st.merged += 1;
+    }
+    if (memo) row.note = rcvNoteAdd(row.note, memo);
     st.applied += 1;
   });
   /* 날짜 값은 그대로 두고 행 순서만 날짜순으로 */
@@ -16474,6 +16520,7 @@ function rcvApplyNow() {
   render();
   toast('정산서에 ' + st.applied + '건을 채웠습니다.'
     + (st.added ? ' (행 ' + st.added + '개 추가)' : '')
+    + (st.merged ? ' · 같은 날 같은 분류 ' + st.merged + '건 합산' : '')
     + (st.skipped ? ' · 날짜·금액이 없어 ' + st.skipped + '건은 건너뜀' : '')
     + (learned ? ' · 업체 ' + learned + '곳 기억' : ''));
 }
