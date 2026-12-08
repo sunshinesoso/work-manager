@@ -10753,13 +10753,15 @@ function laborCandidatesForDate(iso, rep) {
   });
   return out;
 }
-/* 정산서 성명과 노무비 대장의 소장 이름이 같으면 그 소장의 대장만 후보로 남긴다.
-   (공백·'소장'/'님' 접미사는 laborChiefKey 가 정리한다) 같은 이름의 대장이 없으면 원래 후보 그대로. */
+/* 정산서 성명 ↔ 대장 소장 비교용 키 — 공백·'소장'/'님' 접미사를 덜어낸다 */
+function laborChiefMatchKey(v) { return laborChiefKey(v).replace(/님$/, ''); }
+/* 정산서 성명이 노무비 대장의 소장 이름과 같으면 그 소장의 대장만 후보로 남긴다.
+   (공백·'소장'/'님' 접미사는 laborChiefMatchKey 가 정리한다) 같은 이름의 대장이 없으면 원래 후보 그대로. */
 function laborCandsByChief(cands, rep) {
   var list = arr(cands);
-  var key = laborChiefKey(rep && rep.person);
+  var key = laborChiefMatchKey(rep && rep.person);
   if (!list.length || !key) return list;
-  var hit = list.filter(function (c) { return laborChiefKey(c.chief) === key; });
+  var hit = list.filter(function (c) { return laborChiefMatchKey(c.chief) === key; });
   return hit.length ? hit : list;
 }
 /* 출장 프로젝트와 맞는 대장을 고른다. 하나뿐이면 그대로, 못 고르면 null(사용자가 선택) */
