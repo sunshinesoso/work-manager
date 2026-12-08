@@ -1364,6 +1364,35 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .ai-check-msg.bad{color:#DC2626}
 .ai-help{font-size:11.5px;line-height:1.85;color:#475569;margin-top:11px;background:#fff;border:1px solid #EAEFF6;border-radius:10px;padding:10px 12px}
 .ai-help code{font-family:ui-monospace,Menlo,Consolas,monospace;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:5px;padding:1px 5px;font-size:11px;color:#0F1E36;word-break:break-all}
+/* ---------- 설정 화면의 영수증 AI 카드 (2026-12-08) ---------- */
+.ai-set-card{grid-column:1 / -1}
+.ai-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;flex-wrap:wrap}
+.ai-card-head>div{min-width:0}
+.ai-card-head .badge{flex:0 0 auto;margin-top:1px}
+.ai-card-head .set-desc b{color:#334155}
+.ai-mode-card{margin-top:15px}
+.ai-mode-card .ai-seg button{padding:7px 18px;font-size:12.5px}
+.ai-panel{margin-top:13px;border:1px solid #E9EEF5;border-radius:13px;background:#F8FAFC;padding:13px 15px 14px}
+.ai-panel .ai-set-row{margin-top:0;gap:12px}
+@media (min-width:641px){.ai-panel .ai-set-row>.trv-field:not(.ai-key-field){flex:0 1 230px}}
+.ai-panel .ai-set-row .btn{flex:0 0 auto;margin-bottom:1px}
+.ai-panel .ai-help{margin-top:11px}
+.ai-panel .ai-check-msg{margin-top:9px}
+.ai-flash{animation:aiFlash 1.9s ease}
+@keyframes aiFlash{0%{box-shadow:0 0 0 0 rgba(37,99,235,.5)}35%{box-shadow:0 0 0 5px rgba(37,99,235,.16)}100%{box-shadow:0 1px 2px rgba(15,30,54,.04)}}
+/* ---------- 영수증 팝업 상단: 인식 방식 + 연결 상태 (2026-12-08) ---------- */
+.rcv-ai-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid #E6ECF5;border-radius:12px;background:#F8FAFC;padding:8px 12px}
+.rcv-ai-bar .ai-mode-label{flex:0 0 auto}
+.rcv-ai-bar .rcv-ai-link{margin-left:auto;display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border:1px solid #DCE4EF;border-radius:8px;background:#fff;font-family:inherit;font-size:11.5px;font-weight:800;color:#475569;cursor:pointer}
+.rcv-ai-bar .rcv-ai-link:hover{border-color:#BFD3EF;color:#1D4ED8;background:#F6FAFF}
+.rcv-ai-bar button.badge{border:0;font-family:inherit;cursor:pointer}
+.rcv-ai-bar button.badge:hover{filter:brightness(.965)}
+.rcv-ai-tip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:10px;padding:8px 11px;font-size:11.5px;font-weight:700;line-height:1.55;background:#FFF7E8;border:1px solid #F6E0B5;color:#B45309}
+.rcv-ai-tip .ic{flex:0 0 auto;margin-top:1px}
+.rcv-ai-tip>span{flex:1 1 320px;min-width:0}
+.rcv-ai-tip .btn{flex:0 0 auto;margin-left:auto}
+.rcv-ai-tip.bad{background:#FDECEC;border-color:#F8D4D4;color:#B91C1C}
+.rcv-ai-tip b{color:inherit}
 .rcv-progress{display:flex;flex-direction:column;gap:6px}
 .rcv-bar{height:7px;border-radius:99px;background:#EEF2F8;overflow:hidden}
 .rcv-bar span{display:block;height:100%;background:linear-gradient(90deg,#2563EB,#60A5FA);transition:width .25s}
@@ -1396,7 +1425,7 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .f textarea.note-area{height:auto;min-height:152px;padding:11px 12px;line-height:1.7;resize:vertical}
 .f-hint{font-size:11px;font-weight:700;color:#94A3B8;min-height:0}
 .f-hint:empty{display:none}
-@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .trv-field,.ai-set-row .ai-key-field{flex:0 0 auto;min-width:0}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}.f textarea.note-area{min-height:130px}}
+@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .trv-field,.ai-set-row .ai-key-field{flex:0 0 auto;min-width:0}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}.f textarea.note-area{min-height:130px}.ai-set-card{grid-column:1 / -1}.ai-panel{padding:12px}.rcv-ai-bar{gap:7px;padding:8px 10px}.rcv-ai-tip>span{flex:1 1 100%}.rcv-ai-tip .btn{width:100%;margin-left:0}}
 
 /* ============ 검색형 프로젝트 선택 ============ */
 .ss{position:relative;display:block;width:100%;min-width:0}
@@ -3873,6 +3902,7 @@ function viewSettings() {
     + '<p class="set-desc">업무·프로젝트·현장·문서·일정과 사용자 설정이 모두 삭제됩니다. 삭제한 데이터는 되돌릴 수 없으니 먼저 백업해 두세요.</p>'
     + '<div class="set-actions"><button class="btn btn-danger" data-action="reset-data">' + icon('trash', 15) + ' 전체 데이터 초기화</button></div>'
     + '</div>'
+    + aiSettingsCard()
     + '</div>'
     + menuVisibilityCard()
     + '<div class="set-card" style="margin-top:16px">'
@@ -14033,6 +14063,7 @@ function pxApplyNow() {
 
 /* =========================================================
    영수증 자동 채우기 — 내 PC의 로컬 AI(Ollama) 또는 Gemini API
+   기본 인식 방식은 Gemini API (2026-12-08 나영님 요청)
    ========================================================= */
 var AI_CFG_KEY = 'construction_work_manager_localai_v1';
 var AI_DEFAULT_ENDPOINT = 'http://localhost:11434';
@@ -14053,7 +14084,9 @@ function aiNormGeminiModel(v) {
 }
 function aiLoadCfg() {
   var out = {
-    provider: 'ollama', endpoint: AI_DEFAULT_ENDPOINT, model: AI_DEFAULT_MODEL, split: true,
+    /* 기본 인식 방식은 Gemini API — 팝업·설정을 처음 열어도 Gemini 가 선택되어 있다.
+       사용자가 '로컬 Ollama'를 직접 골라 저장했을 때만 Ollama 로 시작한다. */
+    provider: 'gemini', endpoint: AI_DEFAULT_ENDPOINT, model: AI_DEFAULT_MODEL, split: true,
     geminiKey: '', geminiModel: AI_DEFAULT_GEMINI_MODEL
   };
   try {
@@ -14062,8 +14095,10 @@ function aiLoadCfg() {
       var p = JSON.parse(raw) || {};
       if (str(p.endpoint).trim()) out.endpoint = str(p.endpoint).trim();
       if (str(p.model).trim()) out.model = str(p.model).trim();
-      /* 예전 설정에는 provider 가 없다 — 그때는 로컬 Ollama 하나뿐이었으니 그대로 Ollama 로 둔다 */
-      if (str(p.provider).trim() === 'gemini') out.provider = 'gemini';
+      /* 예전 설정에는 provider 가 없다 — 그래도 기본은 Gemini API 로 두고,
+         사용자가 직접 고른 '로컬 Ollama' 만 그대로 이어받는다 */
+      if (str(p.provider).trim() === 'ollama') out.provider = 'ollama';
+      else if (str(p.provider).trim() === 'gemini') out.provider = 'gemini';
       out.geminiKey = str(p.geminiKey).trim();
       out.geminiModel = aiNormGeminiModel(p.geminiModel);
       out.split = p.split !== false;
@@ -14241,7 +14276,7 @@ function aiCheckGemini(quiet) {
   if (!key) {
     aiState.status = 'off';
     aiState.at = Date.now();
-    aiState.msg = 'Gemini API 키가 없습니다. 아래 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
+    aiState.msg = 'Gemini API 키가 없습니다. 설정 › 영수증 AI 의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
     aiPaintBadges();
     if (!quiet) toast('Gemini API 키를 먼저 넣어 주세요.', 'alert');
     return Promise.resolve(false);
@@ -14327,7 +14362,7 @@ function aiAutoCheck() {
   if (aiIsGemini()) {
     if (!aiGeminiReady()) {
       aiState.status = 'off';
-      aiState.msg = 'Gemini API 키가 없습니다. 위 설정의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
+      aiState.msg = 'Gemini API 키가 없습니다. 설정 › 영수증 AI 의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
       aiPaintBadges();
     }
     return;
@@ -15812,7 +15847,7 @@ function rcvRecognizeGemini(piece) {
   if (!b64) return Promise.reject(new Error('이미지를 준비하지 못했습니다.'));
   var key = str(aiCfg.geminiKey).trim();
   if (!key) {
-    return Promise.reject(new Error('Gemini API 키가 없습니다. 위 설정에서 인식 방식을 Gemini API로 두고 키를 넣어 주세요. (' + AI_GEMINI_KEY_URL + ')'));
+    return Promise.reject(new Error('Gemini API 키가 없습니다. 설정 › 영수증 AI 에서 키를 넣어 주세요. (' + AI_GEMINI_KEY_URL + ')'));
   }
   var mime = 'image/jpeg';
   var mm = /^data:([^;,]+)/.exec(dataUrl);
@@ -15980,7 +16015,7 @@ function rcvProgressHTML() {
 function rcvPreviewHTML() {
   if (!rcv || !rcv.results.length) {
     return '<div class="rcv-empty">아직 인식한 영수증이 없습니다.'
-      + (rcv && rcv.pieces.length && !rcv.busy ? '<br>인식 결과가 없으면 위 설정에서 연결 상태를 확인해 주세요.' : '') + '</div>';
+      + (rcv && rcv.pieces.length && !rcv.busy ? '<br>인식 결과가 없으면 인식 방식의 연결 상태를 확인해 주세요. (설정 › 영수증 AI)' : '') + '</div>';
   }
   var rows = rcv.results.map(function (r, i) {
     return '<tr' + (r.checked ? '' : ' class="off"') + '>'
@@ -16051,21 +16086,59 @@ function rcvBody() {
     + '<div id="rcvPreview" class="rcv-preview"></div>'
     + '</div>';
 }
-/* 설정 영역 — 인식 방식(로컬 Ollama / Gemini API)을 고르고, 고른 방식의 설정만 보인다 */
+/* 영수증 팝업 상단 — 인식 방식 스위치와 연결 상태만 보인다.
+   API 키·모델명·발급 안내는 '설정 > 영수증 AI' 로 옮겼다(2026-12-08). */
 function rcvAiSettingsHTML() {
   var gem = aiIsGemini();
-  var open = (rcv && (rcv.err || rcv.aiOpen)) || (gem ? (!aiGeminiReady() || aiState.status === 'off') : aiState.status === 'off');
-  var html = '<details class="ai-set"' + (open ? ' open' : '') + '>'
-    + '<summary>영수증 인식 설정 <span class="badge ' + aiBadgeCls() + '">' + esc(aiBadgeText()) + '</span></summary>'
-    + '<div class="ai-set-body">'
-    + '<div class="ai-mode">'
+  var noKey = gem && !aiGeminiReady();
+  var html = '<div class="rcv-ai-bar">'
+    + '<span class="ai-mode-label">인식 방식</span>'
+    + '<div class="ai-seg" role="group" aria-label="영수증 인식 방식">'
+    + '<button type="button" class="' + (gem ? '' : 'on') + '" data-action="ai-provider" data-value="ollama" aria-pressed="' + (gem ? 'false' : 'true') + '">로컬 Ollama</button>'
+    + '<button type="button" class="' + (gem ? 'on' : '') + '" data-action="ai-provider" data-value="gemini" aria-pressed="' + (gem ? 'true' : 'false') + '">Gemini API</button>'
+    + '</div>';
+  if (noKey) {
+    html += '<button type="button" class="badge orange" data-action="ai-goto-settings" title="설정 › 영수증 AI 에서 키를 입력합니다">'
+      + icon('alert', 9) + 'API 키 미설정 — 설정에서 입력</button>';
+  } else {
+    html += aiBadge();
+  }
+  html += '<button type="button" class="rcv-ai-link" data-action="ai-goto-settings" title="설정 › 영수증 AI 로 이동">'
+    + icon('settings', 12) + '설정</button>'
+    + '</div>';
+  if (noKey) {
+    html += '<div class="rcv-ai-tip">' + icon('alert', 14)
+      + '<span><b>Gemini API 키가 아직 없습니다.</b> 설정 › 영수증 AI 에서 무료 키를 넣으면 바로 쓸 수 있습니다.</span>'
+      + '<button type="button" class="btn btn-primary btn-sm" data-action="ai-goto-settings">설정에서 API 키 입력하기</button>'
+      + '</div>';
+  } else if (!gem && aiState.status === 'off') {
+    html += '<div class="rcv-ai-tip bad">' + icon('alert', 14)
+      + '<span><b>로컬 AI에 연결되지 않았습니다.</b> Ollama가 실행 중인지 확인해 주세요.</span>'
+      + '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-goto-settings">설정에서 확인</button>'
+      + '</div>';
+  }
+  return html;
+}
+/* 설정 화면 > 영수증 AI 카드 — API 키·모델명·연결 확인·발급 안내를 모두 여기서 관리한다 */
+function aiSettingsCard() {
+  var gem = aiIsGemini();
+  var note = gem ? 'PC를 켜 두지 않아도 구글 서버에서 바로 읽습니다 (기본값)' : '인터넷 없이 이 PC 안에서 읽습니다';
+  var tip = gem ? ('Gemini API · ' + aiCfg.geminiModel) : (aiCfg.endpoint + ' · ' + aiCfg.model);
+  var html = '<div class="set-card ai-set-card" id="aiSettingsCard">'
+    + '<div class="ai-card-head">'
+    + '<div><h3>' + icon('receipt', 17) + ' 영수증 AI</h3>'
+    + '<p class="set-desc">출장비 정산서의 <b>영수증 자동 채우기</b>에서 쓸 AI입니다. 여기서 한 번만 정해 두면 영수증 팝업에서는 <b>인식 방식</b>만 고르면 됩니다.</p></div>'
+    + '<span class="badge ' + aiBadgeCls() + '" data-ai-badge title="' + esc(tip) + '">' + icon('dot', 8) + esc(aiBadgeText()) + '</span>'
+    + '</div>'
+    + '<div class="ai-mode ai-mode-card">'
     + '<span class="ai-mode-label">인식 방식</span>'
     + '<div class="ai-seg" role="group" aria-label="영수증 인식 방식">'
     + '<button type="button" class="' + (gem ? '' : 'on') + '" data-action="ai-provider" data-value="ollama" aria-pressed="' + (gem ? 'false' : 'true') + '">로컬 Ollama</button>'
     + '<button type="button" class="' + (gem ? 'on' : '') + '" data-action="ai-provider" data-value="gemini" aria-pressed="' + (gem ? 'true' : 'false') + '">Gemini API</button>'
     + '</div>'
-    + '<span class="ai-mode-note">' + (gem ? 'PC를 켜 둘 필요 없이 구글 서버에서 읽습니다' : '인터넷 없이 이 PC에서 읽습니다 (기본)') + '</span>'
-    + '</div>';
+    + '<span class="ai-mode-note">' + note + '</span>'
+    + '</div>'
+    + '<div class="ai-panel">';
   if (gem) {
     html += '<div class="ai-set-row">'
       + '<label class="trv-field ai-key-field"><span>Gemini API 키</span><input type="password" id="aiGeminiKey" value="' + esc(aiCfg.geminiKey) + '" placeholder="AIza… 붙여 넣기" autocomplete="off" spellcheck="false"></label>'
@@ -16077,8 +16150,8 @@ function rcvAiSettingsHTML() {
       + '<b>Gemini API 키는 무료로 만들 수 있습니다.</b><br>'
       + '1) <code>' + AI_GEMINI_KEY_URL + '</code> 을 열어 구글 계정으로 로그인하고 <b>API 키 만들기</b>를 누릅니다.<br>'
       + '2) 나온 키(<code>AIza…</code>)를 위 칸에 붙여 넣고 <b>연결 확인</b>을 누릅니다.<br>'
-      + '3) 배지가 <b>Gemini API 연결됨</b>으로 바뀌면 바로 인식할 수 있습니다.<br>'
-      + '<span class="muted">키는 이 브라우저(localStorage)에만 저장됩니다. 영수증 사진은 인식할 때만 구글 Gemini 서버로 전송되니, 사진을 올리기 전에 회사 자료 취급 규정을 한 번 확인해 주세요. 모델명은 그대로 두어도 되고, 그 모델을 쓸 수 없으면 다른 모델로 자동으로 다시 시도합니다.</span>'
+      + '3) 배지가 <b>Gemini API 연결됨</b>으로 바뀌면 영수증 팝업에서 바로 인식할 수 있습니다.'
+      + '<div class="muted" style="margin-top:6px">키는 이 브라우저(localStorage)에만 저장됩니다. 영수증 사진은 인식할 때만 구글 Gemini 서버로 전송되니, 사진을 올리기 전에 회사 자료 취급 규정을 한 번 확인해 주세요. 모델명은 그대로 두어도 되고, 그 모델을 쓸 수 없으면 다른 모델로 자동으로 다시 시도합니다.</div>'
       + '</div>';
   } else {
     html += '<div class="ai-set-row">'
@@ -16090,12 +16163,26 @@ function rcvAiSettingsHTML() {
       + '<div class="ai-help">'
       + '<b>Windows에서 한 번만 준비하면 됩니다.</b><br>'
       + '1) Ollama를 설치한 뒤 명령 프롬프트에서 <code>ollama pull ' + esc(aiCfg.model) + '</code> 를 실행해 모델을 받습니다.<br>'
-      + '2) 브라우저에서 이 앱이 로컬 AI를 부를 수 있도록 환경 변수 <code>OLLAMA_ORIGINS=*</code> 를 넣고 Ollama를 다시 시작합니다. (명령 프롬프트에서 <code>setx OLLAMA_ORIGINS *</code> 실행 후 Ollama 재시작)<br>'
-      + '3) <b>연결 확인</b>을 눌러 위 배지가 <b>로컬 AI 연결됨</b>으로 바뀌면 사용할 수 있습니다.<br>'
-      + '<span class="muted">https 주소(github.io)에서 localhost 연결이 막히면 이 페이지를 PC에 내려받아 파일로 열어 쓰면 확실합니다. 회사 보안 프로그램이 막는 경우도 있습니다. PC를 켜 두기 어려우면 위에서 <b>Gemini API</b>로 바꿔 쓸 수 있습니다.</span>'
+      + '2) 브라우저에서 이 앱이 로컬 AI를 부를 수 있도록 환경 변수 <code>OLLAMA_ORIGINS=*</code> 를 넣고 Ollama를 다시 시작합니다. (<code>setx OLLAMA_ORIGINS *</code> 실행 후 Ollama 재시작)<br>'
+      + '3) <b>연결 확인</b>을 눌러 배지가 <b>로컬 AI 연결됨</b>으로 바뀌면 사용할 수 있습니다.'
+      + '<div class="muted" style="margin-top:6px">https 주소(github.io)에서 localhost 연결이 막히면 이 페이지를 PC에 내려받아 파일로 열어 쓰면 확실합니다. 회사 보안 프로그램이 막는 경우도 있습니다. PC를 켜 두기 어려우면 위에서 <b>Gemini API</b>로 바꿔 쓸 수 있습니다.</div>'
       + '</div>';
   }
-  return html + '</div></details>';
+  return html + '</div></div>';
+}
+/* 영수증 팝업·설정 카드 어디서든 설정으로 이동 — 팝업을 닫고 설정 › 영수증 AI 로 스크롤한다 */
+function aiGotoSettings() {
+  if (rcv && rcv.busy) { toast('인식이 끝난 뒤에 설정을 바꿀 수 있습니다.', 'alert'); return; }
+  closeModal();
+  if (ui.view !== 'settings') go('settings');
+  var card = document.getElementById('aiSettingsCard');
+  if (!card) return;
+  try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { try { card.scrollIntoView(); } catch (e2) { } }
+  card.classList.remove('ai-flash');
+  void card.offsetWidth;
+  card.classList.add('ai-flash');
+  var key = document.getElementById('aiGeminiKey');
+  if (key && !aiGeminiReady()) setTimeout(function () { try { key.focus(); } catch (e) { } }, 380);
 }
 /* 인식 방식 바꾸기 — 정산서 입력값과 이미 인식한 결과는 그대로 두고 설정 화면만 다시 그린다 */
 function aiSetProvider(v) {
@@ -16112,10 +16199,12 @@ function aiSetProvider(v) {
   if (next === 'gemini') {
     aiState.msg = aiGeminiReady()
       ? ('Gemini API 키가 저장되어 있습니다. 사용할 모델: ' + aiCfg.geminiModel)
-      : ('Gemini API 키를 아직 넣지 않았습니다. 아래 칸에 붙여 넣으면 바로 쓸 수 있습니다.');
+      : ('Gemini API 키를 아직 넣지 않았습니다. 아래 칸에 붙여 넣고 연결 확인을 눌러 주세요.');
     if (!aiGeminiReady()) aiState.status = 'off';
   }
-  rcvRenderModal();
+  /* 영수증 팝업에서 바꿨으면 팝업을, 설정 화면에서 바꿨으면 설정 화면을 다시 그린다 */
+  if (document.querySelector('.rcv-modal')) rcvRenderModal();
+  else render();
   toast(next === 'gemini' ? '이제 Gemini API로 인식합니다.' : '이제 로컬 Ollama로 인식합니다.');
 }
 function rcvFoot() {
@@ -16135,7 +16224,7 @@ function rcvOpen() {
     /* Gemini는 구글 서버를 부르지 않고 키가 있는지만 본다 */
     if (!aiGeminiReady()) {
       aiState.status = 'off';
-      aiState.msg = 'Gemini API 키가 없습니다. 위 설정의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
+      aiState.msg = 'Gemini API 키가 없습니다. 설정 › 영수증 AI 의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
       aiPaintBadges();
     }
     return;
@@ -16205,13 +16294,13 @@ function rcvRun() {
   if (!rcv || !rcv.pieces.length) return Promise.resolve();
   if (aiIsGemini()) {
     if (!aiGeminiReady()) {
-      rcv.err = 'Gemini API 키가 없습니다. 위 설정의 인식 방식에서 Gemini API를 고르고 키를 넣어 주세요. (' + AI_GEMINI_KEY_URL + ' 에서 무료 발급)';
+      rcv.err = 'Gemini API 키가 없습니다. 위의 「설정에서 API 키 입력하기」를 눌러 키를 넣어 주세요. (' + AI_GEMINI_KEY_URL + ' 에서 무료 발급)';
       rcvPaint();
       return Promise.resolve();
     }
   } else {
     if (aiState.status !== 'ok') {
-      rcv.err = '로컬 AI에 연결되어 있지 않습니다. 위 설정에서 Ollama 주소를 확인하고 연결 확인을 눌러 주세요.';
+      rcv.err = '로컬 AI에 연결되어 있지 않습니다. 설정 › 영수증 AI 에서 Ollama 주소를 확인하고 연결 확인을 눌러 주세요.';
       rcvPaint();
       return Promise.resolve();
     }
@@ -16553,6 +16642,7 @@ document.addEventListener('click', function (e) {
     case 'rcv-cancel': rcvCancelRun(); break;
     case 'rcv-retry': rcvRetryFails(); break;
     case 'ai-check': aiSyncDomCfg(); aiCheck(false); break;
+    case 'ai-goto-settings': aiGotoSettings(); break;
     case 'ai-provider': aiSetProvider(el.getAttribute('data-value')); break;
     case 'project-view': setProjectViewMode(el.getAttribute('data-mode')); break;
     case 'project-sort': sortProjectsByNo(); break;
