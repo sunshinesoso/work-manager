@@ -8615,6 +8615,65 @@ function laborPatchNumFmt(xml, id, fromCode, toCode) {
   var re = new RegExp('<numFmt numFmtId="' + id + '" formatCode="' + fromCode.replace(/[.]/g, '\\.') + '"\\s*/>');
   return xml.replace(re, '<numFmt numFmtId="' + id + '" formatCode="' + toCode + '"/>');
 }
+/* ---- 엑셀 패키지(OPC) 정리 ----
+   엑셀은 관계(_rels/*.rels)가 가리키는 부품이 패키지 안에 없으면
+   "내용에 문제가 있습니다. 이 통합 문서의 내용을 최대한 복구하시겠습니까?" 창을 띄운다.
+   양식(.xlsx 템플릿)을 만들 때 계산 체인(xl/calcChain.xml)만 지우고 관계를 남겨 둔 탓에
+   내보낸 파일마다 이 창이 떴다. 내보내기 직전에 없는 부품을 가리키는 관계를 지우고,
+   남은 Content_Types 선언도 함께 정리한다. (계산 체인은 엑셀이 알아서 다시 만든다) */
+function xlsxNormPath(p) {
+  var out = [];
+  str(p).split('/').forEach(function (seg) {
+    if (!seg || seg === '.') return;
+    if (seg === '..') { out.pop(); return; }
+    out.push(seg);
+  });
+  return out.join('/');
+}
+function xlsxRelPath(fromDir, toPath) {
+  var a = fromDir ? fromDir.split('/') : [], b = toPath.split('/'), i = 0, up = [], k;
+  while (i < a.length && i < b.length - 1 && a[i] === b[i]) i += 1;
+  for (k = i; k < a.length; k += 1) up.push('..');
+  return up.concat(b.slice(i)).join('/');
+}
+function xlsxSanitizePackage(zip) {
+  var relPaths = [];
+  zip.forEach(function (path) { if (/(^|\/)_rels\/[^\/]+\.rels$/.test(path)) relPaths.push(path); });
+  return Promise.all(relPaths.map(function (path) {
+    return zip.file(path).async('string').then(function (xml) { return { path: path, xml: xml }; });
+  })).then(function (list) {
+    list.forEach(function (item) {
+      var relDir = item.path.replace(/(^|\/)_rels\/[^\/]+\.rels$/, '');
+      var basePrefix = relDir ? relDir + '/' : '';
+      var out = item.xml.replace(/<Relationship\b[^>]*?(?:\/>|><\/Relationship>)/g, function (tag) {
+        if (/TargetMode\s*=\s*"External"/.test(tag)) return tag;
+        var tm = /Target="([^"]*)"/.exec(tag);
+        if (!tm) return tag;
+        var target = tm[1];
+        var abs = target.charAt(0) === '/';
+        var full = xlsxNormPath(abs ? target.replace(/^\/+/, '') : basePrefix + target);
+        if (zip.file(full)) {
+          /* '/xl/...' 같은 절대 경로는 OPC 규칙 위반이라 상대 경로로 고쳐 쓴다 */
+          if (!abs) return tag;
+          return tag.replace(/Target="[^"]*"/, 'Target="' + xlsxRelPath(relDir, full) + '"');
+        }
+        return '';
+      });
+      if (out !== item.xml) zip.file(item.path, out);
+    });
+    var ct = zip.file('[Content_Types].xml');
+    if (!ct) return zip;
+    return ct.async('string').then(function (xml) {
+      var out = xml.replace(/<Override\b[^>]*?(?:\/>|><\/Override>)/g, function (tag) {
+        var pm = /PartName="([^"]*)"/.exec(tag);
+        if (!pm) return tag;
+        return zip.file(xlsxNormPath(pm[1].replace(/^\/+/, ''))) ? tag : '';
+      });
+      if (out !== xml) zip.file('[Content_Types].xml', out);
+      return zip;
+    });
+  });
+}
 function laborFillSheet1(xml, d) {
   xml = laborSetCell(xml, 'BR16', laborSerial(d.base));
   xml = laborSetCell(xml, 'BO17', d.tax ? '1' : null);
@@ -8719,10 +8778,13 @@ function exportLaborXlsx() {
       zip.file('xl/worksheets/sheet2.xml', s2);
       zip.file('xl/workbook.xml', wb);
       if (styles) zip.file('xl/styles.xml', styles);
-      return zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      /* 양식에 남아 있는 끊긴 관계(calcChain 등)를 지워 엑셀 복구 창을 피한다 */
+      return xlsxSanitizePackage(zip).then(function (z) {
+        return z.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
       });
     });
   }).then(function (blob) {
@@ -11080,10 +11142,13 @@ function exportTravelXlsx(id) {
       zip.file('xl/worksheets/sheet1.xml', s1);
       zip.file('xl/workbook.xml', wb);
       zip.file('docProps/app.xml', app);
-      return zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      /* 양식에 남아 있는 끊긴 관계(calcChain 등)를 지워 엑셀 복구 창을 피한다 */
+      return xlsxSanitizePackage(zip).then(function (z) {
+        return z.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
       });
     });
   }).then(function (blob) {
@@ -13092,10 +13157,13 @@ function exportVendorXlsx() {
       wb = wb.replace(/\$A\$1:\$Z\$233/g, '$A$1:$Z$' + built.lastRow);
       zip.file('xl/worksheets/sheet1.xml', built.xml);
       zip.file('xl/workbook.xml', wb);
-      return zip.generateAsync({
-        type: 'blob',
-        compression: 'DEFLATE',
-        mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      /* 양식의 절대 경로 관계·끊긴 관계를 바로잡아 엑셀 복구 창을 피한다 */
+      return xlsxSanitizePackage(zip).then(function (z) {
+        return z.generateAsync({
+          type: 'blob',
+          compression: 'DEFLATE',
+          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        });
       });
     });
   }).then(function (blob) {
@@ -14528,31 +14596,60 @@ function rcvLoadOne(file) {
 }
 
 /* ---------------- AI 응답 정리 ---------------- */
+/* 날짜 값이 실제 달력에 있는 날인지 (2월 30일 같은 값은 버린다) */
+function rcvDateCheck(y, mo, d) {
+  if (!(y >= 2000 && y <= 2099)) return false;
+  if (!(mo >= 1 && mo <= 12)) return false;
+  var leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  var last = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  return d >= 1 && d <= last;
+}
+function rcvDateOut(y, mo, d) { return y + '-' + pad2(mo) + '-' + pad2(d); }
+/* 날짜 문자열 → YYYY-MM-DD
+   한국 카드 영수증은 YY/MM/DD(두 자리 연도/월/일)로 찍힌다. 앞 두 자리를 '일'로 뒤집으면
+   26/11/17 이 11월 26일(또는 2017년)로 들어오므로, 두 자리 연도 세 구간을 월·일보다 먼저 읽는다. */
 function rcvNormDate(v) {
   var s = str(v).trim();
   if (!s) return '';
-  var m = /(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
+  var m, y, mo, d;
+  /* 1) 앞이 네 자리 연도: 2026-11-17 · 2026.11.17 · 2026년 11월 17일 */
+  m = /(20\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
   if (m) {
-    var y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
-    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) return y + '-' + pad2(mo) + '-' + pad2(d);
+    y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]);
+    if (rcvDateCheck(y, mo, d)) return rcvDateOut(y, mo, d);
   }
-  m = /(\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
+  /* 2) 한국 영수증의 YY/MM/DD — 앞 두 자리가 연도, 가운데가 월, 마지막이 일 */
+  m = /(?:^|[^\d])(\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?!\d)/.exec(s);
   if (m) {
-    var y2 = 2000 + Number(m[1]), mo2 = Number(m[2]), d2 = Number(m[3]);
-    if (mo2 >= 1 && mo2 <= 12 && d2 >= 1 && d2 <= 31) return y2 + '-' + pad2(mo2) + '-' + pad2(d2);
+    y = 2000 + Number(m[1]); mo = Number(m[2]); d = Number(m[3]);
+    if (rcvDateCheck(y, mo, d)) return rcvDateOut(y, mo, d);
   }
+  /* 3) 연도가 뒤에 오는 표기: 11/17/2026(달/일/연도), 17/11/2026(일/달/연도) */
+  m = /(\d{1,2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(20\d{2})/.exec(s);
+  if (m) {
+    y = Number(m[3]);
+    var a = Number(m[1]), b = Number(m[2]);
+    mo = a <= 12 ? a : b;
+    d = a <= 12 ? b : a;
+    if (rcvDateCheck(y, mo, d)) return rcvDateOut(y, mo, d);
+  }
+  /* 4) 구분자 없이 붙은 연월일: 20261117 */
+  m = /(20\d{2})(\d{2})(\d{2})/.exec(s);
+  if (m) {
+    y = Number(m[1]); mo = Number(m[2]); d = Number(m[3]);
+    if (rcvDateCheck(y, mo, d)) return rcvDateOut(y, mo, d);
+  }
+  /* 5) 연도 없이 월·일만: 11/17, 11월 17일 */
   m = /(\d{1,2})\s*[-./월]\s*(\d{1,2})/.exec(s);
   if (m) {
-    var mo3 = Number(m[1]), d3 = Number(m[2]);
-    if (mo3 >= 1 && mo3 <= 12 && d3 >= 1 && d3 <= 31) return String(new Date().getFullYear()) + '-' + pad2(mo3) + '-' + pad2(d3);
+    y = new Date().getFullYear(); mo = Number(m[1]); d = Number(m[2]);
+    if (rcvDateCheck(y, mo, d)) return rcvDateOut(y, mo, d);
   }
-  m = /(20\d{2})(\d{2})(\d{2})/.exec(s);
-  if (m) return m[1] + '-' + m[2] + '-' + m[3];
-  /* 1122 처럼 월·일만 네 자리로 찍힌 경우 */
+  /* 6) 1122 처럼 월·일만 네 자리로 찍힌 경우 */
   m = /^(\d{2})(\d{2})$/.exec(s.replace(/[^0-9]/g, ''));
   if (m) {
-    var mo4 = Number(m[1]), d4 = Number(m[2]);
-    if (mo4 >= 1 && mo4 <= 12 && d4 >= 1 && d4 <= 31) return new Date().getFullYear() + '-' + pad2(mo4) + '-' + pad2(d4);
+    y = new Date().getFullYear(); mo = Number(m[1]); d = Number(m[2]);
+    if (rcvDateCheck(y, mo, d)) return rcvDateOut(y, mo, d);
   }
   return '';
 }
@@ -14829,8 +14926,13 @@ function rcvPrompt() {
     + 'fill the lines you can see and leave the rest "". '
     + 'Fields of each object: '
     + '"date" (payment date as YYYY-MM-DD). Convert only a date printed on the receipt: it may be printed as '
-    + 'YYYY/MM/DD HH:MM:SS, YY/MM/DD HH:MM:SS, YYYY-MM-DD HH:MM:SS or YYYYMMDD-NNNNN '
-    + '(a 2-digit year such as YY means 20YY; if the year is not printed use ' + new Date().getFullYear() + '). '
+    + 'YYYY/MM/DD HH:MM:SS, YY/MM/DD HH:MM:SS, YYYY-MM-DD HH:MM:SS or YYYYMMDD-NNNNN. '
+    + 'Korean card receipts print the payment date as YY/MM/DD (a two-digit year, then the month, then the day). '
+    + 'Read such a 3-part date LEFT TO RIGHT as year, month, day: the leading two digits are the YEAR (YY means 20YY), '
+    + 'the middle part is the MONTH and the last part is the DAY. '
+    + 'Never swap them: do not turn YY/MM/DD into MM/DD/YY or DD/MM/YY, and never read the leading two digits as a day. '
+    + 'When the first of the three parts is 24~29 that part is the year 2024~2029, not a day. '
+    + 'If the year is not printed at all use ' + new Date().getFullYear() + '. '
     + 'Never use today\'s date, and never use a date that is not printed on this receipt. '
     + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비". Decide from what the receipt is for: '
     + '모텔·호텔·리조트·펜션·콘도·게스트하우스·여관·여인숙·유스호스텔·민박·숙박 → "숙박대", '
