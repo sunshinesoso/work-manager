@@ -10753,14 +10753,25 @@ function laborCandidatesForDate(iso, rep) {
   });
   return out;
 }
+/* 정산서 성명과 노무비 대장의 소장 이름이 같으면 그 소장의 대장만 후보로 남긴다.
+   (공백·'소장'/'님' 접미사는 laborChiefKey 가 정리한다) 같은 이름의 대장이 없으면 원래 후보 그대로. */
+function laborCandsByChief(cands, rep) {
+  var list = arr(cands);
+  var key = laborChiefKey(rep && rep.person);
+  if (!list.length || !key) return list;
+  var hit = list.filter(function (c) { return laborChiefKey(c.chief) === key; });
+  return hit.length ? hit : list;
+}
 /* 출장 프로젝트와 맞는 대장을 고른다. 하나뿐이면 그대로, 못 고르면 null(사용자가 선택) */
 function laborPickCandidate(cands, rep) {
   if (!cands || !cands.length) return null;
-  if (cands.length === 1) return cands[0];
+  /* ① 정산서 성명 = 소장 이름인 대장을 먼저 본다 */
+  var pool = laborCandsByChief(cands, rep);
+  if (pool.length === 1) return pool[0];
   var keys = trvTravelProjectKeys(rep);
   if (!keys.any) return null;
   var best = null, bestScore = 0;
-  cands.forEach(function (c) {
+  pool.forEach(function (c) {
     var s = 0, p = c.project;
     if (str(c.no).trim() && keys.nos[nameKey(c.no)]) s += 6;
     if (p) {
@@ -10774,12 +10785,50 @@ function laborPickCandidate(cands, rep) {
   });
   return bestScore > 0 ? best : null;
 }
+/* 정산서의 출장 목적에 대장의 프로젝트(공사번호·업체명·공사내용)를 채운다.
+   같은 공사번호(또는 같은 업체명·공사내용) 행이 이미 있으면 그 행의 빈 칸만 보충하고, 없으면 빈 행에 넣거나 새 행을 더한다. */
+function travelApplyLaborPurpose(rep, c) {
+  if (!rep || !c) return 0;
+  var p = c.project || null;
+  var no = str(c.no).trim() || (p ? str(p.no).trim() : '');
+  var client = (p && str(p.client).trim()) ? str(p.client).trim() : str(c.company).trim();
+  var work = (p && str(p.name).trim()) ? str(p.name).trim() : str(c.work).trim();
+  if (!no && !client && !work) return 0;
+  var list = arr(rep.purposes);
+  var hit = null;
+  list.forEach(function (row) {
+    if (hit || !row) return;
+    var rno = str(row.no).trim();
+    if (no) { if (rno === no) hit = row; return; }
+    if (!rno && str(row.work).trim() === work && str(row.client).trim() === client) hit = row;
+  });
+  if (hit) {
+    var did = 0;
+    if (no && !str(hit.no).trim()) { hit.no = no.slice(0, 40); did = 1; }
+    if (client && !str(hit.client).trim()) { hit.client = client.slice(0, 80); did = 1; }
+    if (work && !str(hit.work).trim()) { hit.work = work.slice(0, 200); did = 1; }
+    return did;
+  }
+  var blank = null;
+  list.forEach(function (row) {
+    if (!blank && row && !str(row.no).trim() && !str(row.client).trim() && !str(row.work).trim()) blank = row;
+  });
+  if (blank) {
+    blank.no = no.slice(0, 40); blank.client = client.slice(0, 80); blank.work = work.slice(0, 200);
+    return 1;
+  }
+  if (list.length >= TRAVEL_MAX_PURPOSES) return 0;
+  rep.purposes.push({ no: no.slice(0, 40), client: client.slice(0, 80), work: work.slice(0, 200) });
+  return 1;
+}
 /* 행에 채워 넣기 — 이미 값이 있는 칸은 건드리지 않는다 */
 function travelApplyLaborPlan(rep, plan, skipped) {
-  var filled = 0, kept = 0;
+  var filled = 0, kept = 0, purposed = 0;
   arr(plan).forEach(function (it) {
     var row = it.row, c = it.cand;
-    if (!row || !c) return;
+    if (!c) return;
+    if (travelApplyLaborPurpose(rep, c)) purposed += 1;
+    if (!row) return;
     var did = false;
     if (c.no && !str(row.no).trim()) { row.no = c.no; did = true; }
     if (c.people && !trvNum(row.people)) { row.people = c.people; did = true; }
@@ -10788,7 +10837,10 @@ function travelApplyLaborPlan(rep, plan, skipped) {
   saveTravel();
   closeModal();
   render();
-  var msg = filled ? '노무비 대장에서 ' + filled + '행의 공사번호·투입인원을 채웠습니다.' : '채울 빈 칸이 없습니다.';
+  var parts = [];
+  if (purposed) parts.push('출장 목적 ' + purposed + '건');
+  if (filled) parts.push('공사번호·투입인원 ' + filled + '행');
+  var msg = parts.length ? '노무비 대장에서 ' + parts.join(' · ') + '을 채웠습니다.' : '채울 빈 칸이 없습니다.';
   if (kept) msg += ' (이미 값이 있는 ' + kept + '행은 그대로 둠)';
   var sk = arr(skipped).filter(function (d, i, a) { return a.indexOf(d) === i; });
   if (sk.length) msg += ' · 공수 기록이 없어 건너뛴 날짜 ' + sk.length + '일';
@@ -10796,7 +10848,8 @@ function travelApplyLaborPlan(rep, plan, skipped) {
 }
 function travelLaborPickerBody(amb) {
   return '<div class="modal-body">'
-    + '<p class="trv-people-note" style="text-align:left">같은 날짜에 노무비 대장이 여러 개 있습니다. 어느 현장 대장에서 불러올지 골라 주세요.</p>'
+    + '<p class="trv-people-note" style="text-align:left">같은 날짜에 노무비 대장이 여러 개 있습니다. 어느 현장 대장에서 불러올지 골라 주세요.'
+    + (arr(amb).some(function (a) { return a.narrowed; }) ? ' 정산서 성명과 같은 소장의 대장만 보여 줍니다.' : '') + '</p>'
     + '<div class="table-scroll"><table class="table"><thead><tr><th style="min-width:130px">날짜</th><th>노무비 대장</th></tr></thead><tbody>'
     + amb.map(function (a) {
       return '<tr><td>' + esc(fmtFull(a.date)) + '</td><td><select data-labor-pick="' + esc(a.date) + '" aria-label="노무비 대장 선택">'
@@ -10818,7 +10871,9 @@ function travelImportLabor(rep, opts) {
     if (!cands.length) { skipped.push(r.date); return; }
     var pick = laborPickCandidate(cands, rep);
     if (pick) { plan.push({ row: r, cand: pick }); return; }
-    if (!ambMap[r.date]) ambMap[r.date] = { date: r.date, rows: [], cands: cands };
+    /* 성명과 같은 소장의 대장이 여럿이면 그 후보들만, 아니면 전체 후보를 보여 준다 */
+    var pool = laborCandsByChief(cands, rep);
+    if (!ambMap[r.date]) ambMap[r.date] = { date: r.date, rows: [], cands: pool, narrowed: pool.length < cands.length };
     ambMap[r.date].rows.push(r);
   });
   var amb = Object.keys(ambMap).map(function (k) { return ambMap[k]; });
@@ -10852,7 +10907,7 @@ function travelLaborApplyPicked() {
 }
 function travelLaborAutoToggle(on) {
   trvCfgSet('laborAuto', !!on);
-  toast(on ? '영수증을 채울 때 노무비 대장 공사번호·투입인원도 함께 채웁니다.' : '영수증을 채울 때 노무비 대장은 채우지 않습니다.');
+  toast(on ? '영수증을 채울 때 노무비 대장 공사번호·투입인원과 출장 목적도 함께 채웁니다.' : '영수증을 채울 때 노무비 대장은 채우지 않습니다.');
 }
 
 /* ---------------- 출장자 명단 관리(추가·수정·삭제·명단 비우기) ---------------- */
@@ -16484,17 +16539,19 @@ function rcvFillReport(rep, items) {
   /* 노무비 대장에 그 날 공수가 있으면 공사번호·투입인원을 빈 칸에 채운다 */
   if (trvCfg().laborAuto) {
     st.labor = 0;
+    st.purpose = 0;
     try {
       arr(rep.rows).forEach(function (r) {
         if (!isISODate(r && r.date)) return;
-        if (str(r.no).trim() && trvNum(r.people)) return;
         var cands = laborCandidatesForDate(r.date, rep);
         if (!cands.length) return;
         var pick = laborPickCandidate(cands, rep);
         if (!pick) return;
-        if (pick.no && !str(r.no).trim()) r.no = pick.no;
-        if (pick.people && !trvNum(r.people)) r.people = pick.people;
-        st.labor += 1;
+        var did = false;
+        if (pick.no && !str(r.no).trim()) { r.no = pick.no; did = true; }
+        if (pick.people && !trvNum(r.people)) { r.people = pick.people; did = true; }
+        if (did) st.labor += 1;
+        if (travelApplyLaborPurpose(rep, pick)) st.purpose += 1;
       });
     } catch (e) { }
   }
@@ -16522,6 +16579,7 @@ function rcvApplyNow() {
   toast('정산서에 ' + st.applied + '건을 채웠습니다.'
     + (st.added ? ' (행 ' + st.added + '개 추가)' : '')
     + (st.merged ? ' · 같은 날 같은 분류 ' + st.merged + '건 합산' : '')
+    + (st.purpose ? ' · 출장 목적 ' + st.purpose + '건 채움' : '')
     + (st.skipped ? ' · 날짜·금액이 없어 ' + st.skipped + '건은 건너뜀' : '')
     + (learned ? ' · 업체 ' + learned + '곳 기억' : ''));
 }
