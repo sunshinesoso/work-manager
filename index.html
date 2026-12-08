@@ -9384,12 +9384,38 @@ function trvClientOf(rep, key) {
   return '';
 }
 function trvPersonBare(rep) { return str(rep.person).replace(/\s+/g, ''); }
+/* 정산서에 적힌 업체명(발주처명) 목록 — 중복 제거·입력 순서 유지. 파일명 뒤 '(업체1,업체2)'에 쓴다.
+   일용직은 출장 목적의 업체명, 상용직은 정산 내역 행의 업체명을 쓰고,
+   비어 있으면 연결된 공사(노무비 대장)의 발주처명 → 약칭 순으로 보완한다. */
+function trvFileClients(rep) {
+  var out = [], seen = {};
+  function push(v) {
+    var t = laborFileSafeText(v);
+    if (!t || seen[t.toLowerCase()]) return;
+    seen[t.toLowerCase()] = true;
+    out.push(t);
+  }
+  function add(no, client) {
+    if (str(client).trim()) { push(client); return; }
+    var c = trvCompanyByNo(no);
+    if (!c) return;
+    if (str(c.client).trim()) push(c.client);
+    else if (str(c.abbr).trim()) push(c.abbr);
+  }
+  if (travIsStaff(rep)) arr(rep.rows).forEach(function (r) { add(r.no, r.client); });
+  else arr(rep.purposes).forEach(function (p) { add(p.no, p.client); });
+  return out;
+}
+function trvFileClientSuffix(rep) {
+  var list = trvFileClients(rep);
+  return list.length ? '(' + list.join(',') + ')' : '';
+}
 function trvFileName(rep) {
   var who = trvPersonBare(rep) || '출장비';
   var d = trvDates(rep);
   var range = d.length ? (trvDot(d[0]) + '~' + trvDot(d[d.length - 1])) : trvDot(todayISO());
   var kind = travIsStaff(rep) ? '상용직_' : '';
-  return '출장비정산서_' + kind + who + '_' + range + '.xlsx';
+  return '출장비정산서_' + kind + who + '_' + range + trvFileClientSuffix(rep) + '.xlsx';
 }
 function trvSheetName(rep) {
   var card = str(rep.card4).replace(/[^0-9]/g, '');
@@ -10004,7 +10030,7 @@ function trvDateRangeDots(rep) {
 }
 function trvJsonFileName(rep) {
   var who = trvPersonBare(rep) || '출장비';
-  return '출장비정산서_' + travelTypeLabel(rep) + '_' + who + '_' + trvDateRangeDots(rep) + '.json';
+  return '출장비정산서_' + travelTypeLabel(rep) + '_' + who + '_' + trvDateRangeDots(rep) + trvFileClientSuffix(rep) + '.json';
 }
 function travelExportJson(id) {
   var rep = travelReport(id || ui.travelId);
