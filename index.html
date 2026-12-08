@@ -1350,6 +1350,15 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .ai-set-body{padding:4px 0 13px;border-top:1px solid #EAEFF6}
 .ai-set-row{display:flex;gap:9px;align-items:flex-end;flex-wrap:wrap;margin-top:11px}
 .ai-set-row .trv-field{flex:1 1 190px;min-width:150px}
+.ai-mode{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px}
+.ai-mode-label{font-size:11.5px;font-weight:800;color:#64748B}
+.ai-seg{display:inline-flex;padding:3px;border-radius:11px;background:#E9EFF8;border:1px solid #DCE4EF;gap:3px}
+.ai-seg button{appearance:none;-webkit-appearance:none;border:0;background:transparent;border-radius:8px;padding:6px 14px;font-family:inherit;font-size:12px;font-weight:800;color:#64748B;cursor:pointer;line-height:1.2;white-space:nowrap;margin:0}
+.ai-seg button:hover{color:#0F1E36}
+.ai-seg button.on{background:#fff;color:#1D4ED8;box-shadow:0 1px 3px rgba(15,30,54,.14)}
+.ai-seg button:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+.ai-mode-note{font-size:11px;font-weight:700;color:#94A3B8}
+.ai-key-field{flex:2 1 260px}
 .ai-check-msg{font-size:11.5px;font-weight:700;line-height:1.6;margin-top:9px;color:#64748B}
 .ai-check-msg.good{color:#15803D}
 .ai-check-msg.bad{color:#DC2626}
@@ -1387,7 +1396,7 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .f textarea.note-area{height:auto;min-height:152px;padding:11px 12px;line-height:1.7;resize:vertical}
 .f-hint{font-size:11px;font-weight:700;color:#94A3B8;min-height:0}
 .f-hint:empty{display:none}
-@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}.f textarea.note-area{min-height:130px}}
+@media (max-width:640px){.ai-set-row{flex-direction:column;align-items:stretch}.ai-set-row .trv-field,.ai-set-row .ai-key-field{flex:0 0 auto;min-width:0}.ai-set-row .btn{width:100%}.rcv-preview .rcv-table{min-width:560px}.f textarea.note-area{min-height:130px}}
 
 /* ============ 검색형 프로젝트 선택 ============ */
 .ss{position:relative;display:block;width:100%;min-width:0}
@@ -9593,7 +9602,7 @@ function travelEditorHead(rep, t) {
     + '<div class="head-sub" data-trv-period>' + esc(trvRangeFull(rep)) + '</div></div>'
     + '<div class="head-actions">'
     + aiBadge()
-    + '<button class="btn btn-ghost btn-sm" data-action="rcv-open" title="영수증 사진·PDF를 로컬 AI로 읽어 정산서를 채웁니다">' + icon('receipt', 15) + ' 영수증 자동 채우기</button>'
+    + '<button class="btn btn-ghost btn-sm" data-action="rcv-open" title="영수증 사진·PDF를 AI로 읽어 정산서를 채웁니다">' + icon('receipt', 15) + ' 영수증 자동 채우기</button>'
     + travTypeBadge(rep)
     + '<button class="btn btn-ghost btn-sm" data-action="travel-dup" data-id="' + rep.id + '">' + icon('copy', 15) + ' 복제</button>'
     + '<button class="btn btn-ghost btn-sm" data-action="travel-json" data-id="' + rep.id + '" title="이 정산서 1건만 JSON 파일로 저장">' + icon('save', 15) + ' 파일 저장</button>'
@@ -14023,19 +14032,40 @@ function pxApplyNow() {
 }
 
 /* =========================================================
-   영수증 자동 채우기 — 내 PC의 로컬 AI(Ollama)
+   영수증 자동 채우기 — 내 PC의 로컬 AI(Ollama) 또는 Gemini API
    ========================================================= */
 var AI_CFG_KEY = 'construction_work_manager_localai_v1';
 var AI_DEFAULT_ENDPOINT = 'http://localhost:11434';
 var AI_DEFAULT_MODEL = 'qwen2.5vl:7b';
+/* Gemini API — 소소가계부와 같은 기준을 쓴다.
+   2026년에 새로 만든 API 키는 구형 모델(gemini-2.5-flash)을 404로 막기 때문에 기본값을 최신으로 두고,
+   '모델을 쓸 수 없음'으로 실패하면 아래 후보를 차례로 다시 시도한다. */
+var AI_DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+var AI_GEMINI_RETIRED = ['gemini-2.5-flash'];
+var AI_GEMINI_CANDIDATES = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash-lite', 'gemini-1.5-flash'];
+var AI_GEMINI_KEY_URL = 'https://aistudio.google.com/apikey';
+var AI_GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models/';
+function aiNormGeminiModel(v) {
+  var m = str(v).trim().replace(/^models\//, '');
+  if (!m) return AI_DEFAULT_GEMINI_MODEL;
+  if (AI_GEMINI_RETIRED.indexOf(m) >= 0) return AI_DEFAULT_GEMINI_MODEL;
+  return m;
+}
 function aiLoadCfg() {
-  var out = { endpoint: AI_DEFAULT_ENDPOINT, model: AI_DEFAULT_MODEL, split: true };
+  var out = {
+    provider: 'ollama', endpoint: AI_DEFAULT_ENDPOINT, model: AI_DEFAULT_MODEL, split: true,
+    geminiKey: '', geminiModel: AI_DEFAULT_GEMINI_MODEL
+  };
   try {
     var raw = window.localStorage.getItem(AI_CFG_KEY);
     if (raw) {
       var p = JSON.parse(raw) || {};
       if (str(p.endpoint).trim()) out.endpoint = str(p.endpoint).trim();
       if (str(p.model).trim()) out.model = str(p.model).trim();
+      /* 예전 설정에는 provider 가 없다 — 그때는 로컬 Ollama 하나뿐이었으니 그대로 Ollama 로 둔다 */
+      if (str(p.provider).trim() === 'gemini') out.provider = 'gemini';
+      out.geminiKey = str(p.geminiKey).trim();
+      out.geminiModel = aiNormGeminiModel(p.geminiModel);
       out.split = p.split !== false;
     }
   } catch (e) { }
@@ -14044,7 +14074,9 @@ function aiLoadCfg() {
 function aiSaveCfg() {
   try {
     window.localStorage.setItem(AI_CFG_KEY, JSON.stringify({
-      endpoint: aiCfg.endpoint, model: aiCfg.model, split: !!aiCfg.split
+      provider: aiCfg.provider === 'gemini' ? 'gemini' : 'ollama',
+      endpoint: aiCfg.endpoint, model: aiCfg.model, split: !!aiCfg.split,
+      geminiKey: aiCfg.geminiKey, geminiModel: aiCfg.geminiModel
     }));
   } catch (e) { }
 }
@@ -14053,6 +14085,9 @@ var aiState = { status: 'unknown', models: [], at: 0, msg: '' };
 var aiAutoTried = false;
 
 function aiBase() { return str(aiCfg.endpoint).replace(/\/+$/, ''); }
+function aiIsGemini() { return aiCfg.provider === 'gemini'; }
+function aiEngineName() { return aiIsGemini() ? 'Gemini API' : '로컬 Ollama'; }
+function aiGeminiReady() { return !!str(aiCfg.geminiKey).trim(); }
 function aiModelNames(data) {
   var out = [];
   arr(data && data.models).forEach(function (m) {
@@ -14092,19 +14127,34 @@ function aiRequest(path, body, ms) {
   });
 }
 function aiBadgeText() {
+  if (aiIsGemini()) {
+    if (!aiGeminiReady()) return 'Gemini API 키 없음';
+    if (aiState.status === 'checking') return 'Gemini API 확인 중…';
+    if (aiState.status === 'ok') return 'Gemini API 연결됨 · ' + aiCfg.geminiModel;
+    if (aiState.status === 'off') return 'Gemini API 연결 안 됨';
+    return 'Gemini API · ' + aiCfg.geminiModel;
+  }
   if (aiState.status === 'ok') return aiModelReady() ? ('로컬 AI 연결됨 · ' + aiCfg.model) : ('로컬 AI 연결됨 · ' + aiCfg.model + ' 없음');
   if (aiState.status === 'off') return '로컬 AI 연결 안 됨';
   if (aiState.status === 'checking') return '로컬 AI 확인 중…';
   return '로컬 AI 연결 상태 확인 전';
 }
 function aiBadgeCls() {
+  if (aiIsGemini()) {
+    if (!aiGeminiReady()) return 'orange';
+    if (aiState.status === 'ok') return 'green';
+    if (aiState.status === 'off') return 'red';
+    if (aiState.status === 'checking') return 'blue';
+    return 'blue';
+  }
   if (aiState.status === 'ok') return aiModelReady() ? 'green' : 'orange';
   if (aiState.status === 'off') return 'red';
   if (aiState.status === 'checking') return 'blue';
   return 'gray';
 }
 function aiBadge() {
-  return '<span class="badge ' + aiBadgeCls() + ' ai-badge" data-ai-badge title="' + esc(aiCfg.endpoint) + ' · ' + esc(aiCfg.model) + '">'
+  var tip = aiIsGemini() ? ('Gemini API · ' + aiCfg.geminiModel) : (aiCfg.endpoint + ' · ' + aiCfg.model);
+  return '<span class="badge ' + aiBadgeCls() + ' ai-badge" data-ai-badge title="' + esc(tip) + '">'
     + icon('dot', 8) + esc(aiBadgeText()) + '</span>';
 }
 function aiPaintBadges() {
@@ -14128,7 +14178,122 @@ function aiPaintBadges() {
     sel.innerHTML = esc(aiBadgeText());
   }
 }
+/* 주소를 그대로 받아 부르는 fetch — Gemini는 Ollama와 다른 서버라서 따로 둔다 */
+function aiFetchUrl(url, body, ms) {
+  var ctrl = null;
+  try { if (typeof AbortController !== 'undefined') ctrl = new AbortController(); } catch (e) { ctrl = null; }
+  var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, ms || 5000) : null;
+  var opts = { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json' }, cache: 'no-store' };
+  if (body) opts.body = JSON.stringify(body);
+  if (ctrl) opts.signal = ctrl.signal;
+  return fetch(url, opts).then(function (r) {
+    if (timer) clearTimeout(timer);
+    return r.text().then(function (t) {
+      var json = null;
+      try { json = t ? JSON.parse(t) : null; } catch (e) { json = null; }
+      return { ok: r.ok, status: r.status, json: json, text: t || '' };
+    });
+  }).catch(function (e) {
+    if (timer) clearTimeout(timer);
+    throw e;
+  });
+}
+/* Gemini 오류 코드 → 나영님이 읽고 바로 해결할 수 있는 한국어 안내 */
+function aiGeminiErrText(status, json, fallback) {
+  var apiErr = (json && json.error) || {};
+  var apiMsg = str(apiErr.message) || str(fallback) || '';
+  if (Number(status) === 400) {
+    if (/api key not valid|invalid api key|api_key_invalid|api key expired/i.test(apiMsg)) {
+      return 'Gemini API 키가 올바르지 않습니다 (400). 설정에서 키를 다시 복사해 넣어 주세요. (' + AI_GEMINI_KEY_URL + ')';
+    }
+    return 'Gemini API가 요청을 거절했습니다 (400).' + (apiMsg ? ' ' + apiMsg : ' 모델명을 확인해 주세요.');
+  }
+  if (Number(status) === 403) {
+    return 'Gemini API 키로는 이 요청을 할 수 없습니다 (403). 키가 사용 중지되었는지, 결제·할당량 설정을 확인해 주세요.' + (apiMsg ? ' [' + apiMsg + ']' : '');
+  }
+  if (Number(status) === 429) {
+    return 'Gemini API 사용량(할당량)을 넘었습니다 (429). 잠시 뒤 다시 시도하거나, 무료 한도가 돌아오는 내일 다시 사용해 주세요.';
+  }
+  if (Number(status) === 404) {
+    return 'Gemini 모델을 찾을 수 없습니다 (404).' + (apiMsg ? ' ' + apiMsg : ' 모델명을 확인해 주세요.');
+  }
+  if (Number(status) >= 500) return 'Gemini 서버가 잠시 응답하지 못했습니다 (' + status + '). 잠시 뒤 다시 시도해 주세요.';
+  return 'Gemini API 오류 (' + status + ')' + (apiMsg ? ': ' + apiMsg : '') + ' 잠시 뒤 다시 시도해 주세요.';
+}
+function aiGeminiNetErrText(e) {
+  var m = str(e && e.message).toLowerCase();
+  if (m.indexOf('abort') >= 0) return 'Gemini API 응답이 너무 늦어 그만두었습니다. 인터넷 상태를 확인하고 다시 시도해 주세요.';
+  return 'Gemini API에 연결하지 못했습니다. 인터넷 연결이나 회사 보안 프로그램의 차단을 확인해 주세요.';
+}
+function aiGeminiModelGone(status, msg) {
+  if (Number(status) === 404) return true;
+  return /no longer available|not[_\s-]?found|not supported|unsupported|deprecated|decommissioned|does not exist|invalid model|지원하지 않|더 이상 사용할 수 없/i.test(str(msg));
+}
+function aiGeminiModelsToTry() {
+  var list = [aiNormGeminiModel(aiCfg.geminiModel)];
+  AI_GEMINI_CANDIDATES.forEach(function (m) { if (list.indexOf(m) < 0) list.push(m); });
+  return list;
+}
+/* Gemini 키 확인 — 모델 목록을 한 번 불러 키가 살아 있는지만 본다(토큰을 쓰지 않는다) */
+function aiCheckGemini(quiet) {
+  var key = str(aiCfg.geminiKey).trim();
+  aiState.models = [];
+  if (!key) {
+    aiState.status = 'off';
+    aiState.at = Date.now();
+    aiState.msg = 'Gemini API 키가 없습니다. 아래 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
+    aiPaintBadges();
+    if (!quiet) toast('Gemini API 키를 먼저 넣어 주세요.', 'alert');
+    return Promise.resolve(false);
+  }
+  aiState.status = 'checking';
+  aiState.msg = 'Gemini API 키를 확인하는 중…';
+  aiPaintBadges();
+  return aiFetchUrl(AI_GEMINI_API + '?key=' + encodeURIComponent(key), null, 12000).then(function (res) {
+    aiState.at = Date.now();
+    if (!res.ok) {
+      aiState.status = 'off';
+      aiState.msg = aiGeminiErrText(res.status, res.json, res.text.slice(0, 180));
+      aiPaintBadges();
+      if (!quiet) toast(aiState.msg, 'alert');
+      return false;
+    }
+    var names = arr(res.json && res.json.models).map(function (m) {
+      return str(m && m.name).replace(/^models\//, '');
+    }).filter(Boolean);
+    aiState.status = 'ok';
+    aiState.models = names;
+    var want = aiNormGeminiModel(aiCfg.geminiModel);
+    aiState.msg = names.length && names.indexOf(want) < 0
+      ? ('Gemini API 키를 확인했습니다. 모델 ' + want + '이(가) 목록에 보이지 않으면 인식할 때 다른 모델로 자동으로 다시 시도합니다. (확인된 모델 ' + names.length + '개)')
+      : ('Gemini API 키를 확인했습니다. 사용할 모델: ' + want);
+    aiPaintBadges();
+    if (!quiet) toast('Gemini API 키를 확인했습니다.');
+    return true;
+  }).catch(function (e) {
+    aiState.status = 'off';
+    aiState.models = [];
+    aiState.at = Date.now();
+    aiState.msg = aiGeminiNetErrText(e);
+    aiPaintBadges();
+    if (!quiet) toast(aiState.msg, 'alert');
+    return false;
+  });
+}
+/* 화면에 지금 적힌 설정을 aiCfg 에 반영한다(연결 확인을 누를 때 바로 읽도록) */
+function aiSyncDomCfg() {
+  var k = document.getElementById('aiGeminiKey');
+  if (k) aiCfg.geminiKey = str(k.value).trim();
+  var gm = document.getElementById('aiGeminiModel');
+  if (gm) aiCfg.geminiModel = aiNormGeminiModel(gm.value);
+  var ep = document.getElementById('aiEndpoint');
+  if (ep) aiCfg.endpoint = str(ep.value).trim() || AI_DEFAULT_ENDPOINT;
+  var md = document.getElementById('aiModel');
+  if (md) aiCfg.model = str(md.value).trim() || AI_DEFAULT_MODEL;
+  aiSaveCfg();
+}
 function aiCheck(quiet) {
+  if (aiIsGemini()) return aiCheckGemini(quiet);
   aiState.status = 'checking';
   aiState.msg = aiBase() + ' 에 연결하는 중…';
   aiPaintBadges();
@@ -14158,6 +14323,15 @@ function aiAutoCheck() {
   if (aiAutoTried) return;
   aiAutoTried = true;
   if (aiState.status !== 'unknown') return;
+  /* Gemini는 키만 있으면 바로 쓰고, 여기서 구글 서버를 부르지는 않는다(화면 열 때마다 호출하지 않도록) */
+  if (aiIsGemini()) {
+    if (!aiGeminiReady()) {
+      aiState.status = 'off';
+      aiState.msg = 'Gemini API 키가 없습니다. 위 설정의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
+      aiPaintBadges();
+    }
+    return;
+  }
   setTimeout(function () { aiCheck(true); }, 30);
 }
 
@@ -15621,7 +15795,82 @@ function rcvPrompt() {
     + '{"date":"YYYY-MM-DD","date_raw":"YY/MM/DD HH:MM:SS","category":"기타경비","amount":0,"memo":"가게이름","phone":"","bizNo":"","address":""} '
     + 'For two receipts it looks like [{...}, {...}] with the same keys in the same order.';
 }
+/* AI 응답 글 → 영수증 목록 (Ollama·Gemini 공통 후처리) */
+function rcvApplyRecognized(text, piece) {
+  var list = rcvParseJsonMany(text);
+  if (!list.length) throw new Error('AI 응답을 이해하지 못했습니다.');
+  return list.map(function (out, i) {
+    out.label = piece.label + (list.length > 1 ? ' · ' + (i + 1) + '/' + list.length : '');
+    out.checked = !!(out.amount || out.memo || out.date);
+    return out;
+  });
+}
+/* Gemini API 한 장 인식 — 모델 후보를 차례로 시도하고 성공한 모델명을 다음번에도 쓴다 */
+function rcvRecognizeGemini(piece) {
+  var dataUrl = str(piece.dataUrl);
+  var b64 = dataUrl.split(',')[1] || '';
+  if (!b64) return Promise.reject(new Error('이미지를 준비하지 못했습니다.'));
+  var key = str(aiCfg.geminiKey).trim();
+  if (!key) {
+    return Promise.reject(new Error('Gemini API 키가 없습니다. 위 설정에서 인식 방식을 Gemini API로 두고 키를 넣어 주세요. (' + AI_GEMINI_KEY_URL + ')'));
+  }
+  var mime = 'image/jpeg';
+  var mm = /^data:([^;,]+)/.exec(dataUrl);
+  if (mm && /^image\//.test(mm[1])) mime = mm[1];
+  var body = {
+    contents: [{
+      role: 'user',
+      parts: [
+        { text: rcvPrompt() + '\n\n이 영수증에서 결제일·분류·금액·상호를 읽어 JSON으로만 답하세요. 영수증이 한 장이면 객체로, 여러 장이면 배열로 답하세요.' },
+        { inline_data: { mime_type: mime, data: b64 } }
+      ]
+    }],
+    generationConfig: { temperature: 0.1, response_mime_type: 'application/json' }
+  };
+  var models = aiGeminiModelsToTry();
+  var lastErr = null;
+  function attempt(i) {
+    if (i >= models.length) {
+      if (lastErr) throw lastErr;
+      throw new Error('Gemini API 호출에 실패했습니다. 설정에서 키와 모델명을 확인해 주세요.');
+    }
+    var model = models[i];
+    var url = AI_GEMINI_API + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+    return aiFetchUrl(url, body, 180000).then(function (res) {
+      if (!res.ok) {
+        var apiMsg = str(res.json && res.json.error && res.json.error.message);
+        var err = new Error(aiGeminiErrText(res.status, res.json, res.text.slice(0, 180)));
+        err.status = res.status;
+        /* 모델 자체를 쓸 수 없어서 난 오류만 다음 모델로 넘어간다(키·할당량 오류는 바로 알린다) */
+        if (aiGeminiModelGone(res.status, apiMsg)) { lastErr = err; return attempt(i + 1); }
+        throw err;
+      }
+      var cand = arr(res.json && res.json.candidates)[0] || {};
+      var text = arr(cand.content && cand.content.parts).map(function (p) { return str(p && p.text); }).join('');
+      if (!text) {
+        var fin = str(cand.finishReason).toUpperCase();
+        if (fin === 'SAFETY' || fin === 'PROHIBITED_CONTENT' || fin === 'BLOCKLIST') {
+          throw new Error('Gemini가 이 사진을 읽지 않았습니다 (안전 정책). 다른 사진으로 시도해 주세요.');
+        }
+        if (fin === 'MAX_TOKENS') throw new Error('Gemini 답변이 길어져 잘렸습니다. 영수증을 한 장씩 올려 보세요.');
+        throw new Error('Gemini가 빈 답변을 보냈습니다' + (fin ? ' (' + fin + ')' : '') + '. 사진을 다시 찍어 보세요.');
+      }
+      /* 폴백 모델로 성공했으면 그 모델을 기억해 둔다 */
+      if (aiCfg.geminiModel !== model) { aiCfg.geminiModel = model; aiSaveCfg(); }
+      if (aiState.status !== 'ok') { aiState.status = 'ok'; aiPaintBadges(); }
+      return text;
+    }, function (netErr) {
+      var e2 = new Error(aiGeminiNetErrText(netErr));
+      e2.status = 0;
+      throw e2;
+    });
+  }
+  return attempt(0);
+}
 function rcvRecognize(piece) {
+  if (aiIsGemini()) {
+    return rcvRecognizeGemini(piece).then(function (text) { return rcvApplyRecognized(text, piece); });
+  }
   var b64 = str(piece.dataUrl).split(',')[1] || '';
   if (!b64) return Promise.reject(new Error('이미지를 준비하지 못했습니다.'));
   var prompt = rcvPrompt();
@@ -15649,13 +15898,7 @@ function rcvRecognize(piece) {
     var text = '';
     if (data && data.message && typeof data.message.content === 'string') text = data.message.content;
     else if (data && typeof data.response === 'string') text = data.response;
-    var list = rcvParseJsonMany(text);
-    if (!list.length) throw new Error('AI 응답을 이해하지 못했습니다.');
-    return list.map(function (out, i) {
-      out.label = piece.label + (list.length > 1 ? ' · ' + (i + 1) + '/' + list.length : '');
-      out.checked = !!(out.amount || out.memo || out.date);
-      return out;
-    });
+    return rcvApplyRecognized(text, piece);
   });
 }
 /* 연하게 찍힌 영수증을 다시 읽을 때 쓰는 대비 강한 사본 */
@@ -15721,7 +15964,7 @@ function rcvProgressHTML() {
   var pct = total ? Math.round((rcv.busy ? done : ok) / total * 100) : 0;
   var msg = rcv.busy
     ? ('영수증을 읽는 중입니다… ' + done + ' / ' + total + (rcv.step ? ' · ' + esc(rcv.step) : ''))
-    : (done ? ('조각 ' + total + '개 · 인식 완료 ' + ok + '개') : (total + '개 조각을 찾았습니다. 이제 로컬 AI로 읽습니다.'));
+    : (done ? ('조각 ' + total + '개 · 인식 완료 ' + ok + '개') : (total + '개 조각을 찾았습니다. 이제 ' + aiEngineName() + '로 읽습니다.'));
   var tail = '';
   if (rcv.busy) tail = ' <button type="button" class="link" data-action="rcv-cancel">중지</button>';
   else if (fails.length) tail = ' <button type="button" class="link" data-action="rcv-retry">못 읽은 ' + fails.length + '개 다시 읽기</button>';
@@ -15784,30 +16027,19 @@ function rcvBody() {
   var staff = travIsStaff(rep);
   var kind = staff ? '상용직' : '일용직';
   var who = rep ? (trvPersonBare(rep) || '이름 미입력') : '';
+  var gem = aiIsGemini();
+  var engineNote = gem
+    ? 'Google Gemini API가 날짜·분류·금액·상호와 함께 사업자번호·전화·주소를 읽습니다. 읽으려는 영수증 사진은 구글 서버로 전송됩니다.'
+    : '이 PC의 로컬 AI(Ollama)가 날짜·분류·금액·상호와 함께 사업자번호·전화·주소를 읽습니다.';
   return '<div class="modal-body rcv-modal">'
     + '<div class="rcv-head">' + icon('receipt', 18)
     + '<div><b>' + esc(who) + ' · ' + esc(kind) + ' 정산서에 채웁니다</b>'
-    + '<div class="muted">영수증 사진·PDF를 올리면 이 PC의 로컬 AI(Ollama)가 날짜·분류·금액·상호와 함께 사업자번호·전화·주소를 읽습니다. 읽은 내용은 표에서 확인·수정한 뒤에 정산서에 들어갑니다.'
+    + '<div class="muted">영수증 사진·PDF를 올리면 ' + esc(engineNote) + ' 읽은 내용은 표에서 확인·수정한 뒤에 정산서에 들어갑니다.'
     + (staff ? '' : '<br>일용직 양식에는 상호 칸이 없어, 상호명은 비고(데이터)로 저장되고 엑셀에는 금액만 들어갑니다.')
     + '</div>'
     + '<div class="rcv-vendor-line">' + icon('check', 12) + '한 번 정산한 업체는 사업자번호·전화·주소로 기억해 두었다가, 상호가 안 읽히는 영수증에 상호·분류를 다시 채웁니다. <b>기억한 업체 ' + vendorMemo.items.length + '곳</b></div>'
     + '</div></div>'
-    + '<details class="ai-set"' + ((rcv && rcv.err) || aiState.status === 'off' ? ' open' : '') + '>'
-    + '<summary>로컬 AI 설정 (Ollama) <span class="badge ' + aiBadgeCls() + '">' + esc(aiBadgeText()) + '</span></summary>'
-    + '<div class="ai-set-body">'
-    + '<div class="ai-set-row">'
-    + '<label class="trv-field"><span>Ollama 주소</span><input type="text" id="aiEndpoint" value="' + esc(aiCfg.endpoint) + '" placeholder="http://localhost:11434" autocomplete="off"></label>'
-    + '<label class="trv-field"><span>모델명</span><input type="text" id="aiModel" value="' + esc(aiCfg.model) + '" placeholder="qwen2.5vl:7b" autocomplete="off"></label>'
-    + '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-check">' + icon('refresh', 14) + ' 연결 확인</button>'
-    + '</div>'
-    + '<div id="aiCheckMsg" class="ai-check-msg ' + (aiState.status === 'off' ? 'bad' : (aiState.status === 'ok' ? 'good' : '')) + '">' + esc(aiState.msg) + '</div>'
-    + '<div class="ai-help">'
-    + '<b>Windows에서 한 번만 준비하면 됩니다.</b><br>'
-    + '1) Ollama를 설치한 뒤 명령 프롬프트에서 <code>ollama pull ' + esc(aiCfg.model) + '</code> 를 실행해 모델을 받습니다.<br>'
-    + '2) 브라우저에서 이 앱이 로컬 AI를 부를 수 있도록 환경 변수 <code>OLLAMA_ORIGINS=*</code> 를 넣고 Ollama를 다시 시작합니다. (명령 프롬프트에서 <code>setx OLLAMA_ORIGINS *</code> 실행 후 Ollama 재시작)<br>'
-    + '3) <b>연결 확인</b>을 눌러 위 배지가 <b>로컬 AI 연결됨</b>으로 바뀌면 사용할 수 있습니다.<br>'
-    + '<span class="muted">https 주소(github.io)에서 localhost 연결이 막히면 이 페이지를 PC에 내려받아 파일로 열어 쓰면 확실합니다. 회사 보안 프로그램이 막는 경우도 있습니다.</span>'
-    + '</div></div></details>'
+    + rcvAiSettingsHTML()
     + '<div class="rcv-drop" id="rcvDrop" data-action="rcv-pick" role="button" tabindex="0" aria-label="영수증 이미지 또는 PDF 올리기">'
     + icon('upload', 22)
     + '<b>영수증 이미지·PDF를 끌어다 놓거나 눌러서 고르세요</b>'
@@ -15819,12 +16051,79 @@ function rcvBody() {
     + '<div id="rcvPreview" class="rcv-preview"></div>'
     + '</div>';
 }
+/* 설정 영역 — 인식 방식(로컬 Ollama / Gemini API)을 고르고, 고른 방식의 설정만 보인다 */
+function rcvAiSettingsHTML() {
+  var gem = aiIsGemini();
+  var open = (rcv && (rcv.err || rcv.aiOpen)) || (gem ? (!aiGeminiReady() || aiState.status === 'off') : aiState.status === 'off');
+  var html = '<details class="ai-set"' + (open ? ' open' : '') + '>'
+    + '<summary>영수증 인식 설정 <span class="badge ' + aiBadgeCls() + '">' + esc(aiBadgeText()) + '</span></summary>'
+    + '<div class="ai-set-body">'
+    + '<div class="ai-mode">'
+    + '<span class="ai-mode-label">인식 방식</span>'
+    + '<div class="ai-seg" role="group" aria-label="영수증 인식 방식">'
+    + '<button type="button" class="' + (gem ? '' : 'on') + '" data-action="ai-provider" data-value="ollama" aria-pressed="' + (gem ? 'false' : 'true') + '">로컬 Ollama</button>'
+    + '<button type="button" class="' + (gem ? 'on' : '') + '" data-action="ai-provider" data-value="gemini" aria-pressed="' + (gem ? 'true' : 'false') + '">Gemini API</button>'
+    + '</div>'
+    + '<span class="ai-mode-note">' + (gem ? 'PC를 켜 둘 필요 없이 구글 서버에서 읽습니다' : '인터넷 없이 이 PC에서 읽습니다 (기본)') + '</span>'
+    + '</div>';
+  if (gem) {
+    html += '<div class="ai-set-row">'
+      + '<label class="trv-field ai-key-field"><span>Gemini API 키</span><input type="password" id="aiGeminiKey" value="' + esc(aiCfg.geminiKey) + '" placeholder="AIza… 붙여 넣기" autocomplete="off" spellcheck="false"></label>'
+      + '<label class="trv-field"><span>모델명</span><input type="text" id="aiGeminiModel" value="' + esc(aiCfg.geminiModel) + '" placeholder="' + AI_DEFAULT_GEMINI_MODEL + '" autocomplete="off"></label>'
+      + '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-check">' + icon('refresh', 14) + ' 연결 확인</button>'
+      + '</div>'
+      + '<div id="aiCheckMsg" class="ai-check-msg ' + (aiState.status === 'off' ? 'bad' : (aiState.status === 'ok' ? 'good' : '')) + '">' + esc(aiState.msg) + '</div>'
+      + '<div class="ai-help">'
+      + '<b>Gemini API 키는 무료로 만들 수 있습니다.</b><br>'
+      + '1) <code>' + AI_GEMINI_KEY_URL + '</code> 을 열어 구글 계정으로 로그인하고 <b>API 키 만들기</b>를 누릅니다.<br>'
+      + '2) 나온 키(<code>AIza…</code>)를 위 칸에 붙여 넣고 <b>연결 확인</b>을 누릅니다.<br>'
+      + '3) 배지가 <b>Gemini API 연결됨</b>으로 바뀌면 바로 인식할 수 있습니다.<br>'
+      + '<span class="muted">키는 이 브라우저(localStorage)에만 저장됩니다. 영수증 사진은 인식할 때만 구글 Gemini 서버로 전송되니, 사진을 올리기 전에 회사 자료 취급 규정을 한 번 확인해 주세요. 모델명은 그대로 두어도 되고, 그 모델을 쓸 수 없으면 다른 모델로 자동으로 다시 시도합니다.</span>'
+      + '</div>';
+  } else {
+    html += '<div class="ai-set-row">'
+      + '<label class="trv-field"><span>Ollama 주소</span><input type="text" id="aiEndpoint" value="' + esc(aiCfg.endpoint) + '" placeholder="http://localhost:11434" autocomplete="off"></label>'
+      + '<label class="trv-field"><span>모델명</span><input type="text" id="aiModel" value="' + esc(aiCfg.model) + '" placeholder="qwen2.5vl:7b" autocomplete="off"></label>'
+      + '<button type="button" class="btn btn-ghost btn-sm" data-action="ai-check">' + icon('refresh', 14) + ' 연결 확인</button>'
+      + '</div>'
+      + '<div id="aiCheckMsg" class="ai-check-msg ' + (aiState.status === 'off' ? 'bad' : (aiState.status === 'ok' ? 'good' : '')) + '">' + esc(aiState.msg) + '</div>'
+      + '<div class="ai-help">'
+      + '<b>Windows에서 한 번만 준비하면 됩니다.</b><br>'
+      + '1) Ollama를 설치한 뒤 명령 프롬프트에서 <code>ollama pull ' + esc(aiCfg.model) + '</code> 를 실행해 모델을 받습니다.<br>'
+      + '2) 브라우저에서 이 앱이 로컬 AI를 부를 수 있도록 환경 변수 <code>OLLAMA_ORIGINS=*</code> 를 넣고 Ollama를 다시 시작합니다. (명령 프롬프트에서 <code>setx OLLAMA_ORIGINS *</code> 실행 후 Ollama 재시작)<br>'
+      + '3) <b>연결 확인</b>을 눌러 위 배지가 <b>로컬 AI 연결됨</b>으로 바뀌면 사용할 수 있습니다.<br>'
+      + '<span class="muted">https 주소(github.io)에서 localhost 연결이 막히면 이 페이지를 PC에 내려받아 파일로 열어 쓰면 확실합니다. 회사 보안 프로그램이 막는 경우도 있습니다. PC를 켜 두기 어려우면 위에서 <b>Gemini API</b>로 바꿔 쓸 수 있습니다.</span>'
+      + '</div>';
+  }
+  return html + '</div></details>';
+}
+/* 인식 방식 바꾸기 — 정산서 입력값과 이미 인식한 결과는 그대로 두고 설정 화면만 다시 그린다 */
+function aiSetProvider(v) {
+  if (rcv && rcv.busy) { toast('인식이 끝난 뒤에 바꿀 수 있습니다.', 'alert'); return; }
+  var next = v === 'gemini' ? 'gemini' : 'ollama';
+  if (aiCfg.provider === next) return;
+  aiCfg.provider = next;
+  aiSaveCfg();
+  aiState.status = 'unknown';
+  aiState.msg = '';
+  aiState.models = [];
+  aiState.at = 0;
+  if (rcv) { rcv.aiOpen = true; rcv.err = ''; }
+  if (next === 'gemini') {
+    aiState.msg = aiGeminiReady()
+      ? ('Gemini API 키가 저장되어 있습니다. 사용할 모델: ' + aiCfg.geminiModel)
+      : ('Gemini API 키를 아직 넣지 않았습니다. 아래 칸에 붙여 넣으면 바로 쓸 수 있습니다.');
+    if (!aiGeminiReady()) aiState.status = 'off';
+  }
+  rcvRenderModal();
+  toast(next === 'gemini' ? '이제 Gemini API로 인식합니다.' : '이제 로컬 Ollama로 인식합니다.');
+}
 function rcvFoot() {
   return '<button type="button" class="btn btn-ghost" data-action="close-modal">취소</button>'
     + '<button type="button" class="btn btn-primary" id="rcvApplyBtn" data-action="rcv-apply">0건 정산서에 채우기</button>';
 }
 function rcvRenderModal() {
-  openModal({ title: '영수증 자동 채우기 (로컬 AI)', wide: true, body: rcvBody(), foot: rcvFoot() });
+  openModal({ title: '영수증 자동 채우기 (' + aiEngineName() + ')', wide: true, body: rcvBody(), foot: rcvFoot() });
   rcvBindDrop();
   rcvPaint();
 }
@@ -15832,6 +16131,15 @@ function rcvOpen() {
   if (!travelCur()) { toast('정산서를 먼저 열어 주세요.', 'alert'); return; }
   rcvNewState();
   rcvRenderModal();
+  if (aiIsGemini()) {
+    /* Gemini는 구글 서버를 부르지 않고 키가 있는지만 본다 */
+    if (!aiGeminiReady()) {
+      aiState.status = 'off';
+      aiState.msg = 'Gemini API 키가 없습니다. 위 설정의 키 칸에 붙여 넣어 주세요. ' + AI_GEMINI_KEY_URL + ' 에서 무료로 만들 수 있습니다.';
+      aiPaintBadges();
+    }
+    return;
+  }
   if (aiState.status !== 'ok') {
     aiCheck(true).then(function () {
       /* 확인이 끝날 때까지 창을 닫았다면 다시 열지 않는다 */
@@ -15895,15 +16203,23 @@ function rcvAddFiles(files) {
 }
 function rcvRun() {
   if (!rcv || !rcv.pieces.length) return Promise.resolve();
-  if (aiState.status !== 'ok') {
-    rcv.err = '로컬 AI에 연결되어 있지 않습니다. 위 설정에서 Ollama 주소를 확인하고 연결 확인을 눌러 주세요.';
-    rcvPaint();
-    return Promise.resolve();
-  }
-  if (!aiModelReady()) {
-    rcv.err = 'Ollama는 연결됐지만 "' + aiCfg.model + '" 모델이 없습니다. 명령 프롬프트에서 ollama pull ' + aiCfg.model + ' 을 실행해 주세요.';
-    rcvPaint();
-    return Promise.resolve();
+  if (aiIsGemini()) {
+    if (!aiGeminiReady()) {
+      rcv.err = 'Gemini API 키가 없습니다. 위 설정의 인식 방식에서 Gemini API를 고르고 키를 넣어 주세요. (' + AI_GEMINI_KEY_URL + ' 에서 무료 발급)';
+      rcvPaint();
+      return Promise.resolve();
+    }
+  } else {
+    if (aiState.status !== 'ok') {
+      rcv.err = '로컬 AI에 연결되어 있지 않습니다. 위 설정에서 Ollama 주소를 확인하고 연결 확인을 눌러 주세요.';
+      rcvPaint();
+      return Promise.resolve();
+    }
+    if (!aiModelReady()) {
+      rcv.err = 'Ollama는 연결됐지만 "' + aiCfg.model + '" 모델이 없습니다. 명령 프롬프트에서 ollama pull ' + aiCfg.model + ' 을 실행해 주세요.';
+      rcvPaint();
+      return Promise.resolve();
+    }
   }
   var todo = rcv.pieces.filter(function (p) { return !p.done; });
   if (!todo.length) return Promise.resolve();
@@ -16236,7 +16552,8 @@ document.addEventListener('click', function (e) {
     case 'rcv-apply': rcvApplyNow(); break;
     case 'rcv-cancel': rcvCancelRun(); break;
     case 'rcv-retry': rcvRetryFails(); break;
-    case 'ai-check': aiCheck(false); break;
+    case 'ai-check': aiSyncDomCfg(); aiCheck(false); break;
+    case 'ai-provider': aiSetProvider(el.getAttribute('data-value')); break;
     case 'project-view': setProjectViewMode(el.getAttribute('data-mode')); break;
     case 'project-sort': sortProjectsByNo(); break;
     case 'reset-project-filter': resetProjectFilter(); break;
@@ -16482,6 +16799,22 @@ document.addEventListener('change', function (e) {
   }
   if (el.id === 'aiModel') {
     aiCfg.model = str(el.value).trim() || AI_DEFAULT_MODEL;
+    aiSaveCfg();
+    aiState.status = 'unknown';
+    aiPaintBadges();
+    return;
+  }
+  if (el.id === 'aiGeminiKey') {
+    aiCfg.geminiKey = str(el.value).trim();
+    aiSaveCfg();
+    aiState.status = 'unknown';
+    aiState.msg = aiCfg.geminiKey ? 'Gemini API 키를 저장했습니다. 연결 확인을 눌러 확인해 보세요.' : 'Gemini API 키를 지웠습니다.';
+    aiPaintBadges();
+    return;
+  }
+  if (el.id === 'aiGeminiModel') {
+    aiCfg.geminiModel = aiNormGeminiModel(el.value);
+    if (str(el.value).trim() !== aiCfg.geminiModel) el.value = aiCfg.geminiModel;
     aiSaveCfg();
     aiState.status = 'unknown';
     aiPaintBadges();
