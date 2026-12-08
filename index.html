@@ -12525,13 +12525,21 @@ function vendorStatusChips() {
 function vendorFilters() {
   var f = vendorFilterState();
   var seenCode = {}, codePairs = [];
+  /* 공사코드별로 보여 줄 발주처명 — 프로젝트 관리에 있는 이름을 먼저 쓴다 */
+  var labels = {};
   vendorProjectList().forEach(function (p) {
     var code = str(p.code).trim();
+    if (code && !labels[code]) labels[code] = p.client || p.projectName || '';
+  });
+  /* 필터에는 업체 결제에 실제로 있는 공사만 넣는다(결제 건이 없는 공사를 고르면 목록이 비어 버린다) */
+  vendor.items.forEach(function (x) {
+    var code = vendorItemCode(x);
     if (!code || seenCode[code]) return;
     seenCode[code] = true;
-    var nm = p.client || p.projectName;
+    var nm = labels[code] || vendorItemClient(x) || vendorProjectName(x);
     codePairs.push([code, code + (nm ? ' · ' + nm : '')]);
   });
+  codePairs.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
   var projects = [['all', '전체 프로젝트']].concat(codePairs);
   var vendors = [['all', '전체 상호']].concat(vendorVendorList().map(function (v) { return [v, v]; }));
   return '<div class="vx-filters">'
