@@ -14336,7 +14336,10 @@ function rcvFindBoxes(cv) {
       if (keep(t)) out.push(t);
     });
   });
-  /* 글자를 가로질러 잘려 생긴 얇은 조각만 되붙인다 (높이가 거의 같은 이웃과) */
+  /* 글자를 가로질러 잘려 생긴 조각을 되붙인다.
+     한 영수증이 세로로 두 동강 난 경우, 두 조각은 위아래로 거의 같은 구간을 차지하지만
+     한쪽 끝(마지막 줄)이 조금 짧을 수 있다(글자 줄이 한 줄 덜 보임).
+     그래서 '위·아래 끝이 똑같은가'가 아니라 '세로로 얼마나 겹치는가'로 본다. (2026-12-08) */
   for (var round = 0; round < out.length; round++) {
     var done = false;
     for (var i = 0; i < out.length && !done; i++) {
@@ -14347,10 +14350,11 @@ function rcvFindBoxes(cv) {
         var gap = R.x - (L.x + L.w);
         if (gap > 0.03 * W || gap < -10) continue;
         var hmin = Math.min(A.h, B.h);
-        if (Math.abs(A.y - B.y) > 0.12 * hmin) continue;
-        if (Math.abs((A.y + A.h) - (B.y + B.h)) > 0.12 * hmin) continue;
+        var ov = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+        if (ov < 0.7 * hmin) continue;                 /* 세로로 70% 이상 겹쳐야 한 장 */
+        if (Math.max(A.h, B.h) > 1.6 * hmin) continue;  /* 높이 차가 크면 다른 영수증 */
         if (Math.max(A.x + A.w, B.x + B.w) - Math.min(A.x, B.x) > 0.45 * W) continue;
-        if (rcvBoxBandOverlap(ii, iw, A, B) < 0.7) continue;
+        if (rcvBoxBandOverlap(ii, iw, A, B) < 0.55) continue;
         var nt = rcvTrimToInk(ii, iw, {
           x: Math.min(A.x, B.x), y: Math.min(A.y, B.y),
           w: Math.max(A.x + A.w, B.x + B.w) - Math.min(A.x, B.x),
@@ -14736,7 +14740,9 @@ function rcvPickAmount(o) {
   }
   /* 1) 합계·승인금액 같은 최종 결제 금액 */
   var total = pick(['totalAmount', 'grandTotal', 'total', 'totalPrice', 'amountTotal', 'amount_total', 'paidAmount', 'approvedAmount',
-    '합계금액', '합계', '합 계', '계', '총액', '승인금액', '결제금액', '받을금액', '지불금액']);
+    '합계금액', '합계', '합 계', '계', '총액', '승인금액', '결제금액', '받을금액', '지불금액',
+    /* 통행료 영수증의 [요 금], 청구금액 */
+    '요금', '요 금', '총요금', '청구금액']);
   var aTotal = total != null ? rcvAmountNum(total) : 0;
   if (aTotal > 0) return aTotal;
   /* 2) amount 는 최종 금액(부가세 포함)으로 쓰는 이름 */
@@ -14805,37 +14811,51 @@ function rcvParseJson(text) {
   var list = rcvParseJsonMany(text);
   return list.length ? list[0] : null;
 }
+/* AI에게 보내는 영수증 읽기 지시문.
+   주의) 이 글 안에 구체적인 날짜·상호·금액을 예시로 적지 않는다.
+   작게·흐리게 찍힌 조각에서는 모델이 예시 값을 그대로 베껴 답하기 때문이다.
+   (2026-12-08: 예시의 '11-22 · ○○주유소'가 실제 답으로 나와 '11/22 주유소'로 오인식)
+   형식은 자리표시자(YYYY-MM-DD, 가게이름)로만 보여 준다. */
 function rcvPrompt() {
   return 'You read Korean receipts (photo or scan) and answer with JSON only. '
     + 'Usually the image is a crop that holds ONE receipt: then answer a single JSON object {...}. '
     + 'If the image really shows TWO OR MORE receipts, answer a JSON array [{...}, {...}] with one object per receipt — '
     + 'never merge two receipts into one object and never drop any receipt. '
     + 'Read the receipt even when the paper is faded, tilted, or slightly cut off at an edge. '
+    + 'VERY IMPORTANT: answer only with what is actually printed in THIS image. '
+    + 'Never guess, complete, or copy a value from these instructions — no date, store name, amount, phone, '
+    + 'business number or address may come from anywhere but the pixels of this image. '
+    + 'If a value is not clearly readable, answer "" for it. A blurry or half-cut piece is still ONE receipt: '
+    + 'fill the lines you can see and leave the rest "". '
     + 'Fields of each object: '
-    + '"date" (payment date as YYYY-MM-DD). The date line may be printed like 2026/11/21 17:57:28, 26/11/21 12:32:03, '
-    + '2026-11-22 13:04:14 or 20261122-10022 — convert it to YYYY-MM-DD (a 2-digit year such as 26 means 2026; if no year is shown use ' + new Date().getFullYear() + '). '
-    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비". Decide from the store name (memo) first: '
+    + '"date" (payment date as YYYY-MM-DD). Convert only a date printed on the receipt: it may be printed as '
+    + 'YYYY/MM/DD HH:MM:SS, YY/MM/DD HH:MM:SS, YYYY-MM-DD HH:MM:SS or YYYYMMDD-NNNNN '
+    + '(a 2-digit year such as YY means 20YY; if the year is not printed use ' + new Date().getFullYear() + '). '
+    + 'Never use today\'s date, and never use a date that is not printed on this receipt. '
+    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비". Decide from what the receipt is for: '
     + '모텔·호텔·리조트·펜션·콘도·게스트하우스·여관·여인숙·유스호스텔·민박·숙박 → "숙박대", '
     + '식당·밥상·짬뽕·국밥·김밥·분식·카페·커피·치킨·피자 → "식대", '
     + '주유소·충전소·톨게이트·통행료·하이패스·주차·KTX·택시·버스 → "유류/통행료", '
-    + '그 밖의 경비 → "기타경비". A lodging word in the store name always wins over "기타경비"), '
-    + '"amount" (integer in Korean won, digits only, no commas — the FINAL amount actually paid, VAT INCLUDED. '
-    + 'Take it from the 합계, 합 계, 합계금액, 합계 금액, 총액, 승인금액, 결제금액 or 받을금액 line. '
+    + '그 밖의 경비 → "기타경비". A lodging word on the receipt always wins over "기타경비"), '
+    + '"amount" (integer in Korean won, digits only, no commas — the FINAL amount actually paid, VAT INCLUDED). '
+    + 'Take it from the 합계, 합 계, 계, 합계금액, 합계 금액, 총액, 요금, 청구금액, 승인금액, 결제금액 or 받을금액 line. '
     + 'A scanned receipt is often cut at the left edge, so a line label may be partly missing: a line printed only as '
-    + '"계" (or " 계 36,000원") is the SAME as 합계 — use its amount as the total. '
-    + 'NEVER use 금액, 판매금액, 공급가, 공급가액, 과세물품가액 or 면세물품가액 (VAT excluded) while a 합계/계/승인금액 line exists; '
-    + 'if only 공급가 and 부가세 are shown, add them (공급가 + 부가세 = 합계). '
-    + 'A thousands separator may be printed as a period or a comma: 80.000원 = 80000, 36,000원 = 36000. '
-    + 'Example: 금액 32,727 + 부가세 3,273 + 합계 36,000 -> amount 36000, not 32727. '
-    + 'Example: 판매금액 73,728 + 부가세 3,272 + 합 계 80,000 -> amount 80000. '
-    + 'Example: 공급가(부가세) 45,455(4,545) + 합계금액 50,000 -> amount 50000), '
-    + '"memo" (the store name printed on the receipt — 상호·명칭, no address, at most 20 characters). '
+    + '"계" is the SAME as 합계 — use its amount as the total. '
+    + 'NEVER use these numbers as the amount: 잔여포인트·포인트·P잔여·잔액·카드잔액·누적·한도 (the card balance or '
+    + 'remaining point printed small at the bottom of the receipt), 부가세·세액, 공급가·공급가액·판매금액·과세물품가액·면세물품가액 '
+    + '(VAT excluded), 단가·수량, 거스름돈. A number standing alone next to 잔여 or 잔액 is a point/balance, never the amount. '
+    + 'If only 공급가 and 부가세 are shown, add them (공급가 + 부가세 = 합계). '
+    + 'On a toll receipt the [요 금] line is the amount paid and [카드잔액] is a balance, not the amount. '
+    + 'A thousands separator may be printed as a period or a comma (80.000원 means 80000). '
+    + '"memo" (only the store name printed on the receipt — 상호·명칭, no address, at most 20 characters; "" if not readable). '
+    + 'Do not put a category word or a shop you do not see in memo — if the 상호 is not readable, answer "". '
     + '"phone" (the shop phone number printed near TEL·전화·Tel, digits and hyphens as printed; say "" if not visible), '
     + '"bizNo" (사업자등록번호 / 사업자번호, as printed; "" if not visible), '
     + '"address" (the shop address printed on the receipt, 도로명·지번 그대로; "" if not visible). '
-    + 'Use "" when a value is not visible, and always keep the phone, bizNo and address keys in every object. Do not add any text outside the JSON. '
-    + 'Example one: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국","phone":"053-123-4567","bizNo":"123-45-67890","address":"대구 중구 동성로 1"} '
-    + 'Example many: [{"date":"2026-11-22","category":"유류/통행료","amount":30000,"memo":"○○주유소","phone":"","bizNo":"","address":""},{"date":"2026-11-23","category":"식대","amount":12000,"memo":"○○식당","phone":"055-533-3088","bizNo":"","address":"경남 창녕군 창녕읍 창녕대로 16"}]';
+    + 'Always keep the phone, bizNo and address keys in every object. Do not add any text outside the JSON. '
+    + 'Answer format (placeholders only — these are NOT values from the image, never copy them): '
+    + '{"date":"YYYY-MM-DD","category":"기타경비","amount":0,"memo":"가게이름","phone":"","bizNo":"","address":""} '
+    + 'For two receipts it looks like [{...}, {...}] with the same keys in the same order.';
 }
 function rcvRecognize(piece) {
   var b64 = str(piece.dataUrl).split(',')[1] || '';
