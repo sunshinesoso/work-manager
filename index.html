@@ -15522,7 +15522,8 @@ function rcvNormCat(v) {
   if (/유류|주유|기름|통행|주차|톨게|하이패스|fuel|gas|oil|toll|parking/.test(s)) return 'fuel';
   if (/숙박|숙소|호텔|모텔|펜션|여관|리조트|콘도|게스트하우스|민박|호스텔|stay|hotel|motel|lodg/.test(s)) return 'stay';
   if (/식대|식사|음식|밥|커피|카페|식당|meal|food|lunch|dinner|cafe/.test(s)) return 'meal';
-  if (/자재|자재비|철물|건재|공구|부품|볼트|배관|전기재료|소모품|material|supplies|hardware/.test(s)) return 'material';
+  if (/자재|자재비|철물|건재|공구|부품|볼트|배관|전기재료|소모품|material|supplies|hardware/.test(s)
+    && !/식자재|식료품|농산물|정육|수산|반찬/.test(s)) return 'material';
   if (/기타|잡비|기타경비|etc|other|misc/.test(s)) return 'etc';
   return '';
 }
@@ -15545,7 +15546,7 @@ function rcvWordCat(s) {
   if (stay && !RCV_CAT_WORDS.notStay.test(t)) return 'stay';
   if (RCV_CAT_WORDS.fuel.test(t)) return 'fuel';
   if (RCV_CAT_WORDS.meal.test(t)) return 'meal';
-  if (RCV_CAT_WORDS.material.test(t)) return 'material';
+  if (RCV_CAT_WORDS.material.test(t) && !/식자재|식료품|농산물|정육|수산|반찬/.test(t)) return 'material';
   return '';
 }
 /* 응답에서 상호·품목에 해당하는 글만 모은다 (분류 값 자체는 넣지 않는다) */
