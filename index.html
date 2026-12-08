@@ -14475,7 +14475,7 @@ function rcvSubSplit(ii, iw, W, H, b, medH, medW, depth) {
   if (w < 24 || h < 24) return [b];
   var rowNeed = Math.max(3 * rcvMedianGap(ii, iw, x1, y1, x2, y2), 0.022 * H);
   var partMinH = 0.5 * medH, partMinW = 0.25 * medW;
-  var colNeed = Math.max(15, 0.012 * W);
+  var colNeed = Math.max(6, 0.007 * W);
   var best = null, i, py, px, sc;
   var gaps = rcvAllGaps(rcvRowProfile(ii, iw, x1, y1, x2, y2), Math.max(2, Math.round(0.025 * w)));
   for (i = 0; i < gaps.length; i++) {
@@ -14537,7 +14537,11 @@ function rcvFindBoxes(cv) {
   rcvCutRegion(ii, iw, W, H, bx1, by1, bx2, by2, parts, 0);
   var minW = Math.max(40, Math.round(W * 0.05));
   var minH = Math.max(40, Math.round(H * 0.03));
-  var minInk = Math.max(60, Math.round(W * H * 0.0015));
+  /* 영수증 잉크량 하한 — 예전에는 페이지 넓이의 0.15%로 잡았는데,
+     A3처럼 한 장에 영수증이 여러 장(14장) 늘어선 스캔본에서는 영수증 하나가 차지하는
+     몫이 그보다 작아, 멀생한 영수증이 통째로 '먼지'로 걸러졌다. 그래서 하한을 낮추고
+     걸러내기는 아래 '글줄 3줄 미만 + 작은 넓이' 규칙이 맡는다. */
+  var minInk = Math.max(60, Math.round(W * H * 0.00035));
   var minSide = Math.max(12, Math.round(Math.min(W, H) * 0.02));
   function keep(t) {
     if (!t) return false;
@@ -14565,34 +14569,44 @@ function rcvFindBoxes(cv) {
   /* 글자를 가로질러 잘려 생긴 조각을 되붙인다.
      한 영수증이 세로로 두 동강 난 경우, 두 조각은 위아래로 거의 같은 구간을 차지하지만
      한쪽 끝(마지막 줄)이 조금 짧을 수 있다(글자 줄이 한 줄 덜 보임).
-     그래서 '위·아래 끝이 똑같은가'가 아니라 '세로로 얼마나 겹치는가'로 본다. (2026-12-08) */
-  for (var round = 0; round < out.length; round++) {
-    var done = false;
-    for (var i = 0; i < out.length && !done; i++) {
+     그래서 '위·아래 끝이 똑같은가'가 아니라 '세로로 얼마나 겹치는가'로 본다. (2026-12-08)
+     여러 장이 한 페이지에 늘어선 스캔본(A3 등)에서는 이웃 영수증도 세로로 겹쳐 있어
+     간격만 보고 붙이면 2~4장이 한 덩어리로 뭉친다. 그래서
+     ① 간격이 가장 좁은 짝부터 붙이고(한 장이 두 동강 난 틈은 이웃 영수증 사이보다 좁다)
+     ② 붙인 결과의 폭이 '영수증 한 장의 보통 폭'을 넘으면 붙이지 않는다. */
+  var medWRef = Math.max(40, rcvMedianNum(out.map(function (b) { return b.w; })) || W * 0.4);
+  var maxWRef = out.reduce(function (m, b) { return Math.max(m, b.w); }, 0) || medWRef;
+  var gapMax = Math.min(0.05 * W, Math.max(0.012 * W, 0.3 * medWRef));
+  /* 한 장을 붙였을 때의 폭이 '영수증 한 장' 범위를 넘으면 이웃 영수증이므로 붙이지 않는다 */
+  var unionMaxW = Math.min(1.9 * medWRef, 1.35 * maxWRef);
+  for (var round = 0; round <= out.length; round++) {
+    var pick = null, pickScore = 0;
+    for (var i = 0; i < out.length; i++) {
       for (var j = i + 1; j < out.length; j++) {
         var A = out[i], B = out[j];
         var L = A.x <= B.x ? A : B, R = A.x <= B.x ? B : A;
-        if (Math.min(A.w, B.w) > 0.25 * W) continue;
+        if (Math.min(A.w, B.w) > 0.8 * medWRef) continue;   /* 둘 다 한 장 폭이면 각각 다른 영수증 */
         var gap = R.x - (L.x + L.w);
-        if (gap > 0.03 * W || gap < -10) continue;
+        if (gap > gapMax || gap < -10) continue;
         var hmin = Math.min(A.h, B.h);
         var ov = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
-        if (ov < 0.7 * hmin) continue;                 /* 세로로 70% 이상 겹쳐야 한 장 */
-        if (Math.max(A.h, B.h) > 1.6 * hmin) continue;  /* 높이 차가 크면 다른 영수증 */
-        if (Math.max(A.x + A.w, B.x + B.w) - Math.min(A.x, B.x) > 0.45 * W) continue;
-        if (rcvBoxBandOverlap(ii, iw, A, B) < 0.55) continue;
-        var nt = rcvTrimToInk(ii, iw, {
-          x: Math.min(A.x, B.x), y: Math.min(A.y, B.y),
-          w: Math.max(A.x + A.w, B.x + B.w) - Math.min(A.x, B.x),
-          h: Math.max(A.y + A.h, B.y + B.h) - Math.min(A.y, B.y)
-        }, W, H, minSide);
-        if (!nt) continue;
-        out = out.filter(function (o, k) { return k !== i && k !== j; }).concat([nt]);
-        done = true;
-        break;
+        if (ov < 0.6 * hmin) continue;                  /* 세로로 60% 이상 겹쳐야 한 장 */
+        if (Math.max(A.h, B.h) > 1.6 * hmin) continue;   /* 높이 차가 크면 다른 영수증 */
+        var uw = Math.max(A.x + A.w, B.x + B.w) - Math.min(A.x, B.x);
+        if (uw > unionMaxW) continue;                   /* 한 장 폭을 넘게 붙이면 다른 영수증 */
+        /* 틈이 좁고, 붙인 폭이 영수증 한 장의 보통 폭에 가까울수록 먼저 붙인다 */
+        var score = gap / gapMax + Math.abs(uw / medWRef - 1);
+        if (!pick || score < pickScore) { pick = { i: i, j: j }; pickScore = score; }
       }
     }
-    if (!done) break;
+    if (!pick) break;
+    var nt = rcvTrimToInk(ii, iw, {
+      x: Math.min(out[pick.i].x, out[pick.j].x), y: Math.min(out[pick.i].y, out[pick.j].y),
+      w: Math.max(out[pick.i].x + out[pick.i].w, out[pick.j].x + out[pick.j].w) - Math.min(out[pick.i].x, out[pick.j].x),
+      h: Math.max(out[pick.i].y + out[pick.i].h, out[pick.j].y + out[pick.j].h) - Math.min(out[pick.i].y, out[pick.j].y)
+    }, W, H, minSide);
+    if (!nt) break;
+    out = out.filter(function (o, k) { return k !== pick.i && k !== pick.j; }).concat([nt]);
   }
   /* 여러 장이 붙어 한 덩어리로 남은 큰 박스는 '밀집 분할'로 다시 쪼갠다 (2026-12-08) */
   var medH2 = rcvMedianNum(out.map(function (b) { return b.h; })) || H * 0.3;
@@ -14642,7 +14656,6 @@ function rcvFindBoxes(cv) {
     }
     out = rebuilt;
   }
-
   /* 클립·먼지 걸러내기 — 아주 작은 덩어리이면서 글줄이 3줄도 안 되면 영수증이 아니다 */
   var res = out.filter(function (b) {
     if (rcvCountLines(ii, iw, b) >= 3) return true;
@@ -15144,6 +15157,16 @@ function rcvDateCheck(y, mo, d) {
   return d >= 1 && d <= last;
 }
 function rcvDateOut(y, mo, d) { return y + '-' + pad2(mo) + '-' + pad2(d); }
+/* 두 자리 연도로 찍힌 날짜인가 — 26/11/25 · 26.11.25 · 26-11-25 (네 자리 연도 2026/11/25 는 아니다)
+   이런 날짜는 원문(date_raw)을 그대로 받아 우리가 읽어야, AI가 일·월을 바꿔 내보내도 바로잡힌다. */
+function rcvTwoDigitYearDate(v) {
+  var s = str(v).trim();
+  if (!s) return false;
+  if (/20\d{2}\s*[-./년]\s*\d{1,2}\s*[-./월]\s*\d{1,2}/.test(s)) return false;
+  var m = /(?:^|[^\d])(\d{2})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?!\d)/.exec(s);
+  if (!m) return false;
+  return rcvDateCheck(2000 + Number(m[1]), Number(m[2]), Number(m[3]));
+}
 /* 날짜 문자열 → YYYY-MM-DD
    한국 카드 영수증은 YY/MM/DD(두 자리 연도/월/일)로 찍힌다. 앞 두 자리를 '일'로 뒤집으면
    26/11/17 이 11월 26일(또는 2017년)로 들어오므로, 두 자리 연도 세 구간을 월·일보다 먼저 읽는다. */
@@ -15391,20 +15414,25 @@ function rcvPickAmount(o) {
   return supply > 0 ? supply + vat : 0;
 }
 function rcvNormItem(o) {
-  var amount = rcvPickAmount(o);
-  var memo = o.memo != null ? o.memo : (o['상호'] != null ? o['상호'] : (o['상호명'] != null ? o['상호명'] : (o['내역'] != null ? o['내역'] : (o.vendor != null ? o.vendor : ''))));
-  var date = o.date != null ? o.date : (o['날짜'] != null ? o['날짜'] : (o['결제일'] != null ? o['결제일'] : ''));
-  var cat = o.category != null ? o.category : (o['분류'] != null ? o['분류'] : (o.type != null ? o.type : ''));
-  /* 상호명에 숙박·식당·주유 같은 업종이 읽히면 AI 분류보다 그쪽을 먼저 믿는다 */
-  var byStore = rcvWordCat(rcvStoreText(o));
   function pickStr(keys) {
     for (var i = 0; i < keys.length; i++) {
       if (o[keys[i]] !== undefined && o[keys[i]] !== null && str(o[keys[i]]).trim() !== '') return str(o[keys[i]]).trim();
     }
     return '';
   }
+  var amount = rcvPickAmount(o);
+  var memo = o.memo != null ? o.memo : (o['상호'] != null ? o['상호'] : (o['상호명'] != null ? o['상호명'] : (o['내역'] != null ? o['내역'] : (o.vendor != null ? o.vendor : ''))));
+  var date = o.date != null ? o.date : (o['날짜'] != null ? o['날짜'] : (o['결제일'] != null ? o['결제일'] : ''));
+  var cat = o.category != null ? o.category : (o['분류'] != null ? o['분류'] : (o.type != null ? o.type : ''));
+  /* 영수증에 찍힌 날짜 원문(date_raw). 두 자리 연도(26/11/25)로 찍힌 영수증은 원문이 있으면 그것을 먼저 믿는다.
+     AI가 date 를 2026-11-26 처럼 스스로 바꿔 내보내도(일·월을 바꿔 읽어도), 원문 26/11/25 로 2026-11-25 를 확정한다. */
+  var dateRaw = pickStr(['date_raw', 'raw_date', 'dateRaw', 'rawDate', '거래일시', '거래일자', '승인일시']);
+  var dateRawNorm = dateRaw ? rcvNormDate(dateRaw) : '';
+  var dateFix = (dateRawNorm && rcvTwoDigitYearDate(dateRaw)) ? dateRawNorm : '';
+  /* 상호명에 숙박·식당·주유 같은 업종이 읽히면 AI 분류보다 그쪽을 먼저 믿는다 */
+  var byStore = rcvWordCat(rcvStoreText(o));
   return {
-    date: rcvNormDate(date),
+    date: dateFix || rcvNormDate(date),
     cat: byStore || rcvNormCat(cat) || 'etc',
     amount: rcvAmountNum(amount) ? String(rcvAmountNum(amount)) : '',
     memo: str(memo).replace(/\s+/g, ' ').trim().slice(0, 40),
@@ -15464,6 +15492,11 @@ function rcvPrompt() {
     + 'If a value is not clearly readable, answer "" for it. A blurry or half-cut piece is still ONE receipt: '
     + 'fill the lines you can see and leave the rest "". '
     + 'Fields of each object: '
+    + '"date_raw" (the payment date EXACTLY as printed on the receipt, character for character and including the time: '
+    + 'as it appears it may look like "YY/MM/DD HH:MM:SS" or "YYYY/MM/DD HH:MM:SS". Copy the characters left to right in '
+    + 'the same order and never convert, rearrange or reformat them — the two-digit year stays first, the month in the '
+    + 'middle, the day last; do not move the year to the end and do not turn it into a YYYY-MM-DD value. '
+    + 'Copy this from the image only, never from these instructions. Answer "" if no date is printed), '
     + '"date" (payment date as YYYY-MM-DD). Convert only a date printed on the receipt: it may be printed as '
     + 'YYYY/MM/DD HH:MM:SS, YY/MM/DD HH:MM:SS, YYYY-MM-DD HH:MM:SS or YYYYMMDD-NNNNN. '
     + 'Korean card receipts print the payment date as YY/MM/DD (a two-digit year, then the month, then the day). '
@@ -15495,7 +15528,7 @@ function rcvPrompt() {
     + '"address" (the shop address printed on the receipt, 도로명·지번 그대로; "" if not visible). '
     + 'Always keep the phone, bizNo and address keys in every object. Do not add any text outside the JSON. '
     + 'Answer format (placeholders only — these are NOT values from the image, never copy them): '
-    + '{"date":"YYYY-MM-DD","category":"기타경비","amount":0,"memo":"가게이름","phone":"","bizNo":"","address":""} '
+    + '{"date":"YYYY-MM-DD","date_raw":"YY/MM/DD HH:MM:SS","category":"기타경비","amount":0,"memo":"가게이름","phone":"","bizNo":"","address":""} '
     + 'For two receipts it looks like [{...}, {...}] with the same keys in the same order.';
 }
 function rcvRecognize(piece) {
