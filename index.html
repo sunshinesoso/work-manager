@@ -1373,6 +1373,10 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .rcv-preview .rcv-table tfoot td{background:#F8FAFC;font-weight:800;border-top:1px solid #E2E8F0}
 .rcv-chk{width:34px;text-align:center}
 .rcv-chk input{width:16px;height:16px;accent-color:#2563EB}
+.rcv-vm{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:1px 6px;border-radius:6px;background:#ECFDF5;border:1px solid #BBF7D0;color:#15803D;font-size:10.5px;font-weight:800;letter-spacing:-.2px}
+.rcv-vendor-line{margin-top:6px;padding:6px 8px;border-radius:8px;background:#F1F5F9;color:#475569;font-size:11px;line-height:1.6;display:flex;align-items:flex-start;gap:5px}
+.rcv-vendor-line .ic{color:#2563EB;flex:0 0 auto;margin-top:2px}
+.rcv-vendor-line b{color:#0F1E36}
 .rcv-empty{padding:22px 16px;text-align:center;color:#94A3B8;font-size:12px;line-height:1.7}
 .f-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .note-clear{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid #E2E8F0;border-radius:7px;background:#fff;font-family:inherit;font-size:11px;font-weight:800;color:#64748B;cursor:pointer;transition:.15s}
@@ -12978,6 +12982,7 @@ function exportJSON() {
     labor: labor,
     travel: travel,
     travelPeople: travelPeople,
+    vendorMemo: vendorMemo,
     vendorPayments: vendor.items
   };
   downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), '건설업_업무관리_백업_' + stamp() + '.json');
@@ -12992,6 +12997,7 @@ function importJSON(file) {
     var hasData = ['tasks', 'projects', 'sites', 'docs', 'events'].some(function (k) { return Array.isArray(parsed[k]); })
       || !!(parsed.travel && Array.isArray(parsed.travel.reports))
       || !!(parsed.travelPeople && (Array.isArray(parsed.travelPeople.staff) || Array.isArray(parsed.travelPeople.daily)))
+      || !!(parsed.vendorMemo && Array.isArray(parsed.vendorMemo.items))
       || Array.isArray(parsed.vendorPayments);
     if (!hasData) { toast('업무관리 백업 파일이 아닙니다.', 'alert'); return; }
     var count = ['tasks', 'projects', 'sites', 'docs', 'events'].reduce(function (a, k) { return a + arr(parsed[k]).length; }, 0);
@@ -13005,6 +13011,12 @@ function importJSON(file) {
         if (parsed.labor) labor = normalizeLabor(parsed.labor);
         if (parsed.travel) travel = normalizeTravel(parsed.travel);
         if (parsed.travelPeople) { travelPeople = normTravelPeople(parsed.travelPeople); saveTravelPeople(); }
+        vendorMemo = { version: 1, items: [] };
+        arr(parsed.vendorMemo && parsed.vendorMemo.items).forEach(function (x) {
+          var m = vendorMemoNorm(x);
+          if (m.bizNo || m.phone || m.address) vendorMemo.items.push(m);
+        });
+        vendorMemoSave();
         if (Array.isArray(parsed.vendorPayments)) vendor.items = normalizeVendorItems(parsed.vendorPayments);
         saveVendor();
         syncVendorProjectsToProjects(db, { silent: true });
@@ -13039,6 +13051,8 @@ function resetAll() {
       try { window.localStorage.removeItem(TRAVEL_KEY); } catch (e) { }
       travelPeople = travelPeopleDefault();
       try { window.localStorage.removeItem(TRAVEL_PEOPLE_KEY); } catch (e) { }
+      vendorMemo = { version: 1, items: [] };
+      try { window.localStorage.removeItem(VENDOR_MEMO_KEY); } catch (e) { }
       ui.travelId = null;
       ui.travelEditing = false;
       vendor = emptyVendor();
@@ -14164,10 +14178,163 @@ function rcvNormCat(v) {
   if (!s) return '';
   if (s === 'fuel' || s === 'stay' || s === 'meal' || s === 'etc') return s;
   if (/유류|주유|기름|통행|주차|톨게|하이패스|fuel|gas|oil|toll|parking/.test(s)) return 'fuel';
-  if (/숙박|숙소|호텔|모텔|펜션|여관|stay|hotel|lodg/.test(s)) return 'stay';
+  if (/숙박|숙소|호텔|모텔|펜션|여관|리조트|콘도|게스트하우스|민박|호스텔|stay|hotel|motel|lodg/.test(s)) return 'stay';
   if (/식대|식사|음식|밥|커피|카페|식당|meal|food|lunch|dinner|cafe/.test(s)) return 'meal';
   if (/기타|잡비|기타경비|etc|other|misc/.test(s)) return 'etc';
   return '';
+}
+/* 상호·품목 글만 보고 분류를 정한다.
+   AI가 '기타경비'로 주거나 분류를 비워도, 상호명에 숙박 업종이 읽히면 숙박대로 잡는다. */
+var RCV_CAT_WORDS = {
+  /* 숙박 업종 — 상호명에 이 말이 있으면 우선 숙박대 */
+  stay: /모텔|호텔|리조트|펜션|콘도|게스트하우스|여관|여인숙|유스호스텔|호스텔|민박|숙박|숙소|레지던스|원룸텔|motel|hotel|resort|pension|condo|hostel|guesthouse|lodging/,
+  /* 숙박 상호 안에 있어도 숙박비가 아닌 지출 — 편의점·식당·주차장 같은 경우 */
+  notStay: /편의점|gs25|세븐일레븐|7eleven|이마트24|미니스톱|마트|슈퍼|식당|김밥|분식|커피|카페|베이커리|제과|주유소|충전소|세차|정비|약국|주차|노래방|pc방/,
+  fuel: /주유|오일|기름|lpg|충전소|톨게이트|통행료|하이패스|주차|parking|ktx|srt|택시|버스|철도|코레일|고속도로|유료도로|통행/,
+  meal: /식당|음식점|한식|중식|일식|분식|김밥|국밥|짬뽕|짜장|탕수육|칼국수|냉면|돈까스|돈가스|갈비|삼겹|밥상|백반|찌개|백숙|치킨|피자|버거|패스트푸드|카페|커피|베이커리|제과|빵|도넛|디저트|주점|호프|레스토랑|restaurant|cafe|coffee/
+};
+function rcvWordCat(s) {
+  var t = str(s).replace(/\s+/g, '').toLowerCase();
+  if (!t) return '';
+  var stay = RCV_CAT_WORDS.stay.test(t);
+  if (stay && !RCV_CAT_WORDS.notStay.test(t)) return 'stay';
+  if (RCV_CAT_WORDS.fuel.test(t)) return 'fuel';
+  if (RCV_CAT_WORDS.meal.test(t)) return 'meal';
+  return '';
+}
+/* 응답에서 상호·품목에 해당하는 글만 모은다 (분류 값 자체는 넣지 않는다) */
+var RCV_STORE_KEYS = ['memo', 'store', 'storeName', 'merchant', 'vendor', 'shop', 'name', '상호', '상호명', '명칭', '내역', '품목', '품목명', 'description', 'desc', 'items', 'item'];
+function rcvStoreText(o) {
+  o = o || {};
+  var parts = [];
+  function add(v) {
+    if (typeof v === 'string') { if (v.trim()) parts.push(v.trim()); return; }
+    if (Array.isArray(v)) { v.forEach(add); return; }
+    if (v && typeof v === 'object') {
+      Object.keys(v).forEach(function (k) {
+        if (/name|명|item|품목|내역|상호|desc/i.test(k)) add(v[k]);
+      });
+    }
+  }
+  RCV_STORE_KEYS.forEach(function (k) { if (o[k] !== undefined && o[k] !== null) add(o[k]); });
+  return parts.join(' ');
+}
+/* ---------------- 영수증 업체 학습 사전 ----------------
+   한 번 확인한 영수증의 사업자번호·전화·주소로 상호와 분류를 기억해 두고,
+   상호가 흐리게 읽힌 다음 영수증을 같은 업체로 알아본다.
+   (브라우저 localStorage + JSON 백업에 함께 담긴다) */
+var VENDOR_MEMO_KEY = 'construction_work_manager_vendor_memo_v1';
+var VENDOR_MEMO_MAX = 500;
+function vendorDigits(v) { return str(v).replace(/[^0-9]/g, ''); }
+/* 사업자번호: 숫자 8자리 이상일 때만 열쇠로 쓴다 */
+function vendorBizKey(v) { var d = vendorDigits(v); return d.length >= 8 ? d.slice(0, 12) : ''; }
+/* 전화: 국번(지역번호)이 빠져도 같은 번호로 보도록 뒤 7자리로 맞춘다 */
+function vendorPhoneTail(v) { var d = vendorDigits(v); return d.length >= 7 ? d.slice(-7) : ''; }
+function vendorPhoneArea(v) {
+  var d = vendorDigits(v);
+  return d.length >= 9 ? d.slice(0, d.length - 7) : '';
+}
+/* 주소: 띄어쓰기·괄호·층/호를 지운 핵심만 비교한다 */
+function vendorAddrKey(v) {
+  return str(v).replace(/\([^)]*\)/g, ' ').replace(/\d+\s*층/g, ' ').replace(/\d+\s*호/g, ' ')
+    .replace(/[\s,.\-·:;'"~]/g, '').toLowerCase().slice(0, 60);
+}
+function vendorMemoNorm(x) {
+  x = x || {};
+  return {
+    bizNo: vendorBizKey(x.bizNo),
+    phone: vendorPhoneTail(x.phone),
+    area: vendorPhoneArea(x.phone),
+    address: vendorAddrKey(x.address),
+    store: str(x.store).replace(/\s+/g, ' ').trim().slice(0, 40),
+    category: rcvNormCat(x.category) || 'etc',
+    hits: Math.max(1, Math.round(Number(x.hits) || 1)),
+    at: str(x.at) || new Date().toISOString()
+  };
+}
+function vendorMemoLoad() {
+  var out = { version: 1, items: [] };
+  var raw = null;
+  try { raw = window.localStorage.getItem(VENDOR_MEMO_KEY); } catch (e) { raw = null; }
+  if (!raw) return out;
+  var p = null;
+  try { p = JSON.parse(raw); } catch (e) { return out; }
+  arr(p && p.items).forEach(function (x) {
+    var m = vendorMemoNorm(x);
+    if (m.bizNo || m.phone || m.address) out.items.push(m);
+  });
+  return out;
+}
+var vendorMemo = vendorMemoLoad();
+function vendorMemoSave() {
+  try { window.localStorage.setItem(VENDOR_MEMO_KEY, JSON.stringify(vendorMemo)); } catch (e) { }
+}
+/* 같은 업체인지 — 사업자번호 > 전화 > 주소 순으로 본다 */
+function vendorMemoScore(rec, probe) {
+  if (rec.bizNo && probe.bizNo && rec.bizNo === probe.bizNo) return 100;
+  if (rec.phone && probe.phone && rec.phone === probe.phone) {
+    /* 지역번호가 둘 다 있고 서로 다르면 다른 업체로 본다 */
+    if (rec.area && probe.area && rec.area !== probe.area) return 0;
+    return 80;
+  }
+  if (rec.address && probe.address && probe.address.length >= 6) {
+    if (rec.address === probe.address) return 60;
+    if (rec.address.indexOf(probe.address) >= 0 || probe.address.indexOf(rec.address) >= 0) return 55;
+  }
+  return 0;
+}
+function vendorMemoFind(x) {
+  var probe = vendorMemoNorm(x);
+  var best = null, bestScore = 0;
+  arr(vendorMemo.items).forEach(function (rec) {
+    var sc = vendorMemoScore(rec, probe);
+    if (sc > bestScore) { best = rec; bestScore = sc; }
+  });
+  return best;
+}
+/* 확인된 영수증 한 건을 사전에 기억시킨다 (사용자가 고친 상호·분류로 덮어쓴다) */
+function vendorMemoLearn(it) {
+  it = it || {};
+  var probe = vendorMemoNorm({ bizNo: it.bizNo, phone: it.phone, address: it.address, store: it.memo, category: it.cat });
+  if (!probe.bizNo && !probe.phone && !probe.address) return null;   /* 업체를 알아볼 정보가 없으면 기억하지 않는다 */
+  var rec = vendorMemoFind(probe);
+  if (rec) {
+    if (!rec.bizNo && probe.bizNo) rec.bizNo = probe.bizNo;
+    if (!rec.phone && probe.phone) { rec.phone = probe.phone; rec.area = probe.area; }
+    else if (rec.phone && !rec.area && probe.phone === rec.phone && probe.area) rec.area = probe.area;
+    if (!rec.address && probe.address) rec.address = probe.address;
+    if (probe.store) rec.store = probe.store;
+    /* 한 번 정해 둔 분류를 '기타경비'로 되돌리지는 않는다(기타는 모를 때의 빈칸과 같다) */
+    if (probe.category && (probe.category !== 'etc' || !rec.category || rec.category === 'etc')) rec.category = probe.category;
+    rec.hits = Math.max(1, rec.hits + 1);
+    rec.at = new Date().toISOString();
+  } else {
+    rec = probe;
+    rec.hits = 1;
+    rec.at = new Date().toISOString();
+    vendorMemo.items.push(rec);
+    if (vendorMemo.items.length > VENDOR_MEMO_MAX) vendorMemo.items.splice(0, vendorMemo.items.length - VENDOR_MEMO_MAX);
+  }
+  vendorMemoSave();
+  return rec;
+}
+/* 상호가 비었거나(‘’) 흐리게 잘려 읽힌 경우 */
+function rcvStoreMissing(s) {
+  var t = str(s).replace(/\s+/g, '').toLowerCase();
+  if (!t) return true;
+  if (/^(미상|모름|불명|없음|unknown|n\/a|-|·|…|\?)$/.test(t)) return true;
+  if (/…|\.\.\.|ㅁ+$/.test(t)) return true;   /* '삼실...' 처럼 끝이 잘린 상호 */
+  return t.length <= 1;
+}
+/* 기억한 업체와 같으면 상호·분류를 채운다 */
+function rcvApplyVendorMemo(it) {
+  if (!it) return it;
+  var rec = vendorMemoFind({ bizNo: it.bizNo, phone: it.phone, address: it.address });
+  if (!rec) return it;
+  it.vendorMatched = true;
+  if (rcvStoreMissing(it.memo) && rec.store) it.memo = rec.store;
+  if ((!it.cat || it.cat === 'etc') && rec.category && rec.category !== 'etc') it.cat = rec.category;
+  return it;
 }
 function rcvAmountNum(v) {
   var s = str(v).replace(/[,\s원₩]/g, '');
@@ -14207,11 +14374,23 @@ function rcvNormItem(o) {
   var memo = o.memo != null ? o.memo : (o['상호'] != null ? o['상호'] : (o['상호명'] != null ? o['상호명'] : (o['내역'] != null ? o['내역'] : (o.vendor != null ? o.vendor : ''))));
   var date = o.date != null ? o.date : (o['날짜'] != null ? o['날짜'] : (o['결제일'] != null ? o['결제일'] : ''));
   var cat = o.category != null ? o.category : (o['분류'] != null ? o['분류'] : (o.type != null ? o.type : ''));
+  /* 상호명에 숙박·식당·주유 같은 업종이 읽히면 AI 분류보다 그쪽을 먼저 믿는다 */
+  var byStore = rcvWordCat(rcvStoreText(o));
+  function pickStr(keys) {
+    for (var i = 0; i < keys.length; i++) {
+      if (o[keys[i]] !== undefined && o[keys[i]] !== null && str(o[keys[i]]).trim() !== '') return str(o[keys[i]]).trim();
+    }
+    return '';
+  }
   return {
     date: rcvNormDate(date),
-    cat: rcvNormCat(cat) || 'etc',
+    cat: byStore || rcvNormCat(cat) || 'etc',
     amount: rcvAmountNum(amount) ? String(rcvAmountNum(amount)) : '',
-    memo: str(memo).replace(/\s+/g, ' ').trim().slice(0, 40)
+    memo: str(memo).replace(/\s+/g, ' ').trim().slice(0, 40),
+    /* 상호가 안 읽혀도 업체를 알아볼 수 있게 사업자번호·전화·주소를 같이 담는다 */
+    phone: pickStr(['phone', 'tel', 'telephone', '전화', '전화번호', 'TEL']).slice(0, 30),
+    bizNo: pickStr(['bizNo', 'bizno', 'bizNumber', 'businessNumber', '사업자번호', '사업자등록번호']).slice(0, 30),
+    address: pickStr(['address', 'addr', '주소', '소재지']).slice(0, 80)
   };
 }
 /* AI 응답 → 영수증 1건 또는 여러 건 목록 (객체·배열 모두 받는다) */
@@ -14238,7 +14417,8 @@ function rcvParseJsonMany(text) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return;
     var keys = Object.keys(o);
     if (!keys.length) return;
-    out.push(rcvNormItem(o));
+    /* 상호가 흐리면 그 전에 배운 업체 정보(사업자번호·전화·주소)로 상호·분류를 찾아 넣는다 */
+    out.push(rcvApplyVendorMemo(rcvNormItem(o)));
   });
   return out;
 }
@@ -14255,8 +14435,11 @@ function rcvPrompt() {
     + 'Fields of each object: '
     + '"date" (payment date as YYYY-MM-DD). The date line may be printed like 2026/11/21 17:57:28, 26/11/21 12:32:03, '
     + '2026-11-22 13:04:14 or 20261122-10022 — convert it to YYYY-MM-DD (a 2-digit year such as 26 means 2026; if no year is shown use ' + new Date().getFullYear() + '). '
-    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비"; 모텔·호텔·여관·숙박 → 숙박대, '
-    + '식당·밥상·짬뽕·국밥·카페 → 식대, 주유소·통행료·하이패스 → 유류/통행료, 그 밖의 경비 → 기타경비), '
+    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비". Decide from the store name (memo) first: '
+    + '모텔·호텔·리조트·펜션·콘도·게스트하우스·여관·여인숙·유스호스텔·민박·숙박 → "숙박대", '
+    + '식당·밥상·짬뽕·국밥·김밥·분식·카페·커피·치킨·피자 → "식대", '
+    + '주유소·충전소·톨게이트·통행료·하이패스·주차·KTX·택시·버스 → "유류/통행료", '
+    + '그 밖의 경비 → "기타경비". A lodging word in the store name always wins over "기타경비"), '
     + '"amount" (integer in Korean won, digits only, no commas — the FINAL amount actually paid, VAT INCLUDED. '
     + 'Take it from the 합계, 합 계, 합계금액, 합계 금액, 총액, 승인금액, 결제금액 or 받을금액 line. '
     + 'NEVER use 금액, 판매금액, 공급가, 공급가액, 과세물품가액 or 면세물품가액 (VAT excluded) while a 합계/승인금액 line exists; '
@@ -14266,8 +14449,11 @@ function rcvPrompt() {
     + 'Example: 판매금액 73,728 + 부가세 3,272 + 합 계 80,000 -> amount 80000. '
     + 'Example: 공급가(부가세) 45,455(4,545) + 합계금액 50,000 -> amount 50000), '
     + '"memo" (the store name printed on the receipt — 상호·명칭, no address, at most 20 characters). '
+    + '"phone" (the shop phone number printed near TEL·전화·Tel, digits and hyphens as printed; say "" if not visible), '
+    + '"bizNo" (사업자등록번호 / 사업자번호, as printed; "" if not visible), '
+    + '"address" (the shop address printed on the receipt, 도로명·지번 그대로; "" if not visible). '
     + 'Use "" when a value is not visible. Do not add any text outside the JSON. '
-    + 'Example one: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국"} '
+    + 'Example one: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국","phone":"053-123-4567","bizNo":"123-45-67890","address":"대구 중구 동성로 1"} '
     + 'Example many: [{"date":"2026-11-22","category":"유류/통행료","amount":30000,"memo":"○○주유소"},{"date":"2026-11-23","category":"식대","amount":12000,"memo":"○○식당"}]';
 }
 function rcvRecognize(piece) {
@@ -14394,7 +14580,9 @@ function rcvPreviewHTML() {
       + '<td class="nowrap"><input type="date" data-rc-field="date" data-i="' + i + '" value="' + esc(r.date) + '" aria-label="날짜"></td>'
       + '<td><select data-rc-field="cat" data-i="' + i + '" aria-label="분류">' + options(RCV_CATS, r.cat || 'etc') + '</select></td>'
       + '<td class="num"><input type="text" inputmode="numeric" data-rc-field="amount" data-i="' + i + '" value="' + esc(r.amount) + '" aria-label="금액"></td>'
-      + '<td><input type="text" data-rc-field="memo" data-i="' + i + '" value="' + esc(r.memo) + '" maxlength="40" aria-label="상호 또는 내역"></td>'
+      + '<td><input type="text" data-rc-field="memo" data-i="' + i + '" value="' + esc(r.memo) + '" maxlength="40" aria-label="상호 또는 내역">'
+      + (r.vendorMatched ? '<div class="rcv-vm" title="' + esc([r.phone, r.bizNo, r.address].filter(Boolean).join(' · ')) + '">' + icon('check', 11) + '기억된 업체 매칭</div>' : '')
+      + '</td>'
       + '<td class="muted" style="font-size:11px">' + esc(r.label) + '</td>'
       + '</tr>';
   }).join('');
@@ -14434,9 +14622,11 @@ function rcvBody() {
   return '<div class="modal-body rcv-modal">'
     + '<div class="rcv-head">' + icon('receipt', 18)
     + '<div><b>' + esc(who) + ' · ' + esc(kind) + ' 정산서에 채웁니다</b>'
-    + '<div class="muted">영수증 사진·PDF를 올리면 이 PC의 로컬 AI(Ollama)가 날짜·분류·금액·상호를 읽습니다. 읽은 내용은 표에서 확인·수정한 뒤에 정산서에 들어갑니다.'
+    + '<div class="muted">영수증 사진·PDF를 올리면 이 PC의 로컬 AI(Ollama)가 날짜·분류·금액·상호와 함께 사업자번호·전화·주소를 읽습니다. 읽은 내용은 표에서 확인·수정한 뒤에 정산서에 들어갑니다.'
     + (staff ? '' : '<br>일용직 양식에는 상호 칸이 없어, 상호명은 비고(데이터)로 저장되고 엑셀에는 금액만 들어갑니다.')
-    + '</div></div></div>'
+    + '</div>'
+    + '<div class="rcv-vendor-line">' + icon('check', 12) + '한 번 정산한 업체는 사업자번호·전화·주소로 기억해 두었다가, 상호가 안 읽히는 영수증에 상호·분류를 다시 채웁니다. <b>기억한 업체 ' + vendorMemo.items.length + '곳</b></div>'
+    + '</div></div>'
     + '<details class="ai-set"' + ((rcv && rcv.err) || aiState.status === 'off' ? ' open' : '') + '>'
     + '<summary>로컬 AI 설정 (Ollama) <span class="badge ' + aiBadgeCls() + '">' + esc(aiBadgeText()) + '</span></summary>'
     + '<div class="ai-set-body">'
@@ -14605,6 +14795,13 @@ function rcvSetField(i, field, value) {
   else if (field === 'memo') r.memo = str(value).slice(0, 40);
   rcvSyncApply();
 }
+/* 인식표에서 고친 한 건(상호·분류)을 업체 사전에 기억시킨다 */
+function rcvLearnItem(i) {
+  var r = rcv && rcv.results ? rcv.results[i] : null;
+  if (!r) return;
+  if (!rcvAmountNum(r.amount) && !str(r.memo).trim()) return;
+  vendorMemoLearn(r);
+}
 function rcvToggle(i, on) {
   if (rcv && rcv.results[i]) rcv.results[i].checked = !!on;
   var box = document.querySelector('[data-rc-check="' + i + '"]');
@@ -14648,7 +14845,7 @@ function rcvFillReport(rep, items) {
   var st = { applied: 0, added: 0, skipped: 0 };
   var list = arr(items).slice().sort(function (a, b) { return str(a.date).localeCompare(str(b.date)); });
   list.forEach(function (it) {
-    var cat = rcvNormCat(it.cat) || 'etc';
+    var cat = rcvNormCat(it.cat) || rcvWordCat(it.memo) || 'etc';
     if (staff && cat === 'material') cat = 'etc';
     var amt = rcvAmountNum(it.amount);
     var memo = str(it.memo).trim().slice(0, 40);
@@ -14672,6 +14869,12 @@ function rcvApplyNow() {
   if (!rep) { toast('정산서를 먼저 열어 주세요.', 'alert'); return; }
   var items = arr(rcv && rcv.results).filter(function (r) { return r.checked; });
   if (!items.length) { toast('반영할 영수증을 골라 주세요.', 'alert'); return; }
+  /* 이번에 확정한 상호·분류를 업체 사전에 기억시킨다 (다음 영수증에서 상호가 안 읽힐 때 쓴다) */
+  var learned = 0;
+  items.forEach(function (it) {
+    if (!rcvAmountNum(it.amount) && !str(it.memo).trim()) return;
+    if (vendorMemoLearn(it)) learned += 1;
+  });
   var st = rcvFillReport(rep, items);
   if (!st.applied) {
     toast('정산서에 채울 영수증이 없습니다. 날짜와 금액을 확인해 주세요.', 'alert');
@@ -14682,7 +14885,8 @@ function rcvApplyNow() {
   render();
   toast('정산서에 ' + st.applied + '건을 채웠습니다.'
     + (st.added ? ' (행 ' + st.added + '개 추가)' : '')
-    + (st.skipped ? ' · 날짜·금액이 없어 ' + st.skipped + '건은 건너뜀' : ''));
+    + (st.skipped ? ' · 날짜·금액이 없어 ' + st.skipped + '건은 건너뜀' : '')
+    + (learned ? ' · 업체 ' + learned + '곳 기억' : ''));
 }
 function rcvCancelRun() {
   if (!rcv) return;
@@ -15071,7 +15275,11 @@ document.addEventListener('change', function (e) {
     return;
   }
   if (el.getAttribute && el.getAttribute('data-rc-field')) {
-    rcvSetField(Number(el.getAttribute('data-i')), el.getAttribute('data-rc-field'), el.value);
+    var rcvIdx = Number(el.getAttribute('data-i'));
+    var rcvField = el.getAttribute('data-rc-field');
+    rcvSetField(rcvIdx, rcvField, el.value);
+    /* 분류·상호를 직접 고쳤으면 그 업체를 기억시킨다 */
+    if (rcvField === 'cat' || rcvField === 'memo') rcvLearnItem(rcvIdx);
     return;
   }
   if (el.getAttribute && el.getAttribute('data-rc-check') !== null && el.getAttribute('data-rc-check') !== undefined) {
@@ -15388,6 +15596,8 @@ window.addEventListener('storage', function (e) {
   } else if (e && e.key === TRAVEL_PEOPLE_KEY) {
     travelPeople = loadTravelPeople();
     render();
+  } else if (e && e.key === VENDOR_MEMO_KEY) {
+    vendorMemo = vendorMemoLoad();
   } else if (e && e.key === VENDOR_KEY) {
     vendor = loadVendor();
     try { syncVendorProjectsToProjects(db, { silent: true }); } catch (err) { }
