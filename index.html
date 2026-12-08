@@ -502,6 +502,8 @@ ul{margin:0;padding:0;list-style:none}
 .vl-hint{margin-top:7px;font-size:11px;font-weight:600;color:#94A3B8;line-height:1.45;display:flex;align-items:flex-start;gap:5px}
 .vl-hint.on{color:#15803D}
 .vl-hint .ic{flex:0 0 auto;margin-top:1px}
+.vl-vendor-hint{display:block;margin-top:1px;font-size:10.5px;font-weight:700;color:#93A4BE;line-height:1.4}
+.vl-vendor-hint.none{color:#B45309}
 /* 목록·대시보드 제목 옆 결재 뱃지 */
 .doc-badge{display:inline-flex;align-items:center;gap:4px;height:21px;padding:0 8px 0 6px;border-radius:7px;font-size:11px;font-weight:800;letter-spacing:-.2px;white-space:nowrap;flex:0 0 auto}
 .doc-badge .ic{width:13px;height:13px;flex:0 0 auto}
@@ -4330,33 +4332,50 @@ function approvalSectionHTML(d) {
     + '</div></div>';
 }
 /* ---------------- 업체 결제 연동 (업무 ↔ 업체 결제 현황) ---------------- */
-/* 고른 프로젝트와 같은 업체인지 — 공사명·공사코드가 같거나 projectId 가 같으면 연결된 것으로 본다 */
+/* 고른 프로젝트와 같은 업체인지 — projectId 가 같거나, 발주처명·공사코드가 같으면 그 프로젝트 업체로 본다 */
 function vendorLinkRelated(x, prj) {
   if (!prj || !x) return false;
-  if (str(x.projectId) && str(x.projectId) === prj.id) return true;
-  var pn = nameKey(prj.name), pc = str(prj.no).trim();
+  if (str(prj.id) && str(x.projectId) && str(x.projectId) === str(prj.id)) return true;
+  var pc = nameKey(prj.no), pn = nameKey(prj.name), pcl = nameKey(prj.client);
+  if (pc && nameKey(x.code) === pc) return true;
   if (pn && nameKey(x.name) === pn) return true;
-  if (pc && str(x.code).trim() === pc) return true;
+  if (pcl && nameKey(x.name) === pcl) return true;
   return false;
 }
-/* 연결 업체 선택지 — 프로젝트와 연결된 업체를 위에 모아 보여 주고, 나머지도 고를 수 있다 */
-function vendorLinkOptions(selectedId, projectId) {
-  var prj = projectId ? byId(db.projects, projectId) : null;
-  var rows = arr(vendor.items).map(function (x, i) { return { x: x, i: i, rel: vendorLinkRelated(x, prj) }; });
-  rows.sort(function (p, q) { return p.rel === q.rel ? p.i - q.i : (p.rel ? -1 : 1); });
-  function optionHTML(x) {
-    var c = vendorCalc(x);
-    var label = (str(x.name) ? '[' + str(x.name) + '] ' : '') + (str(x.vendor) || '상호 없음') + ' · 잔액 ' + vxWonNum(c.S) + '원';
-    return '<option value="' + esc(x.id) + '"' + (x.id === selectedId ? ' selected' : '') + '>' + esc(label) + '</option>';
-  }
-  var rel = rows.filter(function (r) { return r.rel; }), rest = rows.filter(function (r) { return !r.rel; });
+/* 연결 업체를 가릴 기준 프로젝트 — 새 프로젝트 번호·발주처 명을 적었으면 그 칸이 먼저다 */
+function vendorLinkRefOf(projectId, no, client) {
+  no = str(no).trim(); client = str(client).trim();
+  if (no || client) return { id: '', no: no, name: '', client: client };
+  var p = projectId ? byId(arr(db.projects), projectId) : null;
+  return p ? { id: p.id, no: str(p.no).trim(), name: str(p.name).trim(), client: str(p.client).trim() } : null;
+}
+function vendorLinkRef(form) {
+  var el = form && form.elements ? form.elements : null;
+  if (!el) return null;
+  return vendorLinkRefOf(el.projectId ? el.projectId.value : '',
+    el.newProjectNo ? el.newProjectNo.value : '', el.newProjectClient ? el.newProjectClient.value : '');
+}
+/* 연결 업체 후보 — 프로젝트를 골랐으면 그 프로젝트에 등록된 업체만, 고르지 않았으면 전체 */
+function vendorLinkCandidates(ref) {
+  var list = arr(vendor.items);
+  return ref ? list.filter(function (x) { return vendorLinkRelated(x, ref); }) : list;
+}
+function vendorLinkOptionLabel(x, withProject) {
+  var c = vendorCalc(x);
+  return (withProject && str(x.name) ? '[' + str(x.name) + '] ' : '') + (str(x.vendor) || '상호 없음') + ' · 잔액 ' + vxWonNum(c.S) + '원';
+}
+/* 연결 업체 선택지 — 그 프로젝트 업체만 담는다.
+   이미 연결해 둔 업체가 다른 프로젝트 것이면 그 한 건만 남겨 저장할 때 연결이 풀리지 않게 한다. */
+function vendorLinkOptions(selectedId, ref) {
+  var rows = vendorLinkCandidates(ref);
+  var cur = selectedId ? byId(arr(vendor.items), selectedId) : null;
+  if (cur && !rows.some(function (x) { return x.id === cur.id; })) rows = [cur].concat(rows);
   var out = '<option value="">연결 안 함</option>';
-  if (rel.length && rest.length) {
-    out += '<optgroup label="이 프로젝트 업체">' + rel.map(function (r) { return optionHTML(r.x); }).join('') + '</optgroup>'
-      + '<optgroup label="전체 업체">' + rest.map(function (r) { return optionHTML(r.x); }).join('') + '</optgroup>';
-  } else {
-    out += rel.concat(rest).map(function (r) { return optionHTML(r.x); }).join('');
-  }
+  rows.forEach(function (x) {
+    /* 프로젝트로 좁혔으면 발주처명은 모두 같으므로 상호만 보이고, 전체 목록일 때만 발주처명을 붙인다 */
+    var showProject = !ref || !vendorLinkRelated(x, ref);
+    out += '<option value="' + esc(x.id) + '"' + (x.id === selectedId ? ' selected' : '') + '>' + esc(vendorLinkOptionLabel(x, showProject)) + '</option>';
+  });
   return out;
 }
 /* 금액 칸이 비어 있으면 '', 수식이면 계산 결과를 '= 30,000,000원' 처럼 */
@@ -4382,7 +4401,9 @@ function vendorLinkSectionHTML(d) {
     + '<div class="ap-link-body">'
     + '<div class="vl-grid">'
     + '<div class="f vl-vendor"><label for="taskVendorLink">연결 업체</label>'
-    + '<select id="taskVendorLink" name="vendorLinkId">' + vendorLinkOptions(link.id, d && d.projectId) + '</select></div>'
+    + '<select id="taskVendorLink" name="vendorLinkId" data-ss="vendor" data-ss-what="업체" data-ss-placeholder="업체명을 적으면 목록에서 찾습니다">'
+    + vendorLinkOptions(link.id, vendorLinkRefOf(d && d.projectId, '', '')) + '</select>'
+    + '<span class="vl-vendor-hint" data-vl-vendor-hint></span></div>'
     + '<div class="f vl-amt"><label for="taskVendorAmount">상신금액</label>'
     + '<div class="vl-amt-row">'
     + '<input id="taskVendorAmount" name="vendorBillAmount" type="text" inputmode="decimal" autocomplete="off" value="' + esc(amountVal) + '" placeholder="예) 30000000 또는 30000000*1.1">'
@@ -4430,13 +4451,43 @@ function paintVendorLink(form) {
   if (badge) { badge.textContent = badgeTxt; badge.className = 'vl-badge ' + state; }
   if (hint) { hint.className = 'vl-hint' + (state === 'on' ? ' on' : ''); hint.innerHTML = icon(state === 'on' ? 'check-circle' : 'info', 12) + '<span>' + esc(hintTxt) + '</span>'; }
 }
-/* 연결 업체 목록을 지금 고른 프로젝트 기준으로 다시 채운다(프로젝트를 바꿨을 때) */
+/* 연결 업체 목록을 지금 고른 프로젝트(또는 새 프로젝트 번호·명) 기준으로 다시 채운다 */
+function vendorLinkRefKey(ref) {
+  return ref ? [str(ref.id), nameKey(ref.no), nameKey(ref.name)].join('|') : '';
+}
 function refreshVendorLinkOptions(form) {
   if (!form || !form.querySelector) return;
   var sel = form.querySelector('[name="vendorLinkId"]');
   if (!sel) return;
+  var ref = vendorLinkRef(form);
+  var cands = vendorLinkCandidates(ref);
+  var key = vendorLinkRefKey(ref);
+  var prevKey = form.getAttribute('data-vl-ref');
   var cur = str(sel.value);
-  sel.innerHTML = vendorLinkOptions(cur, fv(form, 'projectId'));
+  var inScope = cur && cands.some(function (x) { return x.id === cur; });
+  var keep = cur && byId(arr(vendor.items), cur) ? cur : '';
+  /* 프로젝트를 바꿔 그 프로젝트 업체가 아니게 되면 연결을 풀어 준다(처음 열 때는 저장된 연결을 그대로 둔다) */
+  if (keep && !inScope && prevKey !== null && prevKey !== key) keep = '';
+  form.setAttribute('data-vl-ref', key);
+  sel.innerHTML = vendorLinkOptions(keep, ref);
+  sel.value = keep;
+  var pname0 = ref ? (ref.name || ref.client || ref.no) : '';
+  sel.setAttribute('data-ss-what', ref ? (pname0 + ' 업체') : '업체');
+  sel.setAttribute('data-ss-empty', ref ? '이 프로젝트에 등록된 업체가 없습니다' : '등록된 업체가 없습니다');
+  ssRefreshSelect(sel);
+  var hint = form.querySelector('[data-vl-vendor-hint]');
+  if (hint) {
+    var pname = pname0;
+    hint.className = 'vl-vendor-hint' + (ref && !cands.length ? ' none' : '');
+    hint.innerHTML = !ref
+      ? '프로젝트를 고르면 그 프로젝트에 등록된 업체만 목록에 나옵니다.'
+      : (cands.length
+        ? esc(pname) + ' 업체 ' + cands.length + '곳 · 업체명을 적으면 목록에서 찾습니다'
+        : esc(pname) + '에 등록된 업체가 없습니다 — 업체 결제 현황에서 먼저 등록해 주세요');
+  }
+  /* 목록이 열려 있으면 바뀐 내용으로 다시 그린다 */
+  var st = ssStateOf(sel.parentNode ? sel.parentNode.querySelector('.ss-input') : null);
+  if (st && ssOpenCtx === st && !st.panel.hidden) ssShow(st, '');
   paintVendorLink(form);
 }
 /* 폼의 연동 영역을 펼치거나 접는다 */
@@ -4535,7 +4586,7 @@ function openTaskModal(id, preset) {
     if (recKind !== 'none') applyRecurUI(form, false);
     /* 새 업무는 프로젝트를 이미 골라 둔 경우 연결된 현장을 바로 선택, 수정은 저장된 현장을 그대로 둔다 */
     applyTaskSiteFilter(form, !t);
-    paintVendorLink(form);
+    refreshVendorLinkOptions(form);
   }
 }
 /* 폼에서 고른 반복 규칙 읽기 (반복 안 함이면 null) */
@@ -4765,7 +4816,7 @@ function ensureProject(o, target) {
     if (changed && isLive) saveDB();
     return p;
   }
-  if (!pname && !client) return null;
+  if (!pname && !client && !no) return null;
   var np = normProject({
     no: no, name: pname, client: client, siteId: '', contract: o.contract,
     start: o.start, end: o.end, memo: o.memo, status: 'active'
@@ -4780,18 +4831,25 @@ function ensureProject(o, target) {
   if (!o.quiet && isLive) toast('새 프로젝트(' + (np.name || np.client || np.no) + ')를 프로젝트 관리에 등록했습니다.');
   return np;
 }
-/* 프로젝트 선택 드롭다운 옆에 두는 '새 프로젝트 직접 입력' 칸 */
+/* 프로젝트 선택 드롭다운 옆에 두는 '새 프로젝트 직접 입력' 칸 — 번호와 발주처 명을 따로 적는다 */
 function newProjectField() {
-  return '<div class="f full"><label>새 프로젝트 직접 입력</label>'
-    + '<input name="newProject" maxlength="100" placeholder="여기에 새 프로젝트명을 적으면 프로젝트 관리에 함께 등록됩니다" autocomplete="off">'
-    + '<span class="hint">위에서 고른 프로젝트 대신 이 이름으로 등록됩니다. (발주처 현장도 함께 만들어집니다)</span></div>';
+  return '<div class="f"><label for="newProjectNo">새 프로젝트 번호</label>'
+    + '<input id="newProjectNo" name="newProjectNo" maxlength="40" placeholder="예) 202612003" autocomplete="off" spellcheck="false">'
+    + '</div>'
+    + '<div class="f"><label for="newProjectClient">발주처 명</label>'
+    + '<input id="newProjectClient" name="newProjectClient" maxlength="60" placeholder="예) ○○농협" autocomplete="off">'
+    + '</div>'
+    + '<div class="f full" style="margin-top:-6px"><span class="hint">여기에 적으면 새 프로젝트로 등록됩니다. 위에서 고른 프로젝트보다 이 칸이 먼저입니다. (번호만 또는 발주처 명만 적어도 됩니다)</span></div>';
 }
-/* 폼에서 새 프로젝트명을 읽어 프로젝트 id를 돌려준다 (입력이 없으면 원래 값) */
+/* 폼에 적은 새 프로젝트 번호·발주처 명을 읽어 프로젝트 id를 돌려준다 (입력이 없으면 원래 값) */
 function resolveProjectPick(form, currentId, clientName) {
-  var typed = form && form.elements && form.elements.newProject ? str(form.elements.newProject.value).trim() : '';
+  var el = form && form.elements ? form.elements : null;
+  if (!el) return str(currentId).trim();
+  var no = el.newProjectNo ? str(el.newProjectNo.value).trim() : '';
+  var client = el.newProjectClient ? str(el.newProjectClient.value).trim() : '';
   var pid = str(currentId).trim();
-  if (!typed) return pid;
-  var p = ensureProject({ name: typed, client: clientName || '', quiet: false });
+  if (!no && !client) return pid;
+  var p = ensureProject({ no: no, client: client || clientName || '', quiet: false });
   return p ? p.id : pid;
 }
 
@@ -11859,7 +11917,7 @@ function vendorFilters() {
     + vxFilterSelect('project', '프로젝트', projects, f.project)
     + vxFilterSelect('vendor', '상호', vendors, f.vendor)
     + '<label class="vx-q">검색'
-    + '<input id="vendorSearch" type="search" value="' + esc(f.q) + '" placeholder="공사명·상호·상신일·승인번호 검색" autocomplete="off">'
+    + '<input id="vendorSearch" type="search" value="' + esc(f.q) + '" placeholder="발주처명·상호·상신일·승인번호 검색" autocomplete="off">'
     + '</label>'
     + '</div>';
 }
@@ -11946,7 +12004,7 @@ function vendorTable(list) {
   var bt = vendorBillingTotal(list);
   return '<div class="table-scroll"><table class="labor-table vx-table vx-table-clean">'
     + '<thead><tr>'
-    + '<th>프로젝트 / 공정</th><th>상호(업체)</th>'
+    + '<th>발주처명<span class="vx-th-sub">공사코드</span></th><th>상호(업체)</th>'
     + '<th class="num">계약금액</th><th class="num">기지급액</th><th class="num">미지급 잔액</th>'
     + billTh + sortTh
     + '<th style="text-align:right">관리</th>'
@@ -12045,10 +12103,10 @@ function openVendorModal(id) {
     + '<div class="form-grid">'
     + '<div class="f full"><label>등록 프로젝트에서 선택</label>'
     + '<select id="vendorProjectPick" name="projectPick" data-ss="project">' + pick + '</select>'
-    + '<span class="hint">선택하면 프로젝트 코드와 공사명이 자동으로 채워집니다. 직접 입력해도 됩니다.</span></div>'
+    + '<span class="hint">선택하면 프로젝트 코드와 발주처명이 자동으로 채워집니다. 직접 입력해도 됩니다.</span></div>'
     + '<div class="f"><label>프로젝트(공사코드)</label>'
     + '<input name="code" maxlength="40" value="' + esc(vxVal(d, 'code')) + '" placeholder="예) 202601001" autocomplete="off"></div>'
-    + '<div class="f"><label>공사명</label>'
+    + '<div class="f"><label>발주처명</label>'
     + '<input name="name" maxlength="120" value="' + esc(vxVal(d, 'name')) + '" placeholder="예) ○○농협" autocomplete="off"></div>'
     + '<div class="f full"><label>상호(업체명)</label>'
     + '<input name="vendor" list="vendorVendorList" maxlength="60" value="' + esc(vxVal(d, 'vendor')) + '" placeholder="예) ○○이엔지" autocomplete="off">'
@@ -12167,7 +12225,7 @@ function vendorPickProject(sel) {
 function saveVendorForm(form) {
   var id = form.getAttribute('data-id');
   var name = fv(form, 'name'), vname = fv(form, 'vendor');
-  if (!name && !vname) return fieldError(form, 'name', '공사명이나 상호를 입력해 주세요.');
+  if (!name && !vname) return fieldError(form, 'name', '발주처명이나 상호를 입력해 주세요.');
   var checks = [['contract', '총계약금'], ['amt1', '계약금 지급액'], ['amt2', '중도금 지급액'], ['amt3', '잔금 지급액'], ['billed', '청구건']];
   for (var i = 0; i < checks.length; i++) {
     var raw = fv(form, checks[i][0]);
@@ -12625,7 +12683,7 @@ function vendorImportFile(file) {
 
 /* ---------------- CSV · 엑셀 내보내기 ---------------- */
 function vendorExportRows(list) {
-  var rows = [['프로젝트', '공사명', '상호', '총계약금', '계약금', '계약금(%)', '중도금', '중도금(%)', '잔금', '잔금(%)',
+  var rows = [['프로젝트', '발주처명', '상호', '총계약금', '계약금', '계약금(%)', '중도금', '중도금(%)', '잔금', '잔금(%)',
     '계약금 지급액', '계약금 지급일', '중도금 지급액', '중도금 지급일', '잔금 지급액', '잔금 지급일',
     '지급금액', '지급율(%)', '잔액(미지급금)', '청구건', '상신일', '청구후잔액', '첨부서류', '세금계산서', '하자증권', '하자증권번호', '수정일', '서류회수일']];
   list.forEach(function (x) {
@@ -15029,6 +15087,11 @@ document.addEventListener('input', function (e) {
   if (el.id === 'laborDayBase' || el.id === 'laborDayExtra') { laborDayRecalc(); return; }
   /* 상신금액을 고쳐 쓰면 '= 30,000,000원' 과 연동 안내를 바로 다시 계산한다 */
   if (el.name === 'vendorBillAmount') { paintVendorLink(el.form); return; }
+  /* 새 프로젝트 번호·발주처 명을 적으면 연결 업체 후보를 그 프로젝트 기준으로 바로 다시 가린다 */
+  if (el.name === 'newProjectNo' || el.name === 'newProjectClient') {
+    if (el.form && el.form.querySelector && el.form.querySelector('[data-vl]')) refreshVendorLinkOptions(el.form);
+    return;
+  }
   if (el.getAttribute) {
     var vxField = el.getAttribute('data-vx');
     if (vxField) { vendorFormCalc(el.form); return; }
@@ -15351,9 +15414,9 @@ function ssBuild(st, query) {
       + '<span class="ss-name' + (isClear ? ' none' : '') + '">' + esc(rest || raw) + '</span>'
       + '</button>';
   }
-  var head = n ? '<div class="ss-count">' + (q ? '검색 결과 ' + n + '개' : '프로젝트 ' + total + '개') + '</div>' : '';
+  var head = n ? '<div class="ss-count">' + (q ? '검색 결과 ' + n + '개' : esc(sel.getAttribute('data-ss-what') || '프로젝트') + ' ' + total + '개') + '</div>' : '';
   st.panel.innerHTML = head + (n ? html
-    : '<div class="ss-empty">' + (q ? '“' + esc(ssText(query)) + '”에 맞는 프로젝트가 없습니다' : '등록된 프로젝트가 없습니다') + '</div>');
+    : '<div class="ss-empty">' + (q ? '“' + esc(ssText(query)) + '”에 맞는 ' + esc(sel.getAttribute('data-ss-what') || '프로젝트') + '가 없습니다' : esc(sel.getAttribute('data-ss-empty') || '등록된 프로젝트가 없습니다')) + '</div>');
   st.active = -1;
 }
 
