@@ -14452,9 +14452,9 @@ function rcvPrompt() {
     + '"phone" (the shop phone number printed near TEL·전화·Tel, digits and hyphens as printed; say "" if not visible), '
     + '"bizNo" (사업자등록번호 / 사업자번호, as printed; "" if not visible), '
     + '"address" (the shop address printed on the receipt, 도로명·지번 그대로; "" if not visible). '
-    + 'Use "" when a value is not visible. Do not add any text outside the JSON. '
+    + 'Use "" when a value is not visible, and always keep the phone, bizNo and address keys in every object. Do not add any text outside the JSON. '
     + 'Example one: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국","phone":"053-123-4567","bizNo":"123-45-67890","address":"대구 중구 동성로 1"} '
-    + 'Example many: [{"date":"2026-11-22","category":"유류/통행료","amount":30000,"memo":"○○주유소"},{"date":"2026-11-23","category":"식대","amount":12000,"memo":"○○식당"}]';
+    + 'Example many: [{"date":"2026-11-22","category":"유류/통행료","amount":30000,"memo":"○○주유소","phone":"","bizNo":"","address":""},{"date":"2026-11-23","category":"식대","amount":12000,"memo":"○○식당","phone":"055-533-3088","bizNo":"","address":"경남 창녕군 창녕읍 창녕대로 16"}]';
 }
 function rcvRecognize(piece) {
   var b64 = str(piece.dataUrl).split(',')[1] || '';
