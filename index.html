@@ -14234,7 +14234,7 @@ function rcvSplitCanvas(cv, split) {
   var boxes = [];
   try { boxes = rcvFindBoxes(cv); } catch (e) { boxes = []; }
   if (!boxes.length) boxes = [{ x: 0, y: 0, w: cv.width, h: cv.height }];
-  return boxes.map(function (b) { return rcvFitCanvas(rcvCropCanvas(cv, b, 6)); });
+  return boxes.map(function (b) { return rcvFitCanvas(rcvCropCanvas(cv, b, 8)); });
 }
 function rcvPushPieces(cv, label) {
   var list = rcvSplitCanvas(cv, aiCfg.split);
