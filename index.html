@@ -1358,6 +1358,8 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .rcv-bar span{display:block;height:100%;background:linear-gradient(90deg,#2563EB,#60A5FA);transition:width .25s}
 .rcv-step{font-size:11.5px;font-weight:700;color:#64748B;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .rcv-err{display:flex;gap:8px;align-items:flex-start;background:#FDECEC;border:1px solid #F8D4D4;border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:700;color:#B91C1C;line-height:1.6}
+.rcv-warn{display:flex;gap:8px;align-items:flex-start;background:#FFF7E8;border:1px solid #F6E0B5;border-radius:10px;padding:9px 11px;font-size:11.5px;font-weight:700;color:#B45309;line-height:1.6}
+.rcv-warn .ic{flex:0 0 auto;margin-top:1px}
 .rcv-err .ic{flex:0 0 auto;margin-top:1px}
 .rcv-preview{max-height:280px;overflow:auto;border:1px solid #E9EEF5;border-radius:12px;background:#fff}
 .rcv-preview .rcv-table{min-width:640px;width:100%}
@@ -13797,11 +13799,6 @@ function rcvColInk(mask, W, x0, x1, y0, y1) {
   }
   return out;
 }
-/* 영수증 낱장 분할 (XY-Cut)
-   · 잉크가 비는 줄(가로 여백)로 먼저 나누고, 나뉜 줄마다 잉크가 비는 칸(세로 여백)으로
-     2장·3장·그 이상이 나란히 있어도 각각 낱장으로 나눈다.
-   · 한 칸 안에 위아래로 두 장이 겹쳐 있으면 아주 큰 틈일 때만 한 번 더 나눈다.
-   · 영수증 안쪽의 좁은 틈(품명·금액 사이)은 최소 여백·최소 크기·잉크 비율 조건으로 거른다. */
 function rcvBoxInk(mask, W, box) {
   var n = 0;
   for (var y = box.y; y < box.y + box.h; y++) {
@@ -13818,184 +13815,212 @@ function rcvUnionBox(a, b) {
 /* 잉크가 있는 실제 범위로 사방을 다듬는다 */
 function rcvTrimBox(mask, W, box, rowThr, colThr) {
   if (!box || box.w < 2 || box.h < 2) return null;
+  var rowThr2 = rowThr === undefined ? 1 : rowThr;
+  var colThr2 = colThr === undefined ? 1 : colThr;
   var rows = rcvRowInk(mask, W, 0, box.y, box.y + box.h, box.x, box.x + box.w);
   var a = 0, b = rows.length - 1;
-  while (a <= b && rows[a] <= rowThr) a++;
-  while (b >= a && rows[b] <= rowThr) b--;
+  while (a <= b && rows[a] <= rowThr2) a++;
+  while (b >= a && rows[b] <= rowThr2) b--;
   if (a > b) return null;
   var y = box.y + a, h = b - a + 1;
   var cols = rcvColInk(mask, W, box.x, box.x + box.w, y, y + h);
   var c = 0, d = cols.length - 1;
-  while (c <= d && cols[c] <= colThr) c++;
-  while (d >= c && cols[d] <= colThr) d--;
+  while (c <= d && cols[c] <= colThr2) c++;
+  while (d >= c && cols[d] <= colThr2) d--;
   if (c > d) return null;
   return { x: box.x + c, y: y, w: d - c + 1, h: h };
 }
-/* 잉크가 비는 구간(틈) 목록 */
-function rcvEmptyRuns(counts, thr, minGap) {
-  var runs = [], run = 0, start = 0;
-  for (var i = 0; i < counts.length; i++) {
-    if (counts[i] <= thr) { if (!run) start = i; run += 1; }
-    else { if (run >= minGap) runs.push({ a: start, b: i - 1 }); run = 0; }
+/* 영수증 낱장 찾기 — 한 장에 여러 영수증이 붙은 스캔본을 모두 나눈다.
+   줄·칸 여백만 보는 XY-Cut은 영수증끼리 위아래로 어긋나 붙은 스캔본에서
+   여백이 페이지 끝까지 이어지지 않아 한 덩어리로 남는다(2026-12-08 보완).
+   그래서 ① 글자를 가로로 이어 붙이고 세로로도 이어 붙여 '글줄 덩어리'를 만든 뒤
+   ② 가로 위치가 겹치고 세로로 가까운 덩어리를 같은 영수증으로 묶는다. */
+function rcvGrayArr(cv) {
+  var W = cv.width, H = cv.height, n = W * H;
+  var d = cv.getContext('2d').getImageData(0, 0, W, H).data;
+  var g = new Uint8Array(n);
+  for (var i = 0; i < n; i++) {
+    var o = i * 4;
+    g[i] = (d[o] * 0.299 + d[o + 1] * 0.587 + d[o + 2] * 0.114) | 0;
   }
-  if (run >= minGap) runs.push({ a: start, b: counts.length - 1 });
-  return runs;
+  return g;
 }
-/* 어떤 영역에서 충분히 채워진 칸만 보고 잉크의 좌우 끝을 잰다
-   (영수증 위에 비친 희미한 글씨 몇 줄은 무시하려고 칸마다 최소 잉크 양을 둔다) */
-function rcvZoneExtent(mask, W, box, y0, y1) {
-  var a = Math.max(box.y, y0), b = Math.min(box.y + box.h, y1);
-  if (b - a < 2) return null;
-  var w = box.w, arr = new Int32Array(w), y, x;
-  for (y = a; y < b; y++) {
-    var base = y * W;
-    for (x = box.x; x < box.x + w; x++) if (mask[base + x]) arr[x - box.x]++;
-  }
-  var need = Math.max(2, Math.round((b - a) * 0.05));
-  var l = -1, r = -1;
-  for (x = 0; x < w; x++) {
-    if (arr[x] < need) continue;
-    if (l < 0) l = x + box.x;
-    r = x + box.x;
-  }
-  return l < 0 ? null : { l: l, r: r };
-}
-/* 한 축(가로 줄 / 세로 칸)에서 틈으로 나눈 조각들. 너무 작거나 잉크가 적은 조각은 이웃과 합친다. */
-function rcvAxisParts(mask, W, box, horizontal, minGap, thr, minSize, inkShare) {
-  if (!box || box.w < 2 || box.h < 2) return [];
-  var counts = horizontal
-    ? rcvRowInk(mask, W, 0, box.y, box.y + box.h, box.x, box.x + box.w)
-    : rcvColInk(mask, W, box.x, box.x + box.w, box.y, box.y + box.h);
-  var runs = rcvEmptyRuns(counts, thr, minGap);
-  if (!runs.length) return [];
-  var origin = horizontal ? box.y : box.x;
-  var total = horizontal ? box.h : box.w;
-  var ranges = [], prev = 0;
-  runs.forEach(function (r) {
-    if (r.a - prev > 2) ranges.push({ a: prev, b: r.a - 1 });
-    prev = r.b + 1;
-  });
-  if (total - prev > 2) ranges.push({ a: prev, b: total - 1 });
-  if (ranges.length < 2) return [];
-  /* 가로로 나눌 때는 위·아래 구간의 좌우 폭이 달라야 진짜 다른 영수증이다.
-     영수증 한 장 안의 빈 줄(위아래 폭이 같은 곳)은 나누지 않는다. */
-  if (horizontal) {
-    ranges.forEach(function (r) { r.ext = rcvZoneExtent(mask, W, box, origin + r.a, origin + r.b + 1); });
-    var keptRanges = [{ a: ranges[0].a, b: ranges[0].b, ext: ranges[0].ext }];
-    for (var ri = 1; ri < ranges.length; ri++) {
-      var pv = keptRanges[keptRanges.length - 1], cv = ranges[ri];
-      var gapLen = cv.a - pv.b - 1;
-      var keep = gapLen >= total * 0.2;
-      if (!keep && pv.ext && cv.ext) {
-        keep = Math.abs(pv.ext.l - cv.ext.l) >= box.w * 0.2 || Math.abs(pv.ext.r - cv.ext.r) >= box.w * 0.2;
-      }
-      /* 납작한 조각(가로가 세로보다 훨씬 긴 조각)은 영수증이 아니라 한 장의 일부다 */
-      if (keep && cv.ext) {
-        var ch = cv.b - cv.a + 1, cw = cv.ext.r - cv.ext.l + 1;
-        if (ch < cw * 0.55 && ch < total * 0.22) keep = false;
-      }
-      if (keep) keptRanges.push({ a: cv.a, b: cv.b, ext: cv.ext });
-      else {
-        pv.b = cv.b;
-        if (!pv.ext) pv.ext = cv.ext;
-        else if (cv.ext) pv.ext = { l: Math.min(pv.ext.l, cv.ext.l), r: Math.max(pv.ext.r, cv.ext.r) };
-      }
+/* 3x3 평균 (스캔 노이즈·점 반점을 눅인다) */
+function rcvSmooth3(g, W, H) {
+  var t = new Uint8Array(W * H), out = new Uint8Array(W * H);
+  var x, y, b, up, dn;
+  for (y = 0; y < H; y++) {
+    b = y * W;
+    for (x = 0; x < W; x++) {
+      t[b + x] = ((g[b + (x > 0 ? x - 1 : 0)] + g[b + x] + g[b + (x < W - 1 ? x + 1 : W - 1)]) / 3) | 0;
     }
-    ranges = keptRanges;
-    if (ranges.length < 2) return [];
   }
-  var parts = [];
-  ranges.forEach(function (r) {
-    var sub = horizontal
-      ? { x: box.x, y: origin + r.a, w: box.w, h: r.b - r.a + 1 }
-      : { x: origin + r.a, y: box.y, w: r.b - r.a + 1, h: box.h };
-    var t = rcvTrimBox(mask, W, sub, 1, 1);
-    if (t) { t.ink = rcvBoxInk(mask, W, t); parts.push(t); }
-  });
-  if (parts.length < 2) return [];
-  var totalInk = 0, i;
-  for (i = 0; i < parts.length; i++) totalInk += parts[i].ink;
-  function sizeOf(p) { return horizontal ? p.h : p.w; }
-  function gapOf(p, q) { return horizontal ? (q.y - (p.y + p.h)) : (q.x - (p.x + p.w)); }
-  /* 너무 작은 조각·잉크가 거의 없는 조각을 더 가까운 이웃에 붙인다 */
-  var guard = 0;
-  while (parts.length > 1 && guard++ < 60) {
-    var pick = -1;
-    for (i = 0; i < parts.length; i++) {
-      var small = sizeOf(parts[i]) < minSize;
-      var thin = totalInk > 0 && parts[i].ink < totalInk * (inkShare || 0.02);
-      if (!small && !thin) continue;
-      if (pick < 0 || sizeOf(parts[i]) < sizeOf(parts[pick])) pick = i;
-    }
-    if (pick < 0) break;
-    if (pick === 0) { parts[1] = rcvUnionBox(parts[0], parts[1]); parts.splice(0, 1); continue; }
-    if (pick === parts.length - 1) { parts[pick - 1] = rcvUnionBox(parts[pick - 1], parts[pick]); parts.pop(); continue; }
-    var gPrev = gapOf(parts[pick - 1], parts[pick]);
-    var gNext = gapOf(parts[pick], parts[pick + 1]);
-    if (gPrev <= gNext) { parts[pick - 1] = rcvUnionBox(parts[pick - 1], parts[pick]); parts.splice(pick, 1); }
-    else { parts[pick + 1] = rcvUnionBox(parts[pick], parts[pick + 1]); parts.splice(pick, 1); }
-  }
-  return parts;
-}
-/* 여백으로 나눈 낱장 상자 목록 → [{x,y,w,h}] */
-function rcvSplitMask(mask, W, H, opt) {
-  opt = opt || {};
-  if (!W || !H) return [];
-  var rowThr = opt.rowThr || Math.max(1, Math.round(W * 0.0035));
-  var minGapY = opt.minGapY || Math.max(12, Math.round(H * 0.022));
-  var minGapX = opt.minGapX || Math.max(6, Math.round(W * 0.006));
-  var minSegH = opt.minSegH || Math.max(30, Math.round(H * 0.05));
-  var minSegW = opt.minSegW || Math.max(50, Math.round(W * 0.09));
-  var maxSegs = opt.maxSegs || 10;
-  var box = rcvTrimBox(mask, W, { x: 0, y: 0, w: W, h: H }, rowThr, Math.max(2, Math.round(H * 0.006)));
-  if (!box) return [];
-  /* 1) 가로 여백으로 줄을 나눈다 */
-  var bands = rcvAxisParts(mask, W, box, true, minGapY, rowThr, minSegH, 0.02);
-  if (!bands.length) bands = [box];
-  if (bands.length > 8) bands = bands.slice(0, 8);
-  /* 2) 줄마다 세로 여백으로 낱장을 모두 나눈다 */
-  var out = [];
-  bands.forEach(function (band) {
-    var bandThr = Math.max(2, Math.round(band.h * 0.006));
-    var cols = rcvAxisParts(mask, W, band, false, minGapX, bandThr, minSegW, 0.02);
-    if (!cols.length) cols = [band];
-    if (cols.length > 6) cols = cols.slice(0, 6);
-    cols.forEach(function (col) {
-      /* 한 칸에 위아래로 두 장이 겹친 경우만 (아주 큰 틈) 한 번 더 */
-      var subs = rcvAxisParts(mask, W, col, true, minGapY * 2, rowThr, minSegH, 0.05);
-      if (subs.length > 1 && subs.length <= 3) {
-        subs.forEach(function (s) { out.push(s); });
-      } else out.push(col);
-    });
-  });
-  out.forEach(function (b) { if (b.ink === undefined) b.ink = rcvBoxInk(mask, W, b); });
-  /* 너무 많으면 잉크가 가장 적은 조각부터 이웃과 합친다 */
-  var guard = 0;
-  while (out.length > maxSegs && guard++ < 30) {
-    var at = 0;
-    for (var i = 1; i < out.length; i++) if ((out[i].ink || 0) < (out[at].ink || 0)) at = i;
-    if (at > 0) { out[at - 1] = rcvUnionBox(out[at - 1], out[at]); out.splice(at, 1); }
-    else { out[1] = rcvUnionBox(out[0], out[1]); out.splice(0, 1); }
+  for (y = 0; y < H; y++) {
+    b = y * W;
+    up = (y > 0 ? y - 1 : 0) * W;
+    dn = (y < H - 1 ? y + 1 : H - 1) * W;
+    for (x = 0; x < W; x++) out[b + x] = ((t[up + x] + t[b + x] + t[dn + x]) / 3) | 0;
   }
   return out;
 }
-/* 한 줄 안에 좌우로 붙은 영수증을 모두 나눈다 (2장·3장·N장) */
-function rcvSplitHoriz(mask, W, H, r, opt) {
+/* 글씨(어두운 픽셀)만 1로. 임계값은 Otsu로 잡고, 비친 글씨(연한 회색)는 되도록 뺀다 */
+function rcvTextMask(cv) {
+  var W = cv.width, H = cv.height, n = W * H;
+  var g = rcvSmooth3(rcvGrayArr(cv), W, H);
+  var hist = new Uint32Array(256), i;
+  for (i = 0; i < n; i++) hist[g[i]] += 1;
+  var thr = rcvOtsu(hist, n);
+  if (thr < 90) thr = 90;
+  if (thr > 200) thr = 200;
+  var mask = new Uint8Array(n);
+  for (i = 0; i < n; i++) mask[i] = (g[i] < thr && g[i] < 235) ? 1 : 0;
+  return { mask: mask, W: W, H: H, thr: thr };
+}
+/* 이진 모폴로지(가로/세로 1차원). dilate=true면 팽창, false면 침식 */
+function rcvMorph(mask, W, H, win, horiz, dilate) {
+  var out = new Uint8Array(W * H);
+  var len = horiz ? W : H, lines = horiz ? H : W;
+  var step = horiz ? 1 : W, half = Math.floor(win / 2);
+  var pre = new Int32Array(len + 1);
+  for (var j = 0; j < lines; j++) {
+    var base = horiz ? j * W : j, i;
+    pre[0] = 0;
+    for (i = 0; i < len; i++) pre[i + 1] = pre[i] + (mask[base + i * step] ? 1 : 0);
+    for (i = 0; i < len; i++) {
+      var a = i - half; if (a < 0) a = 0;
+      var z = i + half; if (z > len - 1) z = len - 1;
+      var c = pre[z + 1] - pre[a];
+      out[base + i * step] = dilate ? (c > 0 ? 1 : 0) : (c === z - a + 1 ? 1 : 0);
+    }
+  }
+  return out;
+}
+/* 연결된 덩어리(4방향)의 사각 범위와 픽셀 수 */
+function rcvLabelBlocks(mask, W, H) {
+  var n = W * H, seen = new Uint8Array(n), stack = new Int32Array(n);
+  var blocks = [], i;
+  for (i = 0; i < n; i++) {
+    if (!mask[i] || seen[i]) continue;
+    var sp = 0; stack[sp++] = i; seen[i] = 1;
+    var x1 = i % W, x2 = x1, y1 = (i / W) | 0, y2 = y1, count = 0;
+    while (sp) {
+      var p = stack[--sp]; count += 1;
+      var px = p % W, py = (p / W) | 0;
+      if (px < x1) x1 = px;
+      if (px > x2) x2 = px;
+      if (py < y1) y1 = py;
+      if (py > y2) y2 = py;
+      if (px > 0 && mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (px < W - 1 && mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (py > 0 && mask[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (py < H - 1 && mask[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    blocks.push({ x: x1, y: y1, w: x2 - x1 + 1, h: y2 - y1 + 1, ink: count });
+  }
+  return blocks;
+}
+/* 가로 위치가 겹치고(작은 쪽의 45% 이상) 세로로 가까운 덩어리는 같은 영수증으로 묶는다.
+   다만 아래위로 붙은 '다른 영수증'을 붙여 버리지 않도록, 틈이 제법 벌어졌는데
+   합친 모양이 가늘고 길어지면(세로/가로 2.8 이상) 따로 둔다. */
+function rcvGroupBlocks(blocks, W, H, opt) {
   opt = opt || {};
-  var box = { x: r.x || 0, y: r.y0, w: r.w || W, h: Math.max(1, r.y1 - r.y0) };
-  var parts = rcvAxisParts(mask, W, box, false,
-    opt.minGapX || Math.max(6, Math.round(W * 0.006)),
-    Math.max(2, Math.round(box.h * 0.006)),
-    opt.minSegW || Math.max(50, Math.round(W * 0.09)), 0.02);
-  return parts.length ? parts : [box];
+  var ovMin = opt.ovMin || 0.45;
+  var gapMax = opt.gapMax || Math.max(40, Math.round(H * 0.07));
+  var longGap = Math.round(H * 0.025);
+  var parent = [], i, j;
+  for (i = 0; i < blocks.length; i++) parent.push(i);
+  function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+  for (i = 0; i < blocks.length; i++) {
+    for (j = i + 1; j < blocks.length; j++) {
+      var A = blocks[i], B = blocks[j];
+      var ovl = Math.min(A.x + A.w, B.x + B.w) - Math.max(A.x, B.x);
+      if (ovl <= 0 || ovl / Math.min(A.w, B.w) < ovMin) continue;
+      var gap = Math.max(A.y - (B.y + B.h), B.y - (A.y + A.h));
+      if (gap > gapMax) continue;
+      if (gap > longGap) {
+        var mw = Math.max(A.x + A.w, B.x + B.w) - Math.min(A.x, B.x);
+        var mh = Math.max(A.y + A.h, B.y + B.h) - Math.min(A.y, B.y);
+        if (mw > 0 && mh / mw > 2.8) continue;
+      }
+      var ra = find(i), rb = find(j);
+      if (ra !== rb) parent[rb] = ra;
+    }
+  }
+  var byRoot = {}, out = [];
+  for (i = 0; i < blocks.length; i++) {
+    var r = find(i), b = blocks[i], g = byRoot[r];
+    if (!g) { g = byRoot[r] = { x: b.x, y: b.y, w: b.w, h: b.h, ink: b.ink }; out.push(g); continue; }
+    var x2 = Math.max(g.x + g.w, b.x + b.w), y2 = Math.max(g.y + g.h, b.y + b.h);
+    g.x = Math.min(g.x, b.x); g.y = Math.min(g.y, b.y);
+    g.w = x2 - g.x; g.h = y2 - g.y; g.ink += b.ink;
+  }
+  return out;
+}
+/* 페이지 안에서 영수증 낱장 상자들을 찾는다 → [{x,y,w,h,ink}] */
+function rcvFindBoxes(cv) {
+  var W = cv.width, H = cv.height;
+  if (!W || !H) return [];
+  var txt = rcvTextMask(cv);
+  var mask = txt.mask;
+  var joined = rcvMorph(mask, W, H, Math.max(15, Math.round(W * 0.018)), true, true);
+  joined = rcvMorph(joined, W, H, Math.max(15, Math.round(W * 0.018)), true, false);
+  joined = rcvMorph(joined, W, H, Math.max(15, Math.round(H * 0.02)), false, true);
+  var blocks = rcvLabelBlocks(joined, W, H);
+  var minW = Math.max(40, Math.round(W * 0.06));
+  var minH = Math.max(50, Math.round(H * 0.05));
+  var minInk = Math.max(30, Math.round(W * H * 0.0004));
+  blocks = blocks.filter(function (b) { return b.w >= minW && b.h >= minH && b.ink >= minInk; });
+  if (!blocks.length) return [];
+  var groups = rcvGroupBlocks(blocks, W, H, {});
+  var out = [];
+  groups.forEach(function (g) {
+    var t = rcvTrimBox(mask, W, g, 1, 1);
+    if (!t || t.w < minW || t.h < minH) return;
+    t.ink = rcvBoxInk(mask, W, t);
+    if (t.ink < minInk) return;
+    out.push(t);
+  });
+  if (!out.length) return [];
+  /* 위에서 아래, 왼쪽에서 오른쪽 순서로 (조각 이름이 순서대로 붙도록) */
+  var band = Math.max(1, Math.round(H * 0.2));
+  out.sort(function (a, b) {
+    var ay = Math.floor(a.y / band), by = Math.floor(b.y / band);
+    return ay !== by ? ay - by : a.x - b.x;
+  });
+  /* 너무 많으면 잉크가 적은 조각부터 가까운 이웃과 합친다 */
+  var guard = 0;
+  while (out.length > 12 && guard++ < 40) {
+    var at = 0;
+    for (var i = 1; i < out.length; i++) if ((out[i].ink || 0) < (out[at].ink || 0)) at = i;
+    var near = at > 0 ? at - 1 : 1;
+    out[near] = rcvUnionBox(out[near], out[at]);
+    out.splice(at, 1);
+  }
+  return out;
+}
+/* 조각의 긴 변을 900~1400px로 맞춘다 (작은 조각은 2배까지만 키운다) */
+function rcvFitCanvas(cv) {
+  var long = Math.max(cv.width, cv.height);
+  if (!long) return cv;
+  var target = long < 900 ? Math.min(1400, long * 2) : Math.min(1400, long);
+  if (Math.abs(target - long) < 2) return cv;
+  var k = target / long;
+  var out = document.createElement('canvas');
+  out.width = Math.max(1, Math.round(cv.width * k));
+  out.height = Math.max(1, Math.round(cv.height * k));
+  var ctx = out.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, out.width, out.height);
+  try { ctx.imageSmoothingQuality = 'high'; } catch (e) { }
+  ctx.drawImage(cv, 0, 0, out.width, out.height);
+  return out;
 }
 function rcvSplitCanvas(cv, split) {
-  if (!split) return [rcvCropCanvas(cv, { x: 0, y: 0, w: cv.width, h: cv.height }, 0)];
-  var info;
-  try { info = rcvInkMask(cv); } catch (e) { info = null; }
-  var segs = info ? rcvSplitMask(info.mask, info.W, info.H, {}) : [];
-  if (!segs.length) segs = [{ x: 0, y: 0, w: cv.width, h: cv.height }];
-  return segs.map(function (s) { return rcvCropCanvas(cv, s, 8); });
+  if (!split) return [rcvFitCanvas(rcvCropCanvas(cv, { x: 0, y: 0, w: cv.width, h: cv.height }, 0))];
+  var boxes = [];
+  try { boxes = rcvFindBoxes(cv); } catch (e) { boxes = []; }
+  if (!boxes.length) boxes = [{ x: 0, y: 0, w: cv.width, h: cv.height }];
+  return boxes.map(function (b) { return rcvFitCanvas(rcvCropCanvas(cv, b, 10)); });
 }
 function rcvPushPieces(cv, label) {
   var list = rcvSplitCanvas(cv, aiCfg.split);
@@ -14014,7 +14039,8 @@ function rcvLoadImage(file) {
     img.onload = function () {
       try { window.URL.revokeObjectURL(url); } catch (e) { }
       try {
-        rcvPushPieces(rcvScaleCanvas(img, 1600), rcvBaseName(file.name));
+        /* 낱장을 나눌 때 작은 글씨(승인번호·합계)가 뭉개지지 않도록 원본 해상도를 살린다 */
+        rcvPushPieces(rcvScaleCanvas(img, 2400), rcvBaseName(file.name));
         resolve();
       } catch (e2) { reject(new Error('이미지를 처리하지 못했습니다: ' + file.name)); }
     };
@@ -14145,6 +14171,9 @@ function rcvNormCat(v) {
 }
 function rcvAmountNum(v) {
   var s = str(v).replace(/[,\s원₩]/g, '');
+  /* 영수증에는 80.000원처럼 마침표를 천 단위로 찍는 경우가 있다 */
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^\d+$/.test(s)) s = (s.match(/\d+/g) || []).join('');
   var n = Number(s);
   return isFinite(n) && n > 0 ? Math.round(n) : 0;
 }
@@ -14219,18 +14248,24 @@ function rcvParseJson(text) {
 }
 function rcvPrompt() {
   return 'You read Korean receipts (photo or scan) and answer with JSON only. '
-    + 'If the image shows ONE receipt, answer a single JSON object {...}. '
-    + 'If the image shows TWO OR MORE receipts, answer a JSON array [{...}, {...}] with one object per receipt — '
+    + 'Usually the image is a crop that holds ONE receipt: then answer a single JSON object {...}. '
+    + 'If the image really shows TWO OR MORE receipts, answer a JSON array [{...}, {...}] with one object per receipt — '
     + 'never merge two receipts into one object and never drop any receipt. '
-    + 'Fields of each object: "date" (payment date as YYYY-MM-DD; if the year is missing use ' + new Date().getFullYear() + '), '
-    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비"), '
+    + 'Read the receipt even when the paper is faded, tilted, or slightly cut off at an edge. '
+    + 'Fields of each object: '
+    + '"date" (payment date as YYYY-MM-DD). The date line may be printed like 2026/11/21 17:57:28, 26/11/21 12:32:03, '
+    + '2026-11-22 13:04:14 or 20261122-10022 — convert it to YYYY-MM-DD (a 2-digit year such as 26 means 2026; if no year is shown use ' + new Date().getFullYear() + '). '
+    + '"category" (exactly one of "유류/통행료", "숙박대", "식대", "기타경비"; 모텔·호텔·여관·숙박 → 숙박대, '
+    + '식당·밥상·짬뽕·국밥·카페 → 식대, 주유소·통행료·하이패스 → 유류/통행료, 그 밖의 경비 → 기타경비), '
     + '"amount" (integer in Korean won, digits only, no commas — the FINAL amount actually paid, VAT INCLUDED. '
-    + 'Take it from the 합계, 합계금액, 총액, 승인금액, 결제금액 or 받을금액 line. '
-    + 'NEVER use 금액, 공급가, 공급가액, 과세물품가액 or 면세물품가액 (VAT excluded) while a 합계/승인금액 line exists; '
+    + 'Take it from the 합계, 합 계, 합계금액, 합계 금액, 총액, 승인금액, 결제금액 or 받을금액 line. '
+    + 'NEVER use 금액, 판매금액, 공급가, 공급가액, 과세물품가액 or 면세물품가액 (VAT excluded) while a 합계/승인금액 line exists; '
     + 'if only 공급가 and 부가세 are shown, add them (공급가 + 부가세 = 합계). '
+    + 'A thousands separator may be printed as a period or a comma: 80.000원 = 80000, 36,000원 = 36000. '
     + 'Example: 금액 32,727 + 부가세 3,273 + 합계 36,000 -> amount 36000, not 32727. '
+    + 'Example: 판매금액 73,728 + 부가세 3,272 + 합 계 80,000 -> amount 80000. '
     + 'Example: 공급가(부가세) 45,455(4,545) + 합계금액 50,000 -> amount 50000), '
-    + '"memo" (store name or a short description, at most 20 characters). '
+    + '"memo" (the store name printed on the receipt — 상호·명칭, no address, at most 20 characters). '
     + 'Use "" when a value is not visible. Do not add any text outside the JSON. '
     + 'Example one: {"date":"2026-11-03","category":"식대","amount":12000,"memo":"김밥천국"} '
     + 'Example many: [{"date":"2026-11-22","category":"유류/통행료","amount":30000,"memo":"○○주유소"},{"date":"2026-11-23","category":"식대","amount":12000,"memo":"○○식당"}]';
@@ -14272,6 +14307,49 @@ function rcvRecognize(piece) {
     });
   });
 }
+/* 연하게 찍힌 영수증을 다시 읽을 때 쓰는 대비 강한 사본 */
+function rcvBoostCanvas(cv) {
+  var out = document.createElement('canvas');
+  out.width = cv.width; out.height = cv.height;
+  var ctx = out.getContext('2d');
+  ctx.drawImage(cv, 0, 0);
+  try {
+    var im = ctx.getImageData(0, 0, out.width, out.height), d = im.data;
+    var total = d.length / 4, hist = new Uint32Array(256), i;
+    for (i = 0; i < d.length; i += 4) hist[(d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0] += 1;
+    var lo = 0, hi = 255, acc = 0;
+    for (i = 0; i < 256; i++) { acc += hist[i]; if (acc >= total * 0.02) { lo = i; break; } }
+    acc = 0;
+    for (i = 255; i >= 0; i--) { acc += hist[i]; if (acc >= total * 0.02) { hi = i; break; } }
+    if (hi - lo < 30) return cv;
+    var lut = new Uint8Array(256), k = 255 / (hi - lo);
+    for (i = 0; i < 256; i++) {
+      var v = Math.round((i - lo) * k);
+      lut[i] = v < 0 ? 0 : (v > 255 ? 255 : v);
+    }
+    for (i = 0; i < d.length; i += 4) { d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]]; }
+    ctx.putImageData(im, 0, 0);
+  } catch (e) { return cv; }
+  return out;
+}
+function rcvBoostUrlOf(piece) {
+  if (piece.boostUrl) return Promise.resolve(piece.boostUrl);
+  return new Promise(function (resolve) {
+    var im = new Image();
+    im.onload = function () {
+      try { piece.boostUrl = rcvBoostCanvas(im).toDataURL('image/jpeg', 0.9); } catch (e) { piece.boostUrl = ''; }
+      resolve(piece.boostUrl || '');
+    };
+    im.onerror = function () { resolve(''); };
+    im.src = piece.dataUrl;
+  });
+}
+function rcvRecognizeBoost(piece) {
+  return rcvBoostUrlOf(piece).then(function (url) {
+    if (!url) throw new Error('이미지를 다시 준비하지 못했습니다.');
+    return rcvRecognize({ label: piece.label, dataUrl: url });
+  });
+}
 function rcvCheckedTotal() {
   var t = 0;
   arr(rcv && rcv.results).forEach(function (r) {
@@ -14281,17 +14359,29 @@ function rcvCheckedTotal() {
 }
 function rcvProgressHTML() {
   if (!rcv) return '';
-  if (rcv.err) return '<div class="rcv-err">' + icon('alert', 15) + '<span>' + esc(rcv.err) + '</span></div>';
-  if (!rcv.pieces.length) return '';
-  var done = 0;
-  rcv.pieces.forEach(function (p) { if (p.done) done += 1; });
+  if (!rcv.pieces.length) return rcv.err ? '<div class="rcv-err">' + icon('alert', 15) + '<span>' + esc(rcv.err) + '</span></div>' : '';
+  var done = 0, fails = [];
+  rcv.pieces.forEach(function (p) {
+    if (p.done) done += 1;
+    if (p.done && p.error) fails.push(p);
+  });
   var total = rcv.pieces.length;
-  var pct = total ? Math.round(done / total * 100) : 0;
+  var ok = total - fails.length;
+  var pct = total ? Math.round((rcv.busy ? done : ok) / total * 100) : 0;
   var msg = rcv.busy
     ? ('영수증을 읽는 중입니다… ' + done + ' / ' + total + (rcv.step ? ' · ' + esc(rcv.step) : ''))
-    : (done ? ('조각 ' + total + '개 · 인식 완료 ' + done + '개') : (total + '개 조각을 찾았습니다. 이제 로컬 AI로 읽습니다.'));
-  return '<div class="rcv-bar"><span style="width:' + pct + '%"></span></div>'
-    + '<div class="rcv-step">' + msg + (rcv.busy ? ' <button type="button" class="link" data-action="rcv-cancel">중지</button>' : '') + '</div>';
+    : (done ? ('조각 ' + total + '개 · 인식 완료 ' + ok + '개') : (total + '개 조각을 찾았습니다. 이제 로컬 AI로 읽습니다.'));
+  var tail = '';
+  if (rcv.busy) tail = ' <button type="button" class="link" data-action="rcv-cancel">중지</button>';
+  else if (fails.length) tail = ' <button type="button" class="link" data-action="rcv-retry">못 읽은 ' + fails.length + '개 다시 읽기</button>';
+  var html = '<div class="rcv-bar"><span style="width:' + pct + '%"></span></div>'
+    + '<div class="rcv-step">' + msg + tail + '</div>';
+  if (rcv.err) html += '<div class="rcv-err">' + icon('alert', 15) + '<span>' + esc(rcv.err) + '</span></div>';
+  else if (!rcv.busy && fails.length) {
+    var names = fails.map(function (p) { return str(p.label).split(' · ').pop(); }).join(', ');
+    html += '<div class="rcv-warn">' + icon('alert', 15) + '<span>조각 ' + fails.length + '개를 읽지 못했습니다 (' + names + '). 사진이 흐리면 다시 읽기로 한 번 더 시도해 보세요.</span></div>';
+  }
+  return html;
 }
 function rcvPreviewHTML() {
   if (!rcv || !rcv.results.length) {
@@ -14473,10 +14563,25 @@ function rcvRun() {
       rcv.step = piece.label;
       rcvPaint();
       return rcvRecognize(piece).then(function (res) {
+        return { list: res, err: null };
+      }, function (e) {
+        return { list: [], err: e };
+      }).then(function (first) {
+        if (first.list && first.list.length) return first.list;
+        /* 첫 시도에서 아무것도 못 읽었으면(연하게 찍힌 경우) 대비를 높인 사본으로 한 번 더 */
+        if (rcv.cancel) return [];
+        rcv.step = piece.label + ' · 다시 읽는 중';
+        rcvPaint();
+        return rcvRecognizeBoost(piece).then(function (again) {
+          return again;
+        }, function (e2) {
+          throw first.err || e2;
+        });
+      }).then(function (list) {
         piece.done = true;
         piece.error = '';
-        var list = Array.isArray(res) ? res : (res ? [res] : []);
-        list.forEach(function (r) { rcv.results.push(r); });
+        arr(list).forEach(function (r) { rcv.results.push(r); });
+        if (!arr(list).length) piece.error = '읽은 내용 없음';
       }).catch(function (e) {
         piece.done = true;
         piece.error = (e && e.message) || '인식 실패';
@@ -14583,6 +14688,15 @@ function rcvCancelRun() {
   if (!rcv) return;
   rcv.cancel = true;
   toast('인식을 중지했습니다. 지금까지 읽은 결과는 그대로 남습니다.');
+}
+/* 읽지 못한 조각만 다시 읽는다 */
+function rcvRetryFails() {
+  if (!rcv || rcv.busy) return;
+  var fails = rcv.pieces.filter(function (p) { return p.done && p.error; });
+  if (!fails.length) return;
+  fails.forEach(function (p) { p.done = false; p.error = ''; p.boostUrl = ''; });
+  rcv.err = '';
+  rcvRun();
 }
 
 /* ------------------------- events ------------------------- */
@@ -14733,6 +14847,7 @@ document.addEventListener('click', function (e) {
     case 'rcv-pick': rcvPickFiles(); break;
     case 'rcv-apply': rcvApplyNow(); break;
     case 'rcv-cancel': rcvCancelRun(); break;
+    case 'rcv-retry': rcvRetryFails(); break;
     case 'ai-check': aiCheck(false); break;
     case 'project-view': setProjectViewMode(el.getAttribute('data-mode')); break;
     case 'project-sort': sortProjectsByNo(); break;
