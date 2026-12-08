@@ -14504,6 +14504,91 @@ function rcvSubSplit(ii, iw, W, H, b, medH, medW, depth) {
     .concat(rcvSubSplit(ii, iw, W, H, { x: best.pos, y: y1, w: x2 - best.pos, h: h }, medH, medW, depth + 1));
 }
 
+/* ---------- 옆 영수증에 밀려 잘린 '금액 열' 되찾기 (2026-12-08) ----------
+   영수증은 '금액 / 부가세 / 합계' 이름과 그 오른쪽 숫자(32,727원 · 3,273원 · 36,000원) 사이가
+   넓게 비어 있다. 종이 두 장이 바짝 붙은 스캔본에서는 종이 사이 틈(아주 좁고 티 없이 흰 띠)보다
+   이 안쪽 빈 곳이 넓어서, XY-Cut이 영수증 안쪽을 잘라 숫자 열을 오른쪽 조각에 넘겨 버린다.
+   그러면 왼쪽 조각에는 '금액 / 부가세 / 합계' 이름만 남아 AI가 금액을 못 읽는다
+   (17838 좌하단 11번 삼심식당 36,000원 누락).
+   그래서 오른쪽 조각의 왼쪽에서 '글씨가 하나도 없고 아주 밝은 좁은 띠'(종이 사이 틈)를 찾아,
+   그 앞부분이 왼쪽 조각과 같은 높이에 있으면 왼쪽 조각에 돌려준다.
+   - 띠 앞부분(밀려난 조각)의 잉크가 대부분 왼쪽 조각의 높이 안에 있어야 한다(다른 영수증 본문 배제)
+   - 그 조각의 오른쪽 끝이 띠에 닿아 있어야 한다(오른쪽 정렬된 숫자 열)
+   - 두 조각은 세로로 절반 이상 겹치고, 가로로 가까워야 한다(0.06 × 페이지 폭 이내)
+   기준 6종 벤치마크(17838·17837·17813·17817·17819·17808)에서는 이 조건에 맞는 짝이
+   17838의 11·12번 하나뿐이라 다른 사진의 조각 수·경계는 그대로다. */
+function rcvReclaimCutColumn(ii, iw, g, GW, W, H, boxes, medW) {
+  if (!boxes || boxes.length < 2) return boxes;
+  var i, j, A, B, y1, y2, x;
+  var snap = boxes.map(function (b) { return { x: b.x, y: b.y, w: b.w, h: b.h, ink: b.ink }; });
+  var picked = {};
+  for (i = 0; i < snap.length; i++) {
+    A = snap[i];
+    if (picked[i]) continue;
+    var best = null;
+    for (j = 0; j < snap.length; j++) {
+      if (i === j || picked[j]) continue;
+      B = snap[j];
+      var gapAB = B.x - (A.x + A.w);
+      if (gapAB < -5) continue;                        /* 오른쪽 이웃만 본다 */
+      if (gapAB > Math.min(0.06 * W, 0.5 * medW)) continue;
+      var ov = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y);
+      if (ov < 0.5 * Math.min(A.h, B.h)) continue;
+      /* 오른쪽 조각 왼쪽에서 '종이 사이 틈'을 찾는다 */
+      y1 = B.y; y2 = B.y + B.h;
+      var lim = Math.round(B.x + Math.min(0.5 * B.w, 0.6 * medW));
+      var lane = null, run = 0, st = 0;
+      for (x = B.x; x < lim; x++) {
+        var ink = rcvRectSum(ii, iw, x, y1, x + 1, y2);
+        var mn = 255;
+        for (var yy = y1; yy < y2; yy++) { var v = g[yy * GW + x]; if (v < mn) mn = v; }
+        if (ink === 0 && mn >= 185) {
+          if (!run) st = x;
+          run += 1;
+          if (run >= 3 && !lane && st > B.x + 8) lane = { s: st, e: x + 1 };
+        } else run = 0;
+      }
+      if (!lane) continue;
+      if (rcvRectSum(ii, iw, lane.e, y1, Math.min(lane.e + 8, B.x + B.w), y2) < 10) continue;   /* 띠 뒤에 이 조각 본문이 있어야 */
+      var stripW = lane.s - B.x, stripInk = rcvRectSum(ii, iw, B.x, y1, lane.s, y2);
+      if (stripW < 10 || stripInk < 20) continue;
+      /* 띠 앞부분이 왼쪽 조각과 같은 높이인가 */
+      var inA = 0;
+      for (var y3 = y1; y3 < y2; y3++) {
+        var c3 = rcvRectSum(ii, iw, B.x, y3, lane.s, y3 + 1);
+        if (c3 > 0 && y3 >= A.y - 3 && y3 <= A.y + A.h + 3) inA += c3;
+      }
+      if (inA < 0.8 * stripInk) continue;
+      /* 띠 앞부분의 글줄이 띠에 닿아 있는가 (오른쪽 정렬된 숫자 열) */
+      var bnds = rcvBands(rcvRowProfile(ii, iw, B.x, y1, lane.s, y2), 0, 3, 1);
+      var flush = 0;
+      bnds.forEach(function (b) {
+        var re = 0;
+        for (var x2 = B.x; x2 < lane.s; x2++) {
+          if (rcvRectSum(ii, iw, x2, y1 + b[0], x2 + 1, y1 + b[1]) > 0) re = x2;
+        }
+        if (re >= lane.s - 8) flush += 1;
+      });
+      if (!bnds.length || flush < 0.6 * bnds.length) continue;
+      if (!best || gapAB < best.gap) best = { j: j, gap: gapAB, lane: lane };
+    }
+    if (!best) continue;
+    B = snap[best.j];
+    var right = B.x + B.w;
+    /* 왼쪽 조각 + 밀려난 조각 → 다시 글씨 범위로 다듬는다 */
+    var grown = rcvTrimToInk(ii, iw, {
+      x: A.x, y: Math.min(A.y, B.y),
+      w: best.lane.s - A.x, h: Math.max(A.y + A.h, B.y + B.h) - Math.min(A.y, B.y)
+    }, W, H, Math.max(12, Math.round(Math.min(W, H) * 0.02)));
+    var shrunk = rcvTrimToInk(ii, iw, { x: best.lane.e, y: B.y, w: right - best.lane.e, h: B.h },
+      W, H, Math.max(12, Math.round(Math.min(W, H) * 0.02)));
+    if (!grown || !shrunk) continue;
+    snap[i] = grown; snap[best.j] = shrunk;
+    picked[i] = 1; picked[best.j] = 1;
+  }
+  return snap;
+}
+
 /* 페이지 안에서 영수증 낱장 상자들을 찾는다 → [{x,y,w,h,ink}]
    ① 라이브 XY-Cut으로 큰 덩어리를 잡고
    ② 한 장보다 훨씬 큰 덩어리(영수증 2~3장이 붙은 곳)는 그 안에서 한 번 더 나누고
@@ -14662,6 +14747,11 @@ function rcvFindBoxes(cv) {
     return !(b.w < 0.15 * W && b.h < 0.12 * H);
   });
   if (!res.length && out.length) res = out;
+  /* 옆 영수증에 밀려 잘린 '금액 열' 되찾기 (2026-12-08) */
+  try {
+    res = rcvReclaimCutColumn(ii, iw, G.g, G.W, W, H, res,
+      rcvMedianNum(res.map(function (b) { return b.w; })) || W * 0.4);
+  } catch (e) { }
   /* 위에서 아래, 왼쪽에서 오른쪽 순서로 (조각 이름이 순서대로 붙도록) */
   var band = Math.max(1, Math.round(H * 0.15));
   res.sort(function (a, b) {
