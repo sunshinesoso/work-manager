@@ -12328,25 +12328,37 @@ function vendorStatusCounts(list) {
   });
   return c;
 }
+/* 업체 결제의 공사 후보 목록 — 발주처명(client)과 프로젝트명(projectName)을 따로 담는다.
+   - 프로젝트 관리(db.projects)에 있는 공사를 먼저 넣고, 거기에 없는 공사코드만 업체 결제 내역에서 모아 붙인다.
+   - 같은 공사코드(코드가 없으면 같은 이름)는 한 번만 나오므로 목록에 같은 공사가 두 줄로 보이지 않는다.
+   - 발주처명이 비어 있는 예전 자료는 공사명을 발주처명으로 쓴다(vendorGroupClient 와 같은 규칙). */
 function vendorProjectList() {
   var map = {}, out = [];
-  vendor.items.forEach(function (x) {
-    var code = str(x.code).trim();
-    var key = code || ('이름:' + str(x.name).trim());
-    if (!key || map[key]) return;
-    map[key] = true;
-    out.push({ code: code, name: str(x.name).trim() });
-  });
-  db.projects.forEach(function (p) {
-    var key = 'p:' + p.id;
+  function add(it) {
+    var code = str(it.code).trim();
+    var client = str(it.client).trim();
+    var pname = str(it.projectName).trim();
+    if (!client && !pname) return;
+    var key = code || ('이름:' + (client || pname));
     if (map[key]) return;
     map[key] = true;
-    /* 프로젝트명이 비어 있으면 발주처명을 공사명 칸에 쓴다 */
-    var nm = str(p.name || p.client).trim();
-    if (!nm) return;
-    out.push({ code: '', name: nm, client: str(p.client).trim(), projectId: p.id });
+    out.push({ code: code, client: client || pname, projectName: pname, projectId: it.projectId || '' });
+  }
+  db.projects.forEach(function (p) {
+    var cl = str(p.client).trim();
+    var nm = str(p.name).trim();
+    add({ code: p.no, client: cl || nm, projectName: nm, projectId: p.id });
   });
-  out.sort(function (a, b) { return (a.code || '힣').localeCompare(b.code || '힣') || a.name.localeCompare(b.name); });
+  vendor.items.forEach(function (x) {
+    var cl = vendorItemClient(x);
+    var nm = vendorProjectName(x);
+    /* 발주처 칸이 따로 있는 자료만 공사명을 프로젝트명으로 본다 */
+    add({ code: vendorItemCode(x), client: cl || nm, projectName: cl ? nm : '' });
+  });
+  out.sort(function (a, b) {
+    return (a.code || '힣').localeCompare(b.code || '힣')
+      || (a.client || a.projectName).localeCompare(b.client || b.projectName);
+  });
   return out;
 }
 function vendorVendorList() {
@@ -12517,7 +12529,8 @@ function vendorFilters() {
     var code = str(p.code).trim();
     if (!code || seenCode[code]) return;
     seenCode[code] = true;
-    codePairs.push([code, code + (p.name ? ' · ' + p.name : '')]);
+    var nm = p.client || p.projectName;
+    codePairs.push([code, code + (nm ? ' · ' + nm : '')]);
   });
   var projects = [['all', '전체 프로젝트']].concat(codePairs);
   var vendors = [['all', '전체 상호']].concat(vendorVendorList().map(function (v) { return [v, v]; }));
@@ -12701,18 +12714,26 @@ function openVendorModal(id) {
     billed: '', submit: '', attach: '', tax: '', warrantyNo: '', updated: ''
   };
   var projects = vendorModalProjects();
+  /* 값은 '공사코드||발주처명' 으로 담는다. 고르면 발주처명 칸에 발주처명이 들어간다. */
+  var dCode = str(d.code).trim(), dName = str(d.name).trim();
   var pick = '<option value="">직접 입력</option>' + projects.map(function (p) {
-    var val = (p.code || '') + '||' + (p.name || '');
-    var label = (p.code ? '[' + p.code + '] ' : '') + (p.name || p.client || '이름 없음') + (p.client && p.name && p.client !== p.name ? ' · ' + p.client : '');
-    var on = (p.code && p.code === str(d.code).trim() && (p.name || '') === str(d.name).trim());
+    var client = p.client || p.projectName || '';
+    var val = (p.code || '') + '||' + client;
+    var label = vendorProjectOptionLabel(p);
+    /* 수정 창: 공사코드와 발주처명이 모두 같을 때만 그 공사를 고른 것으로 본다 */
+    var on = p.code
+      ? (dCode === p.code && !!dName && dName === client)
+      : (!dCode && !!dName && dName === client);
     return '<option value="' + esc(val) + '"' + (on ? ' selected' : '') + '>' + esc(label) + '</option>';
   }).join('');
+  var fixHint = vendorClientFixHint(x, projects);
   var vendors = vendorVendorList();
   var body = '<form id="vendorForm" class="modal-body vx-form" data-id="' + (x ? x.id : '') + '" novalidate>'
     + '<div class="form-grid">'
     + '<div class="f full"><label>등록 프로젝트에서 선택</label>'
     + '<select id="vendorProjectPick" name="projectPick" data-ss="project">' + pick + '</select>'
-    + '<span class="hint">선택하면 프로젝트 코드와 발주처명이 자동으로 채워집니다. 직접 입력해도 됩니다.</span></div>'
+    + '<span class="hint">선택하면 공사코드와 발주처명이 자동으로 채워집니다. 발주처명·프로젝트명·공사코드 어느 것으로도 찾을 수 있습니다.</span>'
+    + fixHint + '</div>'
     + '<div class="f"><label>프로젝트(공사코드)</label>'
     + '<input name="code" maxlength="40" value="' + esc(vxVal(d, 'code')) + '" placeholder="예) 202601001" autocomplete="off"></div>'
     + '<div class="f"><label>발주처명</label>'
@@ -12809,27 +12830,42 @@ function vendorFormCalc(form) {
       + '<span>하자증권 <b>' + esc(c.warranty) + '</b></span>';
   }
 }
-/* 업체 결제 모달의 '등록 프로젝트에서 선택' 목록 — 프로젝트 관리에서 온 항목도 공사코드를 붙인다 */
+/* 업체 결제 모달의 '등록 프로젝트에서 선택' 목록 — vendorProjectList 가 공사코드까지 담고 이미 한 건씩만 남긴다 */
 function vendorModalProjects() {
-  var seen = {};
-  return vendorProjectList().map(function (p) {
-    if (p.code || !p.projectId) return p;
-    var pr = byId(db.projects, p.projectId);
-    var no = pr ? str(pr.no).trim() : '';
-    return no ? { code: no, name: p.name, client: p.client, projectId: p.projectId } : p;
-  }).filter(function (p) {
-    var k = (p.code || '') + '||' + (p.name || '');
-    if (seen[k]) return false;
-    seen[k] = true;
-    return true;
-  });
+  return vendorProjectList();
+}
+/* 목록에 보이는 이름: [공사코드] 발주처명 · 프로젝트명 (발주처명이 앞, 같으면 한 번만) */
+function vendorProjectOptionLabel(p) {
+  var cl = str(p && p.client).trim() || str(p && p.projectName).trim();
+  var pn = str(p && p.projectName).trim();
+  var body = (pn && pn !== cl) ? (cl + ' · ' + pn) : cl;
+  if (!body) body = '이름 없음';
+  return (p && p.code ? '[' + p.code + '] ' : '') + body;
+}
+/* 수정 창에서 발주처명 칸이 그 공사의 발주처명과 다를 때 알려 주는 안내(값은 사용자가 고칠 때만 바뀐다) */
+function vendorClientFixHint(x, projects) {
+  if (!x) return '';
+  var code = str(x.code).trim(), name = str(x.name).trim();
+  if (name) {
+    for (var i = 0; i < arr(projects).length; i++) {
+      var p = projects[i];
+      var want = str(p.client).trim() || str(p.projectName).trim();
+      if (!want || want === name) continue;
+      var sameCode = !!code && str(p.code).trim() === code;
+      var sameName = !code && !!name && str(p.projectName).trim() === name;
+      if (!sameCode && !sameName) continue;
+      return '<div class="vx-legacy">이 공사의 발주처명은 <b>' + esc(want) + '</b>입니다. 지금 발주처명 칸에는 다른 값이 들어 있습니다.'
+        + '<span>위 <b>등록 프로젝트에서 선택</b>에서 같은 공사를 고르면 발주처명이 <b>' + esc(want) + '</b>로 바뀝니다. 저장하면 업체 결제 현황 목록에도 그대로 보입니다.</span></div>';
+    }
+  }
+  return '';
 }
 function vendorPickProject(sel) {
   var form = document.getElementById('vendorForm');
   if (!form || !sel || !sel.value) return;
   var parts = sel.value.split('||');
   if (form.elements.code) form.elements.code.value = parts[0] || '';
-  if (form.elements.name) form.elements.name.value = parts[1] || '';
+  if (form.elements.name) form.elements.name.value = parts.slice(1).join('||') || '';
 }
 function saveVendorForm(form) {
   var id = form.getAttribute('data-id');
