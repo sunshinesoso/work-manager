@@ -8636,6 +8636,58 @@ function xlsxRelPath(fromDir, toPath) {
   for (k = i; k < a.length; k += 1) up.push('..');
   return up.concat(b.slice(i)).join('/');
 }
+function xlsxCellCol(ref) {
+  var m = /^([A-Z]+)(\d+)$/.exec(str(ref));
+  if (!m) return 0;
+  var n = 0;
+  for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64);
+  return n;
+}
+/* 한 행 안의 셀을 열 순서로 정렬하고 dimension 을 실제 사용 범위로 고친다.
+   엑셀은 한 행에서 열 번호가 뒤섞인 셀(예: AD 다음 AC)이나 범위를 벗어난 dimension 을
+   복구 대상으로 보고 " Repaired Records: Cell information" 을 남긴다. */
+function xlsxTidySheet(xml) {
+  var out = str(xml).replace(/<row\b[^>]*?\/>|<row\b[^>]*>[\s\S]*?<\/row>/g, function (row) {
+    if (/\/>$/.test(row)) return row;   /* <row ... /> 빈 행은 그대로 */
+    var hm = /^<row\b[^>]*>/.exec(row);
+    if (!hm) return row;
+    var head = hm[0], tail = '</row>';
+    var body = row.slice(head.length, row.length - tail.length);
+    var cells = body.match(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g);
+    if (!cells || cells.length < 2) return row;
+    /* 셀 말고 다른 내용이 섞인 행은 손대지 않는다 */
+    if (body.replace(/<c\b[^>]*?(?:\/>|>[\s\S]*?<\/c>)/g, '').trim()) return row;
+    var cols = [], ok = true;
+    cells.forEach(function (c) {
+      var rm = /\br="([A-Z]+\d+)"/.exec(c);
+      if (!rm) { ok = false; return; }
+      cols.push(xlsxCellCol(rm[1]));
+    });
+    if (!ok) return row;
+    var sorted = true;
+    for (var i = 1; i < cols.length; i++) if (cols[i] < cols[i - 1]) { sorted = false; break; }
+    if (sorted) return row;
+    var pairs = cells.map(function (c, i) { return { c: c, col: cols[i] }; });
+    pairs.sort(function (a, b) { return a.col - b.col; });
+    return head + pairs.map(function (p) { return p.c; }).join('') + tail;
+  });
+  /* dimension: 실제 셀이 있는 범위로 다시 계산 */
+  var maxRow = 0, maxCol = 0, minRow = 0, minCol = 0, m;
+  var re = /<c\b[^>]*?\br="([A-Z]+)(\d+)"/g;
+  while ((m = re.exec(out))) {
+    var col = xlsxCellCol(m[1] + m[2]), rowNo = Number(m[2]);
+    if (!col || !rowNo) continue;
+    if (!minRow || rowNo < minRow) minRow = rowNo;
+    if (!minCol || col < minCol) minCol = col;
+    if (rowNo > maxRow) maxRow = rowNo;
+    if (col > maxCol) maxCol = col;
+  }
+  if (maxRow && maxCol && /<dimension\b[^>]*\/>/.test(out)) {
+    var ref = laborCol(minCol) + minRow + ':' + laborCol(maxCol) + maxRow;
+    out = out.replace(/<dimension\b[^>]*\/>/, '<dimension ref="' + ref + '"/>');
+  }
+  return out;
+}
 function xlsxSanitizePackage(zip) {
   var relPaths = [];
   zip.forEach(function (path) { if (/(^|\/)_rels\/[^\/]+\.rels$/.test(path)) relPaths.push(path); });
@@ -8661,16 +8713,29 @@ function xlsxSanitizePackage(zip) {
       });
       if (out !== item.xml) zip.file(item.path, out);
     });
-    var ct = zip.file('[Content_Types].xml');
-    if (!ct) return zip;
-    return ct.async('string').then(function (xml) {
-      var out = xml.replace(/<Override\b[^>]*?(?:\/>|><\/Override>)/g, function (tag) {
-        var pm = /PartName="([^"]*)"/.exec(tag);
-        if (!pm) return tag;
-        return zip.file(xlsxNormPath(pm[1].replace(/^\/+/, ''))) ? tag : '';
+    /* 워크시트: 행 안의 셀 순서·dimension 을 바로잡는다 */
+    var sheetPaths = [];
+    zip.forEach(function (path) { if (/^xl\/worksheets\/sheet\d+\.xml$/.test(path)) sheetPaths.push(path); });
+    return Promise.all(sheetPaths.map(function (path) {
+      return zip.file(path).async('string').then(function (xml) { return { path: path, xml: xml }; });
+    })).then(function (sheets) {
+      sheets.forEach(function (item) {
+        var fixed = xlsxTidySheet(item.xml);
+        if (fixed !== item.xml) zip.file(item.path, fixed);
       });
-      if (out !== xml) zip.file('[Content_Types].xml', out);
       return zip;
+    }).then(function (z) {
+      var ct = z.file('[Content_Types].xml');
+      if (!ct) return z;
+      return ct.async('string').then(function (xml) {
+        var out = xml.replace(/<Override\b[^>]*?(?:\/>|><\/Override>)/g, function (tag) {
+          var pm = /PartName="([^"]*)"/.exec(tag);
+          if (!pm) return tag;
+          return z.file(xlsxNormPath(pm[1].replace(/^\/+/, ''))) ? tag : '';
+        });
+        if (out !== xml) z.file('[Content_Types].xml', out);
+        return z;
+      });
     });
   });
 }
