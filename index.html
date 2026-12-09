@@ -17067,7 +17067,7 @@ function trvLogoClearConfirm() {
 }
 /* 이미지를 흰 배경 위에 비율 그대로 맞춰 캔버스에 그린 뒤 data URL 로 돌려준다.
    ratio 를 주면 그 비율의 틀에 맞춰(양식의 그림 크기) 만든다. */
-function trvLogoImageDataUrl(src, mime, ratio) {
+function trvLogoImageDataUrl(src, mime, ratio, minW) {
   return new Promise(function (resolve, reject) {
     var img = new Image();
     img.onload = function () {
@@ -17075,7 +17075,7 @@ function trvLogoImageDataUrl(src, mime, ratio) {
       if (!W || !H) { reject(new Error('이미지 크기를 읽지 못했습니다.')); return; }
       var w, h;
       if (ratio > 0) {
-        w = Math.min(TRV_LOGO_MAX_W, Math.max(W, 360));
+        w = Math.min(TRV_LOGO_MAX_W, Math.max(W, minW || 360));
         h = Math.round(w / ratio);
         if (h < 48) { h = 48; w = Math.round(h * ratio); }
       } else {
@@ -17125,24 +17125,65 @@ function logoImportFile(file, kind) {
 }
 function trvLogoImportFile(file) { logoImportFile(file, 'travel'); }
 function laborLogoImportFile(file) { logoImportFile(file, 'labor'); }
-/* 내보내는 순간에만 양식의 로고 자리를 올린 이미지로 바꾼다 (템플릿 XML·rels 는 건드리지 않음). */
+/* ---- 양식의 로고 자리(그림 앵커) ----
+   두 양식 모두 회사 로고 그림이 칸 경계에 걸쳐 있어서, 그림의 흰 배경이 셀의 위·아래·좌·우
+   검은 테두리를 덮고 있었다. 앵커를 '로고가 들어갈 칸' 안쪽(상하좌우 여백 3px)으로 다시 잡아
+   엑셀·바로 인쇄 모두에서 셀 테두리를 가리지 않고 칸 안에 들어가게 한다.
+   · 일용직: A2:E4 — 제목 '공사 출장비 정산서'(A5:R7) 위 머리글 칸
+   · 상용직: A5:N8 — 시행부서(O5) 옆 둘째 칸. 첫째 칸(A1:N4)은 '출장비정산서' 제목 자리
+   열 너비(px)는 엑셀이 양식의 열 너비(문자)를 픽셀로 바꾸는 값이고, 행 높이는 양식에 적힌 pt 값이다. */
+var TRAVEL_LOGO_PAD_PX = 3;
+var TRAVEL_LOGO_BOX_DAILY = { c1: 1, r1: 2, c2: 5, r2: 4, cols: [32, 32, 25, 24, 24], rowPt: 16.7 };
+var TRAVEL_LOGO_BOX_STAFF = { c1: 1, r1: 5, c2: 14, r2: 8, cols: [29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29, 29], rowPt: 15.6 };
+function travelLogoBox(staff) { return staff ? TRAVEL_LOGO_BOX_STAFF : TRAVEL_LOGO_BOX_DAILY; }
+function travelLogoFrame(staff) {
+  var b = travelLogoBox(staff), EMU = 9525, pad = TRAVEL_LOGO_PAD_PX, i;
+  var cw = 0;
+  for (i = 0; i < b.cols.length; i++) cw += b.cols[i];
+  var rh = Math.round(b.rowPt * 12700), rhAll = rh * (b.r2 - b.r1 + 1);
+  var cx = cw * EMU - 2 * pad * EMU, cy = rhAll - 2 * pad * EMU;
+  return {
+    from: { col: b.c1 - 1, colOff: pad * EMU, row: b.r1 - 1, rowOff: pad * EMU },
+    to: { col: b.c2 - 1, colOff: b.cols[b.cols.length - 1] * EMU - pad * EMU, row: b.r2 - 1, rowOff: rh - pad * EMU },
+    cx: cx, cy: cy, ratio: cx / cy
+  };
+}
+/* 양식의 로고 그림 앵커를 '칸 안쪽'으로 옮긴다 (그림 크기는 칸에 맞춘다) */
+function travelLogoDrawingXml(xml, staff) {
+  var f = travelLogoFrame(staff);
+  var m = /<xdr:twoCellAnchor\b[\s\S]*?<\/xdr:twoCellAnchor>/.exec(xml);
+  if (!m) return xml;
+  var a = m[0];
+  if (!/editAs=/.test(a.slice(0, a.indexOf('>')))) a = a.replace('<xdr:twoCellAnchor', '<xdr:twoCellAnchor editAs="oneCell"');
+  a = a.replace(/<xdr:from>[\s\S]*?<\/xdr:from>/,
+    '<xdr:from><xdr:col>' + f.from.col + '</xdr:col><xdr:colOff>' + f.from.colOff + '</xdr:colOff>'
+    + '<xdr:row>' + f.from.row + '</xdr:row><xdr:rowOff>' + f.from.rowOff + '</xdr:rowOff></xdr:from>');
+  a = a.replace(/<xdr:to>[\s\S]*?<\/xdr:to>/,
+    '<xdr:to><xdr:col>' + f.to.col + '</xdr:col><xdr:colOff>' + f.to.colOff + '</xdr:colOff>'
+    + '<xdr:row>' + f.to.row + '</xdr:row><xdr:rowOff>' + f.to.rowOff + '</xdr:rowOff></xdr:to>');
+  /* 양식에 걸린 그림 자르기(srcRect)는 원본 로고 기준이라, 올린 로고가 잘리지 않게 뺀다 */
+  a = a.replace(/<a:srcRect\b[^>]*\/>/g, '');
+  a = a.replace(/<a:xfrm\b[^>]*>[\s\S]*?<\/a:xfrm>/,
+    '<a:xfrm><a:off x="0" y="0"/><a:ext cx="' + f.cx + '" cy="' + f.cy + '"/></a:xfrm>');
+  return xml.slice(0, m.index) + a + xml.slice(m.index + m[0].length);
+}
+/* 내보내는 순간에만 양식의 로고 자리를 올린 이미지로 바꾼다 (템플릿 XML·rels 는 건드리지 않음).
+   로고를 올리지 않았어도 앵커는 칸 안쪽으로 옮긴다 (양식 기본 그림도 테두리를 덮지 않게). */
 function trvLogoApplyToTemplate(zip, staff) {
-  if (!trvLogo) return Promise.resolve(false);
+  var dpath = 'xl/drawings/drawing1.xml';
+  var fixP = zip.file(dpath)
+    ? zip.file(dpath).async('string').then(function (xml) {
+      var out = travelLogoDrawingXml(xml, staff);
+      if (out !== xml) zip.file(dpath, out);
+    })
+    : Promise.resolve();
+  if (!trvLogo) return fixP.then(function () { return false; });
   var path = staff ? 'xl/media/image1.png' : 'xl/media/image1.jpeg';
   var mime = staff ? 'image/png' : 'image/jpeg';
-  var dpath = 'xl/drawings/drawing1.xml';
-  if (!zip.file(path)) return Promise.resolve(false);
-  var ratioP = zip.file(dpath)
-    ? zip.file(dpath).async('string').then(function (xml) {
-      /* 양식에 걸린 그림 자르기(srcRect)는 원본 로고 기준이라, 올린 로고가 잘리지 않게 뺀다 */
-      var out = xml.replace(/<a:srcRect\b[^>]*\/>/g, '');
-      if (out !== xml) zip.file(dpath, out);
-      var m = /<a:ext\s+cx="(\d+)"\s+cy="(\d+)"/.exec(xml);
-      return m ? Number(m[1]) / Number(m[2]) : 0;
-    })
-    : Promise.resolve(0);
-  return ratioP.then(function (ratio) {
-    return trvLogoImageDataUrl(trvLogo.dataUrl, mime, ratio);
+  if (!zip.file(path)) return fixP.then(function () { return false; });
+  return fixP.then(function () {
+    var fr = travelLogoFrame(staff);
+    return trvLogoImageDataUrl(trvLogo.dataUrl, mime, fr.ratio, Math.round(fr.cx / 9525));
   }).then(function (url) {
     var b64 = str(url).split(',')[1];
     if (!b64) return false;
@@ -18765,6 +18806,10 @@ if (document.readyState === 'loading') {
 var PRV = (function () {
   'use strict';
   var EMU = 9525;                 /* 1px = 9525 EMU */
+  /* 인쇄 영역(여백 안쪽) 보다 이만큼(mm) 넓게 잘라 낸다.
+     표의 맨 바깥 테두리는 경계선 위에 반씩 걸쳐 그려져서, 영역과 딱 맞추면 오른쪽·아래 테두리의
+     바깥쪽 반이 잘려 선이 흐려지거나 사라진다. 페이지 여백은 최소 4mm 이므로 0.6mm 늘려도 종이 밖으로 나가지 않는다. */
+  var GUT = 0.6;
 
   /* ---------------- 작은 도구 ---------------- */
   function nv(v, d) { var x = Number(v); return isFinite(x) ? x : d; }
@@ -19727,6 +19772,25 @@ var PRV = (function () {
     if (!rcur.length) rcur = [];
     if (rcur.length || !rowPages.length) rowPages.push(rcur);
     var items = cfg.drawingXml ? parseDrawing(cfg.drawingXml, parseRels(cfg.relsXml), colW, rowH, cfg.logoMap) : [];
+    /* 로고 자리(칸) — 양식 그림 앵커 대신 그 칸 안쪽(여백 3px)에 딱 맞춰 그린다.
+       그림의 흰 배경이 셀 테두리를 덮지 않게 하려는 것으로, 앵커 계산은 엑셀 내보내기와 같다. */
+    if (cfg.logoBox && items.length) {
+      var lb = cfg.logoBox, lpad = TRAVEL_LOGO_PAD_PX, lx0 = 0, ly0 = 0, lx1 = 0, ly1 = 0, q;
+      for (q = pa.c1; q < lb.c1; q++) lx0 += colW(q);
+      lx1 = lx0;
+      for (q = lb.c1; q <= lb.c2; q++) lx1 += colW(q);
+      for (q = pa.r1; q < lb.r1; q++) ly0 += rowH(q);
+      ly1 = ly0;
+      for (q = lb.r1; q <= lb.r2; q++) ly1 += rowH(q);
+      items = items.filter(function (it) { return it.kind !== 'img'; });
+      items.push({
+        kind: 'img', row: lb.r1,
+        x: lx0 + lpad, y: ly0 + lpad,
+        w: Math.max(1, lx1 - lx0 - 2 * lpad), h: Math.max(1, ly1 - ly0 - 2 * lpad),
+        src: cfg.logoMap ? (cfg.logoMap[cfg.logoBox.media] || '') : ''
+      });
+      items = items.filter(function (it) { return it.kind !== 'img' || it.src; });
+    }
     /* 쪽을 줄여 그려도 테두리가 1px 이상으로 보이게 보정 */
     st.boost = 1 / (scale || 1);
     /* 양식에 선이 빠진 자리(공사(현장) 표)를 채운다 — 노무비 대장 1쪽에만 */
@@ -19815,12 +19879,14 @@ var PRV = (function () {
     var titleH = 0, preH = 0, k;
     page.titleRows.forEach(function (r) { titleH += sheet.rowH(r); });
     var firstRow = page.titleRows.length ? page.titleRows[0] : (page.rows[0] || 1);
+    /* 이 쪽의 첫 본문 행 — 그림 좌표(시트 절대값)를 쪽 안 좌표로 옮기는 기준 */
+    var firstDataRow = page.rows[0] || firstRow;
     for (k = sheet.printArea.r1; k < firstRow; k++) preH += sheet.rowH(k);
     function rowTopAbs(r) { var y = 0; for (var q = sheet.printArea.r1; q < r; q++) y += sheet.rowH(q); return y; }
     sheet.items.forEach(function (it) {
       var inTitle = it.row && page.titleRows.indexOf(it.row) >= 0;
       var lx = it.x - page.offsetX;
-      var ly = inTitle ? (it.y - preH) : (titleH + (it.y - rowTopAbs(it.row || (page.rows[0] || 1))));
+      var ly = inTitle ? (it.y - preH) : (titleH + it.y - rowTopAbs(firstDataRow));
       if (lx + it.w < 0 || ly + it.h < 0) return;
       if (lx >= 0 && lx > pageWpx + 2) return;
       if (ly >= 0 && ly > pageHpx + 2) return;
@@ -19843,7 +19909,7 @@ var PRV = (function () {
       var ar = ap.rect;
       var apTitle = page.titleRows.indexOf(ap.row) >= 0;
       var ax = ar.x - page.offsetX;
-      var ay = apTitle ? (ar.y - preH) : (titleH + (ar.y - rowTopAbs(ap.row)));
+      var ay = apTitle ? (ar.y - preH) : (titleH + ar.y - rowTopAbs(firstDataRow));
       if (!(ax + ar.w < 0 || ay + ar.h < 0) && ax < pageWpx + 2 && ay < pageHpx + 2) {
         html.push('<div class="prv-lay" style="left:' + ax.toFixed(1) + 'px;top:' + ay.toFixed(1) + 'px;width:' + ar.w.toFixed(1) + 'px;height:' + ar.h.toFixed(1) + 'px">'
           + approvalTable(ap.cfg, ar, sheet) + '</div>');
@@ -19895,11 +19961,14 @@ var PRV = (function () {
         var xml = staff ? travelStaffFillSheet(p[0], travelExportData(rep)) : travelFillSheet(p[0], travelExportData(rep));
         var names = printNames(p[5], tplSheet);
         var sm = sheetModel(xml);
+        var logoBox = travelLogoBox(staff);
+        logoBox = { c1: logoBox.c1, r1: logoBox.r1, c2: logoBox.c2, r2: logoBox.r2, media: staff ? 'image1.png' : 'image1.jpeg' };
         var sheet = buildSheet({
           xml: xml, stylesXml: p[1], sstXml: p[2], drawingXml: p[3], relsXml: p[4],
           printArea: names.area, printTitles: names.titles,
           logoMap: trvLogo ? (function () { var o = {}; o[staff ? 'image1.png' : 'image1.jpeg'] = trvLogo.dataUrl; return o; })() : {},
           mode: mode || 'fit',
+          logoBox: logoBox,
           orient: sm.page.orient,
           margins: { l: isFinite(sm.page.mL) ? sm.page.mL : 0.39, r: isFinite(sm.page.mR) ? sm.page.mR : 0.39, t: isFinite(sm.page.mT) ? sm.page.mT : 0.35, b: isFinite(sm.page.mB) ? sm.page.mB : 0.39 },
           excelScale: sm.page.scale || 100
@@ -20236,7 +20305,7 @@ var PRV = (function () {
       var availWmm = sh.sheet.availW, availHmm = sh.sheet.availH;
       html.push('<div class="prv-page" id="' + id + '" style="width:' + (wmm * zoom).toFixed(2) + 'mm;height:' + (hmm * zoom).toFixed(2) + 'mm">'
         + '<div class="prv-page-label">' + (pi + 1) + '쪽</div>'
-        + '<div class="prv-sheet" style="left:' + (left * zoom).toFixed(2) + 'mm;top:' + (top * zoom).toFixed(2) + 'mm;width:' + (availWmm * zoom).toFixed(2) + 'mm;height:' + (availHmm * zoom).toFixed(2) + 'mm">'
+        + '<div class="prv-sheet" style="left:' + ((left - GUT) * zoom).toFixed(2) + 'mm;top:' + ((top - GUT) * zoom).toFixed(2) + 'mm;width:' + ((availWmm + 2 * GUT) * zoom).toFixed(2) + 'mm;height:' + ((availHmm + 2 * GUT) * zoom).toFixed(2) + 'mm">'
         + '<div style="transform:scale(' + (sh.sheet.scale * zoom).toFixed(4) + ');transform-origin:0 0;width:' + (availWmm * 96 / 25.4).toFixed(1) + 'px">'
         + renderPage(sh.sheet, pg, id) + '</div></div></div>');
     });
@@ -20330,7 +20399,7 @@ var PRV = (function () {
   }
   function pageHTML(sheet, pg, id) {
     return '<div class="prv-page" id="' + id + '" style="width:' + sheet.paper.w + 'mm;height:' + sheet.paper.h + 'mm">'
-      + '<div class="prv-sheet" style="left:' + (sheet.mL * 25.4) + 'mm;top:' + (sheet.mT * 25.4) + 'mm;width:' + sheet.availW + 'mm;height:' + sheet.availH + 'mm">'
+      + '<div class="prv-sheet" style="left:' + (sheet.mL * 25.4 - GUT) + 'mm;top:' + (sheet.mT * 25.4 - GUT) + 'mm;width:' + (sheet.availW + 2 * GUT) + 'mm;height:' + (sheet.availH + 2 * GUT) + 'mm">'
       + '<div style="transform:scale(' + sheet.scale + ');transform-origin:0 0;width:' + (sheet.availW * 96 / 25.4).toFixed(1) + 'px">'
       + renderPage(sheet, pg, id) + '</div></div></div>';
   }
