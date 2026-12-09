@@ -1622,6 +1622,12 @@ body.prv-open{overflow:hidden}
 .prv-grid td>.cv{overflow:hidden;width:100%;white-space:pre}
 .prv-grid td>.cv.w{white-space:pre-wrap;word-break:break-all}
 .prv-grid td>.cv.ov{overflow:visible}
+/* shrinkToFit — 칸보다 긴 글자는 글자 크기를 줄여 칸 안에 다 들어가게 한다 (스크립트가 크기를 정한다) */
+.prv-grid td>.cv.sh{overflow:hidden;text-overflow:clip}
+/* 가로 정렬을 정하지 않은 숫자 칸 — 엑셀처럼 오른쪽에 붙이되 테두리에 닿지 않게 2px 띄운다 */
+.prv-grid td>.cv.nr{padding-right:2px;box-sizing:border-box}
+/* textRotation=255 — 한 글자씩 세로로 쌓기 */
+.prv-grid td>.cv.vt{width:100%;text-align:center;white-space:pre;line-height:1}
 .prv-lay{position:absolute;pointer-events:none}
 .prv-lay img{display:block;width:100%;height:100%;object-fit:contain}
 .prv-lay-line{background:#000}
@@ -9101,6 +9107,36 @@ function laborPatchNumFmt(xml, id, fromCode, toCode) {
   var re = new RegExp('<numFmt numFmtId="' + id + '" formatCode="' + fromCode.replace(/[.]/g, '\\.') + '"\\s*/>');
   return xml.replace(re, '<numFmt numFmtId="' + id + '" formatCode="' + toCode + '"/>');
 }
+/* 공사(현장) 표의 '금 액 (원)' 머리글만 T:V 로 병합되어 있어 데이터(S:V)보다 왼쪽이 한 칸 좁다.
+   그 틈에 세로선이 하나 더 그어져 보이므로 머리글도 S:V 로 맞춘다.
+   머리글 칸(S4)은 가운데 정렬을 유지하면서 왼쪽 테두리가 있는 서식을 새로 만들어 쓴다
+   (양식의 머리글 서식은 왼쪽 선이 빠져 있어 그대로 옮기면 머리글 왼쪽이 비어 보인다). */
+function laborFixAmountHeader(stylesXml, sheetXml) {
+  var out = { styles: stylesXml, sheet: sheetXml };
+  if (!stylesXml || !sheetXml) return out;
+  if (sheetXml.indexOf('<mergeCell ref="T4:V4"/>') < 0) return out;
+  var baseIdx = laborStyleOf(sheetXml, 'T4'), s4Idx = laborStyleOf(sheetXml, 'S4');
+  if (baseIdx === '' || s4Idx === '') return out;
+  var mx = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stylesXml);
+  if (!mx) return out;
+  var xfs = mx[1].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || [];
+  var baseXf = xfs[+baseIdx] || '', s4Xf = xfs[+s4Idx] || '';
+  var bd = /borderId="(\d+)"/.exec(s4Xf);
+  var tx = laborCellRe('T4').exec(sheetXml);
+  var vv = tx ? /<v>([\s\S]*?)<\/v>/.exec(tx[0]) : null;
+  if (!baseXf || !bd || !tx || !vv) return out;
+  var newXf = baseXf.replace(/borderId="\d+"/, 'borderId="' + bd[1] + '"');
+  var newIdx = xfs.length;
+  var open = /^<cellXfs[^>]*>/.exec(mx[0])[0];
+  out.styles = stylesXml.replace(mx[0], open.replace(/count="\d+"/, 'count="' + (newIdx + 1) + '"') + mx[1] + newXf + '</cellXfs>');
+  var sheet = sheetXml.replace('<mergeCell ref="T4:V4"/>', '<mergeCell ref="S4:V4"/>');
+  sheet = sheet.replace(tx[0], '<c r="T4" s="' + baseIdx + '"/>');
+  var sx = laborCellRe('S4').exec(sheet);
+  if (!sx) return out;
+  sheet = sheet.replace(sx[0], '<c r="S4" s="' + newIdx + '" t="s"><v>' + vv[1] + '</v></c>');
+  out.sheet = sheet;
+  return out;
+}
 /* ---- 엑셀 패키지(OPC) 정리 ----
    엑셀은 관계(_rels/*.rels)가 가리키는 부품이 패키지 안에 없으면
    "내용에 문제가 있습니다. 이 통합 문서의 내용을 최대한 복구하시겠습니까?" 창을 띄운다.
@@ -9389,6 +9425,9 @@ function exportLaborXlsx() {
       /* 공수 표시 서식(0.0)을 0.0##로 바꿔 정수는 1.0, 소수는 1.5·1.375처럼 자릿수대로 보이게 한다.
          (0.###은 정수 1을 '1.'로 보이게 해서 '1.0'이 되도록 0.0##을 쓴다) */
       var styles = laborPatchNumFmt(parts[3], '178', '0.0', '0.0##');
+      /* '금 액 (원)' 머리글 병합·서식도 내보낸 파일에 같이 맞춘다 */
+      var ah = laborFixAmountHeader(styles, s1);
+      styles = ah.styles; s1 = ah.sheet;
       var lastRow = Math.max(15, 4 + data.logs.length);
       wb = wb.replace(/(공사팀 작업일보 상세내역'!\$A\$1:\$F\$)\d+/, '$1' + lastRow);
       wb = wb.replace(/(공사팀 작업일보 상세내역'!\$A\$4:\$G\$)\d+/, '$1' + lastRow);
@@ -18853,6 +18892,25 @@ var PRV = (function () {
   /* ---------------- 표시 형식 ---------------- */
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  /* 엑셀 기본 표시 형식(numFmtId 0~49) — styles.xml 의 numFmts 에는 사용자 지정 서식만 들어 있어서
+     기본 서식(3 = #,##0 등)을 이 표로 채운다. 이게 없으면 금액이 '962500' 처럼 쉼표 없이 나온다. */
+  var BUILTIN_FMT = {
+    0: 'General', 1: '0', 2: '0.00', 3: '#,##0', 4: '#,##0.00', 9: '0%', 10: '0.00%', 11: '0.00E+00',
+    12: '# ?/?', 13: '# ??/??', 14: 'mm-dd-yy', 15: 'd-mmm-yy', 16: 'd-mmm', 17: 'mmm-yy',
+    18: 'h:mm AM/PM', 19: 'h:mm:ss AM/PM', 20: 'h:mm', 21: 'h:mm:ss', 22: 'm/d/yy h:mm',
+    37: '#,##0 ;(#,##0)', 38: '#,##0 ;[Red](#,##0)', 39: '#,##0.00;(#,##0.00)', 40: '#,##0.00;[Red](#,##0.00)',
+    41: '_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-',
+    42: '_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-',
+    43: '_-* #,##0_-;\\-* #,##0_-;_-* "-"_-;_-@_-',
+    44: '_-* #,##0.00_-;\\-* #,##0.00_-;_-* "-"??_-;_-@_-',
+    45: 'mm:ss', 46: '[h]:mm:ss', 47: 'mmss.0', 48: '##0.0E+0', 49: '@'
+  };
+  function numCode(st, id) {
+    if (id === '' || id === null || id === undefined) return '';
+    var c = st.numFmts[id];
+    if (c) return c;
+    return BUILTIN_FMT[+id] || '';
+  }
   function sections(code) {
     var out = [], cur = '', q = false;
     for (var i = 0; i < code.length; i++) {
@@ -18980,14 +19038,18 @@ var PRV = (function () {
 
   /* ---------------- 스타일 ---------------- */
   var BORDER = { thin: [1, 'solid'], hair: [1, 'solid'], dotted: [1, 'dotted'], dashed: [1, 'dashed'], dashDot: [1, 'dashed'], dashDotDot: [1, 'dashed'], medium: [2, 'solid'], mediumDashed: [2, 'dashed'], mediumDashDot: [2, 'dashed'], mediumDashDotDot: [2, 'dashed'], slantDashDot: [2, 'dashed'], thick: [3, 'solid'], double: [3, 'double'] };
-  function borderSide(el) {
+  /* hairline 은 엑셀에서 아주 가는 실선이라 인쇄하면 점선처럼 보인다.
+     노무비 대장처럼 안쪽 칸 구분선이 hair 인 양식은 dotted 로 그려야 종이에서 엑셀과 같아진다. */
+  function borderSide(el, hairDotted) {
     if (!el) return null;
     var st = el.getAttribute('style');
     if (!st || st === 'none') return null;
     var b = BORDER[st] || [1, 'solid'];
+    if (st === 'hair' && hairDotted) b = [1, 'dotted'];
     return { w: b[0], s: b[1], c: colorOf(kid(el, 'color')) || '#000000' };
   }
-  function parseStyles(xml) {
+  function parseStyles(xml, opt) {
+    var hairDotted = !!(opt && opt.hairDotted);
     var out = { numFmts: {}, fonts: [], fills: [], borders: [], xfs: [] };
     var d = doc(xml); if (!d) return out;
     var root = d.documentElement;
@@ -19016,7 +19078,7 @@ var PRV = (function () {
     });
     var bs = kid(root, 'borders');
     if (bs) kids(bs, 'border').forEach(function (b) {
-      out.borders.push({ left: borderSide(kid(b, 'left')), right: borderSide(kid(b, 'right')), top: borderSide(kid(b, 'top')), bottom: borderSide(kid(b, 'bottom')) });
+      out.borders.push({ left: borderSide(kid(b, 'left'), hairDotted), right: borderSide(kid(b, 'right'), hairDotted), top: borderSide(kid(b, 'top'), hairDotted), bottom: borderSide(kid(b, 'bottom'), hairDotted) });
     });
     var baseXfs = [];
     var cxs = kid(root, 'cellStyleXfs');
@@ -19033,6 +19095,7 @@ var PRV = (function () {
         borderId: nv(x.getAttribute('borderId'), base ? base.borderId : 0),
         h: al ? (al.getAttribute('horizontal') || '') : '',
         v: al ? (al.getAttribute('vertical') || '') : '',
+        shrink: al ? (al.getAttribute('shrinkToFit') === '1' || al.getAttribute('shrinkToFit') === 'true') : false,
         wrap: al ? (al.getAttribute('wrapText') === '1' || al.getAttribute('wrapText') === 'true') : false,
         rot: al ? nv(al.getAttribute('textRotation'), 0) : 0,
         indent: al ? nv(al.getAttribute('indent'), 0) : 0
@@ -19718,9 +19781,10 @@ var PRV = (function () {
   }
 
   function buildSheet(cfg) {
-    /* cfg: {xml, stylesXml, sstXml, drawingXml, relsXml, printArea, printTitles, logo, mode, approval} */
+    /* cfg: {xml, stylesXml, sstXml, drawingXml, relsXml, printArea, printTitles, logo, mode, approval,
+             hairDotted, vertRange} */
     var m = sheetModel(cfg.xml);
-    var st = parseStyles(cfg.stylesXml);
+    var st = parseStyles(cfg.stylesXml, { hairDotted: !!cfg.hairDotted });
     var sst = cfg.sstXml ? parseSST(cfg.sstXml) : [];
     var book = new Book(m, sst);
     var pa = cfg.printArea || { c1: 1, r1: 1, c2: Math.max(m.colMax, 1), r2: m.rows.length };
@@ -19795,6 +19859,14 @@ var PRV = (function () {
     st.boost = 1 / (scale || 1);
     /* 양식에 선이 빠진 자리(공사(현장) 표)를 채운다 — 노무비 대장 1쪽에만 */
     st.extra = cfg.gridRepair ? repairGaps(m, st, cfg.gridRepair) : null;
+    /* 한 글자씩 세로로 쌓을 칸 — 업체 약어처럼 칸 폭이 좁은 자리 */
+    st.vertRot = !!cfg.vertRot;
+    st.vert = null;
+    if (cfg.vertRange) {
+      var vr = cfg.vertRange, vm = {};
+      for (var rr = vr.r1; rr <= vr.r2; rr++) for (var cc = vr.c1; cc <= vr.c2; cc++) vm[rr + ':' + cc] = 1;
+      st.vert = vm;
+    }
     /* 결재란 자리 — 양식에 그려진 깨진 결재란 그림은 지우고 그 자리에 설정대로 다시 그린다 */
     var appr = cfg.approval ? approvalPlacement(cfg.drawingXml, colW, rowH) : null;
     if (appr) {
@@ -19923,22 +19995,30 @@ var PRV = (function () {
     var mb = mg ? mergeBorderCss(m, st, mg, sIdx) : '';
     var ex = (st.extra && st.extra[r + ':' + c]) || '';
     mb = mb + ex;
+    var xf = st.xfs[sIdx] || {};
+    /* 세로쓰기 — 노무비 대장처럼 이 시트에서만 textRotation=255 를 한 글자씩 쌓기로 그린다 */
+    var vert = !!(st.vertRot && xf.rot === 255) || !!(st.vert && st.vert[r + ':' + c]);
+    /* 엑셀은 가로 정렬을 정하지 않은 숫자 칸을 오른쪽으로 붙인다 (칸 테두리에 붙지 않게 2px 여백) */
+    var v0 = skipText ? '' : book.val(c, r);
+    var numRight = typeof v0 === 'number' && (!xf.h || xf.h === 'general');
+    if (numRight) mb = mb + (mb && mb.slice(-1) !== ';' ? ';' : '') + 'text-align:right;';
     var cls = ' class="v' + sIdx + '"' + (mb ? ' style="' + mb + '"' : '');
     if (skipText) return cls + '></td>';
-    var v = book.val(c, r);
+    var v = v0;
     if (v === '' || v === null || v === undefined) return cls + '></td>';
-    var xf = st.xfs[sIdx] || {};
-    var code = st.numFmts[xf.numFmtId] || '';
+    var code = numCode(st, xf.numFmtId);
     var txt = fmt(code, v);
     if (txt === '' || txt === null || txt === undefined) return cls + '></td>';
+    if (vert && txt.length > 1) txt = txt.split('').join('\n');
     /* 오른쪽 칸이 비어 있으면 엑셀처럼 글자가 옆 칸 위로 넘쳐 보이게 한다 */
     var spill = false;
-    if (!xf.wrap && !mg) {
+    if (!xf.wrap && !mg && !vert) {
       var nb = book.val(c + 1, r);
       var covered = mergedAt && mergedAt[r + ':' + (c + 1)];
       spill = !covered && (nb === '' || nb === null || nb === undefined);
     }
-    return cls + '><div class="cv' + (spill ? ' ov' : '') + '">' + esct(txt) + '</div></td>';
+    var cvs = 'cv' + (spill ? ' ov' : '') + (xf.shrink || vert ? ' sh' : '') + (vert ? ' vt' : '') + (numRight ? ' nr' : '');
+    return cls + '><div class="' + cvs + '">' + esct(txt) + '</div></td>';
   }
 
   /* ---------------- 문서 만들기 ---------------- */
@@ -20018,6 +20098,9 @@ var PRV = (function () {
         var s1 = laborFillSheet1(p[0], data);
         var s2 = laborFillSheet2(p[1], data);
         var styles = laborPatchNumFmt(p[2], '178', '0.0', '0.0##') || p[2];
+        /* '금 액 (원)' 머리글 병합을 데이터와 맞추고, 왼쪽 선이 있는 서식을 더한다 */
+        var ah = laborFixAmountHeader(styles, s1);
+        styles = ah.styles; s1 = ah.sheet;
         var tplName1 = '공사팀', tplName2 = '공사팀 작업일보 상세내역';
         var n1 = printNames(p[6], tplName1), n2 = printNames(p[6], tplName2);
         var m1 = sheetModel(s1), m2 = sheetModel(s2);
@@ -20025,7 +20108,7 @@ var PRV = (function () {
         var logoMap = ll ? { 'image2.jpeg': ll.dataUrl } : {};
         /* 로고 크기를 '노무비 대장' 제목 높이에 맞춰 다시 잡은 그림 앵커로 그린다 */
         var dwg1 = p[4] ? laborLogoDrawingXml(p[4]) : p[4];
-        var sh1 = buildSheet({ xml: s1, stylesXml: styles, sstXml: p[3], drawingXml: dwg1, relsXml: p[5], printArea: n1.area, printTitles: n1.titles, logoMap: logoMap, mode: mode || 'actual', orient: m1.page.orient, margins: { l: m1.page.mL, r: m1.page.mR, t: m1.page.mT, b: m1.page.mB }, excelScale: m1.page.scale, approval: approvalCfg(), gridRepair: { c1: 6, c2: 40, r1: 4, r2: 16 } });
+        var sh1 = buildSheet({ xml: s1, stylesXml: styles, sstXml: p[3], drawingXml: dwg1, relsXml: p[5], printArea: n1.area, printTitles: n1.titles, logoMap: logoMap, mode: mode || 'actual', orient: m1.page.orient, margins: { l: m1.page.mL, r: m1.page.mR, t: m1.page.mT, b: m1.page.mB }, excelScale: m1.page.scale, approval: approvalCfg(), gridRepair: { c1: 6, c2: 40, r1: 4, r2: 16 }, hairDotted: true, vertRot: true, vertRange: { c1: 15, c2: 16, r1: 5, r2: 15 } });
         var sh2 = buildSheet({ xml: s2, stylesXml: styles, sstXml: p[3], drawingXml: '', relsXml: '', printArea: n2.area, printTitles: n2.titles, logoMap: {}, mode: mode || 'actual', orient: m2.page.orient, margins: { l: m2.page.mL, r: m2.page.mR, t: m2.page.mT, b: m2.page.mB }, excelScale: m2.page.scale });
         return {
           sheets: [
@@ -20254,6 +20337,46 @@ var PRV = (function () {
   }
   function escClose() { close(); }
 
+  /* 칸보다 긴 글자는 글자 크기를 줄여 칸 안에 넣는다 — 엑셀의 shrinkToFit 과 같은 효과.
+     세로로 쌓는 칸(.vt)은 높이·폭에 맞춰, 가로로 쓰는 칸은 폭에 맞춰 줄인다.
+     미리보기와 인쇄(PDF) 모두 같은 화면을 쓰므로 두 곳에서 같은 함수를 부른다. */
+  function fitCells(root) {
+    if (!root || !root.querySelectorAll) return;
+    var list = root.querySelectorAll('.prv-grid td > .cv.sh');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i], td = el.parentNode;
+      if (!td) continue;
+      var vert = el.className.indexOf('vt') >= 0;
+      /* 세로쓰기는 칸 높이가 글자 높이를 따라가므로, 지금 높이가 아니라 양식이 정한 행 높이를 기준으로 줄인다 */
+      var tr = td.parentNode;
+      var rowH = tr ? parseFloat(tr.style.height) : 0;
+      if (!(rowH > 0)) rowH = td.clientHeight;
+      var maxW = Math.max(4, td.clientWidth - 1), maxH = Math.max(4, rowH - (vert ? 2 : 1));
+      el.style.fontSize = '';
+      var fs = parseFloat(getComputedStyle(el).fontSize) || 10, base = fs, k;
+      for (k = 0; k < 6; k++) {
+        var sw = Math.max(1, el.scrollWidth), sh = Math.max(1, el.scrollHeight);
+        /* 세로쓰기(.vt)는 한 글자 폭만 쓰므로 높이만 본다 (div 폭이 칸 폭이라 폭 비교는 늘 넘침) */
+        var over = vert ? (sh > maxH + 0.5) : (sw > maxW + 0.5);
+        if (!over) break;
+        var r = vert ? (maxH / sh) : (maxW / sw);
+        if (!(r > 0) || !isFinite(r)) r = 0.8;
+        fs = Math.max(3.5, fs * Math.min(0.97, r * 0.97));
+        el.style.fontSize = fs.toFixed(2) + 'px';
+        if (fs <= 3.5) break;
+      }
+      /* 줄이고 나면 남는 자리가 생기므로, 들어가는 한도까지 다시 키워 글자가 필요 이상으로 작아지지 않게 한다 */
+      for (k = 0; k < 5 && fs < base; k++) {
+        var up = Math.min(base, fs * 1.08);
+        el.style.fontSize = up.toFixed(2) + 'px';
+        var fits = vert ? (el.scrollHeight <= maxH + 0.5) : (el.scrollWidth <= maxW + 0.5);
+        if (!fits) { el.style.fontSize = fs.toFixed(2) + 'px'; break; }
+        fs = up;
+      }
+      if (fs >= base) el.style.fontSize = '';
+    }
+  }
+
   function paint() {
     var d = state.doc; if (!d) return;
     var stage = document.getElementById('prvStage');
@@ -20310,6 +20433,7 @@ var PRV = (function () {
         + renderPage(sh.sheet, pg, id) + '</div></div></div>');
     });
     stage.innerHTML = html.join('');
+    fitCells(stage);
     document.getElementById('prvSub').textContent = d.sub || '';
     var lbl = document.getElementById('prvPageLbl');
     if (lbl) lbl.textContent = (state.page + 1) + ' / ' + pages.length;
@@ -20378,6 +20502,7 @@ var PRV = (function () {
       s.sheet.pages.forEach(function (pg) { html.push(pageHTML(s.sheet, pg, 'prvdoc')); });
     });
     stage.innerHTML = html.join('');
+    fitCells(stage);
     document.body.classList.add('prv-printing');
     return true;
   }
