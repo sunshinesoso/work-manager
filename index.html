@@ -1382,6 +1382,15 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .ai-panel .ai-check-msg{margin-top:9px}
 .ai-flash{animation:aiFlash 1.9s ease}
 @keyframes aiFlash{0%{box-shadow:0 0 0 0 rgba(37,99,235,.5)}35%{box-shadow:0 0 0 5px rgba(37,99,235,.16)}100%{box-shadow:0 1px 2px rgba(15,30,54,.04)}}
+/* ---------- 설정 화면의 출장비 정산서 회사 로고 카드 (2026-12-09) ---------- */
+.trv-logo-card{grid-column:1 / -1}
+.trv-logo-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:14px}
+.trv-logo-frame{flex:0 0 auto;width:210px;height:84px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden}
+.trv-logo-frame img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.trv-logo-frame.is-empty{flex-direction:column;gap:4px;border-style:dashed;background:#F8FAFC;color:#94A3B8;font-size:11px;font-weight:600}
+.trv-logo-meta{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:12px;color:#64748B}
+.trv-logo-meta b{font-size:13px;color:#0F1E36;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media (max-width:640px){.trv-logo-row{flex-direction:column;align-items:flex-start;gap:12px}.trv-logo-frame{width:100%;max-width:280px}.trv-logo-meta b{white-space:normal}}
 /* ---------- 영수증 팝업 상단: 인식 방식 + 연결 상태 (2026-12-08) ---------- */
 .rcv-ai-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border:1px solid #E6ECF5;border-radius:12px;background:#F8FAFC;padding:8px 12px}
 .rcv-ai-bar .ai-mode-label{flex:0 0 auto}
@@ -3906,6 +3915,7 @@ function viewSettings() {
     + '<div class="set-actions"><button class="btn btn-danger" data-action="reset-data">' + icon('trash', 15) + ' 전체 데이터 초기화</button></div>'
     + '</div>'
     + aiSettingsCard()
+    + travelLogoCard()
     + '</div>'
     + menuVisibilityCard()
     + '<div class="set-card" style="margin-top:16px">'
@@ -11803,12 +11813,15 @@ function exportTravelXlsx(id) {
       zip.file('xl/worksheets/sheet1.xml', s1);
       zip.file('xl/workbook.xml', wb);
       zip.file('docProps/app.xml', app);
-      /* 양식에 남아 있는 끊긴 관계(calcChain 등)를 지워 엑셀 복구 창을 피한다 */
-      return xlsxSanitizePackage(zip).then(function (z) {
-        return z.generateAsync({
-          type: 'blob',
-          compression: 'DEFLATE',
-          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      /* 설정에서 올린 회사 로고를 양식의 로고 자리에 넣는다 (등록하지 않았으면 양식 기본값 그대로) */
+      return trvLogoApplyToTemplate(zip, staff).then(function () {
+        /* 양식에 남아 있는 끊긴 관계(calcChain 등)를 지워 엑셀 복구 창을 피한다 */
+        return xlsxSanitizePackage(zip).then(function (z) {
+          return z.generateAsync({
+            type: 'blob',
+            compression: 'DEFLATE',
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          });
         });
       });
     });
@@ -13985,6 +13998,7 @@ function exportJSON() {
     labor: labor,
     travel: travel,
     travelPeople: travelPeople,
+    travelLogo: trvLogo ? { name: trvLogo.name, dataUrl: trvLogo.dataUrl, w: trvLogo.w, h: trvLogo.h } : null,
     vendorMemo: vendorMemo,
     vendorPayments: vendor.items
   };
@@ -14014,6 +14028,15 @@ function importJSON(file) {
         if (parsed.labor) labor = normalizeLabor(parsed.labor);
         if (parsed.travel) travel = normalizeTravel(parsed.travel);
         if (parsed.travelPeople) { travelPeople = normTravelPeople(parsed.travelPeople); saveTravelPeople(); }
+        /* 백업에 로고가 담겨 있으면 함께 복원한다 (없는 옛 백업이면 지금 것을 그대로 둔다) */
+        if (Object.prototype.hasOwnProperty.call(parsed, 'travelLogo')) {
+          var tl = parsed.travelLogo;
+          trvLogo = null;
+          if (tl && typeof tl === 'object' && /^data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+$/.test(str(tl.dataUrl))) {
+            trvLogo = { dataUrl: str(tl.dataUrl), name: str(tl.name).slice(0, 80), w: Number(tl.w) || 0, h: Number(tl.h) || 0, at: ymd(new Date()) };
+          }
+          trvLogoSave();
+        }
         vendorMemo = { version: 1, items: [] };
         arr(parsed.vendorMemo && parsed.vendorMemo.items).forEach(function (x) {
           var m = vendorMemoNorm(x);
@@ -14054,6 +14077,8 @@ function resetAll() {
       try { window.localStorage.removeItem(TRAVEL_KEY); } catch (e) { }
       travelPeople = travelPeopleDefault();
       try { window.localStorage.removeItem(TRAVEL_PEOPLE_KEY); } catch (e) { }
+      trvLogo = null;
+      try { window.localStorage.removeItem(TRV_LOGO_KEY); } catch (e) { }
       vendorMemo = { version: 1, items: [] };
       try { window.localStorage.removeItem(VENDOR_MEMO_KEY); } catch (e) { }
       ui.travelId = null;
@@ -16637,6 +16662,165 @@ function rcvAiSettingsHTML() {
   return html;
 }
 /* 설정 화면 > 영수증 AI 카드 — API 키·모델명·연결 확인·발급 안내를 모두 여기서 관리한다 */
+/* ---------------- 출장비 정산서 회사 로고 (이 브라우저에만 저장) ---------------
+   공개 코드에는 로고 이미지를 넣지 않는다. 사용자가 설정에서 올린 이미지를
+   localStorage에만 두고, 엑셀을 내보낼 때 양식의 로고 자리에 끼워 넣는다. */
+var TRV_LOGO_KEY = 'construction_work_manager_travel_logo_v1';
+var TRV_LOGO_MAX_W = 900;
+function trvLogoLoad() {
+  var raw = null;
+  try { raw = window.localStorage.getItem(TRV_LOGO_KEY); } catch (e) { raw = null; }
+  if (!raw) return null;
+  var p = null;
+  try { p = JSON.parse(raw); } catch (e) { return null; }
+  if (!p || typeof p !== 'object') return null;
+  var url = str(p.dataUrl);
+  if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) return null;
+  return { dataUrl: url, name: str(p.name).slice(0, 80), w: Number(p.w) || 0, h: Number(p.h) || 0, at: str(p.at) };
+}
+var trvLogo = trvLogoLoad();
+function trvLogoSave() {
+  try {
+    if (trvLogo) window.localStorage.setItem(TRV_LOGO_KEY, JSON.stringify(trvLogo));
+    else window.localStorage.removeItem(TRV_LOGO_KEY);
+    return true;
+  } catch (e) {
+    toast('로고를 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.', 'alert');
+    return false;
+  }
+}
+function trvLogoKb(url) { return Math.max(1, Math.round(str(url).length * 3 / 4 / 1024)); }
+function travelLogoCard() {
+  var has = !!trvLogo;
+  var html = '<div class="set-card trv-logo-card" id="travelLogoCard">'
+    + '<h3>' + icon('building', 17) + ' 출장비 정산서 회사 로고</h3>'
+    + '<p class="set-desc">엑셀로 내보내는 <b>출장비 정산서(일용직·상용직)</b>의 왼쪽 위 로고 자리에 들어갈 이미지입니다. 여기서 한 번만 올려 두면 두 양식 모두에 들어갑니다.</p>'
+    + '<div class="trv-logo-row">';
+  if (has) {
+    html += '<div class="trv-logo-frame"><img src="' + trvLogo.dataUrl + '" alt="등록된 회사 로고"></div>'
+      + '<div class="trv-logo-meta"><b>' + esc(trvLogo.name || '회사 로고') + '</b>'
+      + '<span>' + (trvLogo.w && trvLogo.h ? trvLogo.w + '×' + trvLogo.h + 'px · ' : '') + trvLogoKb(trvLogo.dataUrl) + 'KB</span>'
+      + '<span>이 브라우저에만 저장됨' + (trvLogo.at ? ' · 등록 ' + esc(trvLogo.at) : '') + '</span></div>';
+  } else {
+    html += '<div class="trv-logo-frame is-empty">' + icon('building', 22) + '<span>등록된 로고 없음</span></div>'
+      + '<div class="trv-logo-meta"><b>아직 로고를 올리지 않았습니다</b>'
+      + '<span>올리지 않으면 양식의 로고 자리가 빈칸으로 나옵니다.</span></div>';
+  }
+  html += '</div><div class="set-actions">';
+  if (has) {
+    html += '<button class="btn btn-ghost" data-action="travel-logo-pick">' + icon('upload', 15) + ' 다른 이미지로 바꾸기</button>'
+      + '<button class="btn btn-danger" data-action="travel-logo-clear">' + icon('trash', 15) + ' 로고 삭제</button>';
+  } else {
+    html += '<button class="btn btn-primary" data-action="travel-logo-pick">' + icon('upload', 15) + ' 로고 이미지 올리기</button>';
+  }
+  html += '</div>'
+    + '<input type="file" id="travelLogoFile" accept="image/png,image/jpeg,image/webp,image/*" hidden>'
+    + '<p class="note" style="margin:12px 0 0;line-height:1.8">'
+    + '· 올린 로고는 <b>이 브라우저(localStorage)에만</b> 저장되고 어디로도 보내지 않습니다. PC·폰에서는 그 기기에서 한 번씩 올려 주세요.<br>'
+    + '· 일용직·상용직 엑셀 모두 왼쪽 위 로고 자리에 자동으로 들어갑니다.<br>'
+    + '· JPG·PNG 이미지면 되고 가로 300px 이상이면 선명합니다. 큰 사진은 자동으로 줄여 저장합니다.<br>'
+    + '· JSON 백업에 함께 담기므로 새 기기에서 백업을 불러오면 로고도 같이 복원됩니다.</p>'
+    + '</div>';
+  return html;
+}
+function trvLogoPick() {
+  var fi = document.getElementById('travelLogoFile');
+  if (fi) fi.click();
+}
+function trvLogoClearConfirm() {
+  openConfirm({
+    title: '회사 로고 삭제',
+    message: '등록한 로고를 지웁니다.\n지우면 엑셀 양식의 로고 자리가 빈칸으로 나옵니다.',
+    confirmLabel: '삭제', danger: true,
+    onConfirm: function () {
+      trvLogo = null;
+      trvLogoSave();
+      render();
+      toast('회사 로고를 삭제했습니다.');
+    }
+  });
+}
+/* 이미지를 흰 배경 위에 비율 그대로 맞춰 캔버스에 그린 뒤 data URL 로 돌려준다.
+   ratio 를 주면 그 비율의 틀에 맞춰(양식의 그림 크기) 만든다. */
+function trvLogoImageDataUrl(src, mime, ratio) {
+  return new Promise(function (resolve, reject) {
+    var img = new Image();
+    img.onload = function () {
+      var W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+      if (!W || !H) { reject(new Error('이미지 크기를 읽지 못했습니다.')); return; }
+      var w, h;
+      if (ratio > 0) {
+        w = Math.min(TRV_LOGO_MAX_W, Math.max(W, 360));
+        h = Math.round(w / ratio);
+        if (h < 48) { h = 48; w = Math.round(h * ratio); }
+      } else {
+        w = Math.min(TRV_LOGO_MAX_W, W);
+        h = Math.max(1, Math.round(H * (w / W)));
+      }
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var g = c.getContext('2d');
+      g.fillStyle = '#FFFFFF';
+      g.fillRect(0, 0, w, h);
+      var s = Math.min(w / W, h / H);
+      var dw = W * s, dh = H * s;
+      g.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      try { resolve(c.toDataURL(mime || 'image/png', 0.95)); } catch (e) { reject(e); }
+    };
+    img.onerror = function () { reject(new Error('이미지를 열지 못했습니다.')); };
+    img.src = src;
+  });
+}
+function trvLogoImportFile(file) {
+  if (!file) return;
+  if (!/^image\//.test(str(file.type))) { toast('이미지 파일(JPG·PNG)만 올릴 수 있습니다.', 'alert'); return; }
+  if (file.size > 15 * 1024 * 1024) { toast('이미지가 너무 큽니다. 15MB 이하 파일을 올려 주세요.', 'alert'); return; }
+  var reader = new FileReader();
+  reader.onload = function () {
+    trvLogoImageDataUrl(str(reader.result), 'image/png', 0).then(function (url) {
+      var img = new Image();
+      img.onload = function () {
+        trvLogo = { dataUrl: url, name: str(file.name).slice(0, 80), w: img.naturalWidth || 0, h: img.naturalHeight || 0, at: ymd(new Date()) };
+        if (!trvLogoSave()) return;
+        render();
+        toast('회사 로고를 등록했습니다. 출장비 정산서 엑셀 왼쪽 위에 들어갑니다.');
+      };
+      img.onerror = function () { toast('이미지를 읽지 못했습니다. 다른 파일로 해 보세요.', 'alert'); };
+      img.src = url;
+    }).catch(function () {
+      toast('이미지를 읽지 못했습니다. 다른 파일로 해 보세요.', 'alert');
+    });
+  };
+  reader.onerror = function () { toast('파일을 읽지 못했습니다.', 'alert'); };
+  reader.readAsDataURL(file);
+}
+/* 내보내는 순간에만 양식의 로고 자리를 올린 이미지로 바꾼다 (템플릿 XML·rels 는 건드리지 않음). */
+function trvLogoApplyToTemplate(zip, staff) {
+  if (!trvLogo) return Promise.resolve(false);
+  var path = staff ? 'xl/media/image1.png' : 'xl/media/image1.jpeg';
+  var mime = staff ? 'image/png' : 'image/jpeg';
+  var dpath = 'xl/drawings/drawing1.xml';
+  if (!zip.file(path)) return Promise.resolve(false);
+  var ratioP = zip.file(dpath)
+    ? zip.file(dpath).async('string').then(function (xml) {
+      /* 양식에 걸린 그림 자르기(srcRect)는 원본 로고 기준이라, 올린 로고가 잘리지 않게 뺀다 */
+      var out = xml.replace(/<a:srcRect\b[^>]*\/>/g, '');
+      if (out !== xml) zip.file(dpath, out);
+      var m = /<a:ext\s+cx="(\d+)"\s+cy="(\d+)"/.exec(xml);
+      return m ? Number(m[1]) / Number(m[2]) : 0;
+    })
+    : Promise.resolve(0);
+  return ratioP.then(function (ratio) {
+    return trvLogoImageDataUrl(trvLogo.dataUrl, mime, ratio);
+  }).then(function (url) {
+    var b64 = str(url).split(',')[1];
+    if (!b64) return false;
+    zip.file(path, b64, { base64: true, createFolders: false });
+    return true;
+  }).catch(function () {
+    return false;
+  });
+}
 function aiSettingsCard() {
   var gem = aiIsGemini();
   var note = gem ? 'PC를 켜 두지 않아도 구글 서버에서 바로 읽습니다 (기본값)' : '인터넷 없이 이 PC 안에서 읽습니다';
@@ -17360,6 +17544,8 @@ document.addEventListener('click', function (e) {
     case 'travel-person-del': travelPersonDelete(id); break;
     case 'travel-person-list': trvPersonManualOn(false); break;
     case 'travel-people-reset': travelPeopleReset(); break;
+    case 'travel-logo-pick': trvLogoPick(); break;
+    case 'travel-logo-clear': trvLogoClearConfirm(); break;
     case 'export-json': exportJSON(); break;
     case 'import-json': {
       var fi = document.getElementById('importFile');
@@ -17403,6 +17589,11 @@ document.addEventListener('change', function (e) {
   if (el.name === 'approvalDate') { paintVendorLink(el.form); return; }
   if (el.id === 'importFile') {
     if (el.files && el.files[0]) importJSON(el.files[0]);
+    el.value = '';
+    return;
+  }
+  if (el.id === 'travelLogoFile') {
+    if (el.files && el.files[0]) trvLogoImportFile(el.files[0]);
     el.value = '';
     return;
   }
