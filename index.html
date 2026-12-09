@@ -4729,6 +4729,8 @@ function saveTaskForm(form) {
     approval: approvalFromForm(form),
     vendorLink: normVendorLink({ id: fv(form, 'vendorLinkId'), amount: fv(form, 'vendorBillAmount') })
   };
+  /* 관리팀 전달로 저장하면 업무를 완료로 마무리한다(완료일 기록·반복 업무 다음 회차 생성은 아래 흐름 그대로) */
+  if (payload.approval && payload.approval.stage === 'handoff') payload.status = 'done';
   if (id) {
     var t = prev;
     if (!t) { closeModal(); render(); return; }
@@ -17344,9 +17346,12 @@ document.addEventListener('click', function (e) {
       var apKey = el.getAttribute('data-stage') || 'none';
       if (!APPROVAL_BADGE[apKey]) apKey = 'none';
       if (apHid) apHid.value = apKey;
-      /* 단계를 고르면 전달일을 비워 두지 않고 오늘로 채운다(직접 적은 날짜는 그대로) */
+      /* 결재선 단계를 누르면 전달일을 그날(오늘) 날짜로 맞춘다 — 이전 날짜가 적혀 있어도 오늘로 덮어쓴다 */
       var apDate = apForm.elements.approvalDate;
-      if (apDate && apKey !== 'none' && !isISODate(apDate.value)) apDate.value = todayISO();
+      if (apDate && apKey !== 'none') apDate.value = todayISO();
+      /* 관리팀 전달을 누르면 업무 상태를 바로 완료로 바꾼다(화면에서도 완료로 보인다) */
+      var apStatus = apForm.elements.status;
+      if (apStatus && apKey === 'handoff') apStatus.value = 'done';
       applyApprovalUI(apForm);
       break;
     }
