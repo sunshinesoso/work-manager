@@ -19782,8 +19782,14 @@ var PRV = (function () {
 
   function buildSheet(cfg) {
     /* cfg: {xml, stylesXml, sstXml, drawingXml, relsXml, printArea, printTitles, logo, mode, approval,
-             hairDotted, vertRange} */
+             hairDotted, vertRot, vertRange, addMerges, blankRange} */
     var m = sheetModel(cfg.xml);
+    /* 인쇄에서만 쓰는 병합 — 엑셀은 오른쪽 빈 칸 위로 글자가 넘치지만 화면 표는 칸 단위로 잘리므로,
+       하단 비고·안내 문구처럼 끝까지 보여야 하는 줄만 그 줄 폭 전체를 병합한다 */
+    if (cfg.addMerges) cfg.addMerges.forEach(function (ref) {
+      var rg = rangeOf(ref);
+      if (rg) m.merges.push(rg);
+    });
     var st = parseStyles(cfg.stylesXml, { hairDotted: !!cfg.hairDotted });
     var sst = cfg.sstXml ? parseSST(cfg.sstXml) : [];
     var book = new Book(m, sst);
@@ -19866,6 +19872,13 @@ var PRV = (function () {
       var vr = cfg.vertRange, vm = {};
       for (var rr = vr.r1; rr <= vr.r2; rr++) for (var cc = vr.c1; cc <= vr.c2; cc++) vm[rr + ':' + cc] = 1;
       st.vert = vm;
+    }
+    /* 값 없이 칸만 남길 자리 — 양식 뒤에 붙은 계산용 보조 열처럼 표 밖으로 숫자가 새어 나오면 안 되는 칸 */
+    st.blank = null;
+    if (cfg.blankRange) {
+      var br2 = cfg.blankRange, bm = {};
+      for (var br3 = br2.r1; br3 <= br2.r2; br3++) for (var bc2 = br2.c1; bc2 <= br2.c2; bc2++) bm[br3 + ':' + bc2] = 1;
+      st.blank = bm;
     }
     /* 결재란 자리 — 양식에 그려진 깨진 결재란 그림은 지우고 그 자리에 설정대로 다시 그린다 */
     var appr = cfg.approval ? approvalPlacement(cfg.drawingXml, colW, rowH) : null;
@@ -20003,7 +20016,7 @@ var PRV = (function () {
     var numRight = typeof v0 === 'number' && (!xf.h || xf.h === 'general');
     if (numRight) mb = mb + (mb && mb.slice(-1) !== ';' ? ';' : '') + 'text-align:right;';
     var cls = ' class="v' + sIdx + '"' + (mb ? ' style="' + mb + '"' : '');
-    if (skipText) return cls + '></td>';
+    if (skipText || (st.blank && st.blank[r + ':' + c])) return cls + '></td>';
     var v = v0;
     if (v === '' || v === null || v === undefined) return cls + '></td>';
     var code = numCode(st, xf.numFmtId);
@@ -20108,7 +20121,12 @@ var PRV = (function () {
         var logoMap = ll ? { 'image2.jpeg': ll.dataUrl } : {};
         /* 로고 크기를 '노무비 대장' 제목 높이에 맞춰 다시 잡은 그림 앵커로 그린다 */
         var dwg1 = p[4] ? laborLogoDrawingXml(p[4]) : p[4];
-        var sh1 = buildSheet({ xml: s1, stylesXml: styles, sstXml: p[3], drawingXml: dwg1, relsXml: p[5], printArea: n1.area, printTitles: n1.titles, logoMap: logoMap, mode: mode || 'actual', orient: m1.page.orient, margins: { l: m1.page.mL, r: m1.page.mR, t: m1.page.mT, b: m1.page.mB }, excelScale: m1.page.scale, approval: approvalCfg(), gridRepair: { c1: 6, c2: 40, r1: 4, r2: 16 }, hairDotted: true, vertRot: true, vertRange: { c1: 15, c2: 16, r1: 5, r2: 15 } });
+        var sh1 = buildSheet({ xml: s1, stylesXml: styles, sstXml: p[3], drawingXml: dwg1, relsXml: p[5], printArea: n1.area, printTitles: n1.titles, logoMap: logoMap, mode: mode || 'actual', orient: m1.page.orient, margins: { l: m1.page.mL, r: m1.page.mR, t: m1.page.mT, b: m1.page.mB }, excelScale: m1.page.scale, approval: approvalCfg(), gridRepair: { c1: 6, c2: 40, r1: 4, r2: 16 }, hairDotted: true, vertRot: true,
+          /* 비고·안내 두 줄은 오른쪽 빈 칸 위로 넘쳐야 끝까지 보인다 — 그 줄만 폭 전체를 병합 */
+          addMerges: ['AA79:AQ79', 'M80:AQ80', 'M81:AQ81'],
+          /* 상단 공사표의 '약어'는 가로로 (세로쓰기는 하단 출근현황 일별 칸만) */
+          /* BR열은 양식 뒤에 붙은 계산용 보조 열 — 표 오른쪽 밖으로 숫자가 새어 나오지 않게 값만 지운다 */
+          blankRange: { c1: 70, c2: 70, r1: 21, r2: 82 } });
         var sh2 = buildSheet({ xml: s2, stylesXml: styles, sstXml: p[3], drawingXml: '', relsXml: '', printArea: n2.area, printTitles: n2.titles, logoMap: {}, mode: mode || 'actual', orient: m2.page.orient, margins: { l: m2.page.mL, r: m2.page.mR, t: m2.page.mT, b: m2.page.mB }, excelScale: m2.page.scale });
         return {
           sheets: [
