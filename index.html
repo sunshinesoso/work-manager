@@ -11101,7 +11101,8 @@ function travelPeopleReset() {
 
 /* ---------------- 엔터키로 다음 칸 이동 (엑셀처럼) ---------------- */
 /* 편집 카드 안의 입력칸을 화면 순서대로 모은다 */
-function trvFieldSelector(el) {
+/* 칸 하나가 가진 고유 선택자(attributes 그대로) */
+function trvSelectorOf(el) {
   if (!el || !el.getAttribute) return '';
   var i = str(el.getAttribute('data-i'));
   var key = function (name) {
@@ -11115,6 +11116,17 @@ function trvFieldSelector(el) {
   if (key('data-trv-row-field')) return '[data-trv-row-field="' + key('data-trv-row-field') + '"][data-i="' + i + '"]';
   return '';
 }
+/* 검색형으로 바뀐 <select> 는 화면에서 숨고 .ss-input 이 그 자리에 보인다.
+   .ss-input 을 가리키면 값을 담은 <select> 의 선택자를 돌려줘 같은 칸으로 다룬다. */
+function trvFieldSelector(el) {
+  if (!el || !el.getAttribute) return '';
+  var s = trvSelectorOf(el);
+  if (s) return s;
+  var sel = el._ss && el._ss.select;
+  if (sel && !el._ss.fill) return trvSelectorOf(sel);
+  return '';
+}
+/* Enter 이동에 쓸 칸을 찾을 때는 숨은 select 쪽만 센다(보이는 .ss-input 은 같은 칸) */
 function trvEnterFields() {
   var card = document.querySelector('.trv-editor');
   if (!card) return [];
@@ -11123,6 +11135,7 @@ function trvEnterFields() {
   for (var i = 0; i < all.length; i++) {
     var el = all[i];
     if (el.disabled || el.type === 'hidden' || el.type === 'file') continue;
+    if (el.classList && el.classList.contains('ss-input')) continue;
     if (!trvFieldSelector(el)) continue;
     out.push(el);
   }
@@ -11132,8 +11145,15 @@ function trvEnterFields() {
 function trvFocusSelector(sel) {
   if (!sel) return;
   setTimeout(function () {
-    var el = document.querySelector('.trv-editor') && document.querySelector('.trv-editor').querySelector(sel);
+    var card = document.querySelector('.trv-editor');
+    if (!card) return;
+    var el = card.querySelector(sel);
     if (!el) return;
+    /* 검색형 select 는 숨겨져 있으니 같은 .ss 안의 검색 입력창에 포커스를 준다 */
+    if ((el.tagName || '').toUpperCase() === 'SELECT' && el.classList && el.classList.contains('ss-native')) {
+      var vis = el.parentNode ? el.parentNode.querySelector('.ss-input') : null;
+      if (vis) el = vis;
+    }
     try { el.focus(); } catch (e) {}
     if (el.tagName === 'INPUT' && el.type === 'text') { try { el.select(); } catch (e2) {} }
     try { el.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e3) {}
@@ -11143,6 +11163,8 @@ function trvFocusSelector(sel) {
 function trvCommitBeforeEnter(el) {
   var rep = travelCur();
   if (!rep || !el.getAttribute) return;
+  /* 검색형 칸이면 값을 담은 select 로 확정한다(입력 중인 글자는 확정하지 않는다) */
+  if (el._ss && el._ss.select && !el._ss.fill) el = el._ss.select;
   var v = el.value;
   var t = el.getAttribute('data-trv');
   if (t === 'person' && (el.tagName || '').toUpperCase() === 'SELECT') { trvPersonPick(v); return; }
@@ -11164,6 +11186,50 @@ function trvCommitBeforeEnter(el) {
     if (!same) travelSetRowField(ri, rf, v);
   }
 }
+/* Enter 뒤에 갈 곳을 '지금 화면' 기준으로 미리 계산한다.
+   값 확정·다시 그리기 전에 계산해야 칸 순서가 어긋나지 않는다. */
+function trvEnterTarget(el) {
+  var rep = travelCur();
+  if (!rep || !el || !el.getAttribute) return null;
+  var staff = travIsStaff(rep);
+  var rf = el.getAttribute('data-trv-row-field');
+  var ri = rf ? Number(el.getAttribute('data-i')) : -1;
+  var lastCell = ri >= 0 && ((staff && rf === 'note') || (!staff && rf === 'people'));
+  var firstKey = travAmounts(rep)[0].key;
+  if (lastCell) {
+    if (ri >= rep.rows.length - 1) {
+      if (rep.rows.length >= travMaxRows(rep)) return { full: true };
+      return { addRow: true, firstKey: firstKey };
+    }
+    return { sel: '[data-trv-row-field="' + firstKey + '"][data-i="' + (ri + 1) + '"]' };
+  }
+  var list = trvEnterFields();
+  var idx = -1;
+  for (var i = 0; i < list.length; i++) { if (list[i] === el) { idx = i; break; } }
+  if (idx < 0) return null;
+  if (idx + 1 >= list.length) return null;
+  var nextSel = trvFieldSelector(list[idx + 1]);
+  if (!nextSel) return null;
+  return { sel: nextSel };
+}
+/* 계산해 둔 곳으로 실제로 포커스(또는 다음 날 행 추가)를 옮긴다 */
+function trvApplyEnterTarget(t) {
+  if (!t) return false;
+  if (t.full) {
+    var cur = travelCur();
+    toast('정산 내역은 ' + travelTypeLabel(cur) + ' 양식 기준 ' + travMaxRows(cur) + '행까지 넣을 수 있습니다.', 'alert');
+    return true;
+  }
+  if (t.addRow) {
+    travelAddRow(true);
+    var after = travelCur();
+    var n = after ? after.rows.length : 0;
+    trvFocusSelector('[data-trv-row-field="' + t.firstKey + '"][data-i="' + (n - 1) + '"]');
+    return true;
+  }
+  trvFocusSelector(t.sel);
+  return true;
+}
 /* 키보드 Enter 한 번 처리. 처리했으면 true */
 function trvEnterMove(e) {
   var el = e.target;
@@ -11171,42 +11237,15 @@ function trvEnterMove(e) {
   var tag = (el.tagName || '').toUpperCase();
   if ((tag !== 'INPUT' && tag !== 'SELECT') || el.disabled) return false;
   if (!el.closest || !el.closest('.trv-editor')) return false;
-  if (!trvFieldSelector(el)) return false;
-  var rep = travelCur();
-  if (!rep) return false;
-  var staff = travIsStaff(rep);
-  var rf = el.getAttribute('data-trv-row-field');
-  var ri = rf ? Number(el.getAttribute('data-i')) : -1;
-  var lastCell = ri >= 0 && ((staff && rf === 'note') || (!staff && rf === 'people'));
-  var firstKey = travAmounts(rep)[0].key;
-  var personCustom = tag === 'SELECT' && el.getAttribute('data-trv') === 'person' && el.value === '__custom__';
-  var list = null, idx = -1, nextSel = '';
-  if (!lastCell) {
-    list = trvEnterFields();
-    for (var i = 0; i < list.length; i++) { if (list[i] === el) { idx = i; break; } }
-    if (idx < 0) return false;
-    if (idx + 1 < list.length) nextSel = trvFieldSelector(list[idx + 1]);
-  }
+  /* 검색형 칸(.ss-input)은 값을 담은 select 기준으로 본다 */
+  var base = (el._ss && el._ss.select && !el._ss.fill) ? el._ss.select : el;
+  if (!trvFieldSelector(base)) return false;
+  if (!travelCur()) return false;
+  var target = trvEnterTarget(base);
+  if (!target) return false;
   e.preventDefault();
   trvCommitBeforeEnter(el);
-  if (!lastCell) {
-    trvFocusSelector(personCustom ? '[data-trv="person"]' : nextSel);
-    return true;
-  }
-  var cur = travelCur();
-  var rows = cur ? cur.rows : [];
-  if (ri >= rows.length - 1) {
-    if (rows.length >= travMaxRows(cur)) {
-      toast('정산 내역은 ' + travelTypeLabel(cur) + ' 양식 기준 ' + travMaxRows(cur) + '행까지 넣을 수 있습니다.', 'alert');
-      return true;
-    }
-    travelAddRow(true);
-    var after = travelCur();
-    trvFocusSelector('[data-trv-row-field="' + firstKey + '"][data-i="' + (after.rows.length - 1) + '"]');
-    return true;
-  }
-  trvFocusSelector('[data-trv-row-field="' + firstKey + '"][data-i="' + (ri + 1) + '"]');
-  return true;
+  return trvApplyEnterTarget(target);
 }
 
 /* ---------------- 정산서에 직접 입력한 프로젝트를 프로젝트 관리에 자동 등록 ---------------- */
@@ -17719,10 +17758,17 @@ document.addEventListener('keydown', function (e) {
     return;
   }
   if (e.key === 'Enter') {
-    if (!open) return;
+    /* 출장비 편집 카드의 검색형 칸은 목록을 고른 뒤 Enter 로 다음 칸까지 넘어간다 */
+    var trvIn = !st.fill && st.input.closest && st.input.closest('.trv-editor');
+    if (!open) {
+      if (trvIn) trvEnterMove(e);
+      return;
+    }
     e.preventDefault(); e.stopPropagation();
     var items = st.panel.querySelectorAll('.ss-item');
-    if (!items.length) return;
+    /* 고를 항목이 없어도 다음 칸으로는 넘어간다(목록을 다시 그리기 전에 미리 계산) */
+    var trvTarget = trvIn ? trvEnterTarget(st.select) : null;
+    if (!items.length) { if (trvIn) trvEnterMove(e); return; }
     var idx = st.active;
     /* 검색어 없이 Enter 면 지금 골라둔 항목을 그대로 둔다(처음 항목=선택 안 함을 고르지 않게) */
     if (idx < 0 && !ssKey(st.query)) {
@@ -17731,6 +17777,7 @@ document.addEventListener('keydown', function (e) {
     }
     if (idx < 0 || idx >= items.length) idx = 0;
     ssChoose(st, items[idx].getAttribute('data-v'));
+    if (trvIn) trvApplyEnterTarget(trvTarget);
     return;
   }
   if (e.key === 'Escape') {
