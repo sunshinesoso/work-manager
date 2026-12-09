@@ -1562,6 +1562,146 @@ select.ss-native{display:none!important}
   .qf{height:34px;padding:0 11px;font-size:12.3px}
   .qf-hint{display:none}
 }
+/* ============================================================
+   바로 인쇄 — 엑셀 양식 그대로 인쇄 미리보기 (2026-12-09 시안)
+   ============================================================ */
+/* 정산서 유형 토글 (작성 화면 머리) */
+.trv-type-seg{display:inline-flex;background:#EDF2F9;border:1px solid #E2EAF5;border-radius:10px;padding:2.5px;gap:2px;margin:0}
+/* 작성 화면 위 내비게이션 줄(< 목록 · 출장비 정산서 / 성명) 오른쪽 끝에 유형 토글 */
+.labor-edit-nav .trv-type-seg-wrap{margin-left:auto;display:inline-flex;align-items:center}
+@media (max-width:720px){.labor-edit-nav .trv-type-seg-wrap{margin-left:0;width:100%}.labor-edit-nav .trv-type-seg-wrap .trv-type-seg{width:100%}.labor-edit-nav .trv-type-seg-wrap .trv-type-seg button{flex:1;justify-content:center}}
+/* 설정 › 회사 로고 두 칸(출장비 / 노무비 대장) */
+.logo-slots{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.logo-slot{border:1px solid #E6EDF7;border-radius:14px;background:#FBFDFF;padding:13px 14px}
+.logo-slot-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.logo-slot-head b{font-size:13px;color:#0F1E36;letter-spacing:-.2px}
+.logo-slot-head span{font-size:11.5px;color:#8896AC;font-weight:600}
+.logo-slot-head .tag{font-size:10.5px;font-weight:800;color:#2563EB;background:#EAF1FE;border-radius:20px;padding:2px 8px}
+.logo-slot-head .tag.labor{color:#0F766E;background:#E6F7F4}
+.logo-slot .trv-logo-row{margin-top:0}
+.logo-slot .trv-logo-frame{width:250px;height:76px}
+.logo-slot .set-actions{margin-top:11px}
+.logo-slot .slot-hint{margin:9px 0 0;font-size:11.5px;line-height:1.6;color:#8494AA}
+.logo-slot .slot-hint b{color:#2563EB}
+.trv-type-seg button{border:0;background:transparent;font-family:inherit;font-size:11.5px;font-weight:800;color:#64748B;padding:5px 11px 5px 9px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;letter-spacing:-.2px;transition:background .12s,color .12s}
+.trv-type-seg button .dot{width:6px;height:6px;border-radius:50%;background:#94A3B8;flex:none}
+.trv-type-seg button.staff .dot{background:#A78BFA}
+.trv-type-seg button:hover{color:#334155}
+.trv-type-seg button.on{background:#fff;color:#1D4ED8;box-shadow:0 1px 4px rgba(29,78,216,.2)}
+.trv-type-seg button.on .dot{background:#2563EB}
+.trv-type-seg button.staff.on{color:#6D28D9;box-shadow:0 1px 4px rgba(109,40,217,.2)}
+.trv-type-seg button.staff.on .dot{background:#7C3AED}
+body.prv-open{overflow:hidden}
+.prv-wrap{position:fixed;inset:0;z-index:95;background:rgba(11,21,38,.66);display:flex;flex-direction:column;animation:prvFade .16s ease-out}
+@keyframes prvFade{from{opacity:0}to{opacity:1}}
+.prv{flex:1;min-height:0;margin:20px auto;width:min(1220px,calc(100vw - 36px));background:#F2F6FB;border-radius:18px;box-shadow:0 30px 70px rgba(8,18,34,.46);display:flex;flex-direction:column;overflow:hidden}
+.prv-bar{display:flex;align-items:center;gap:13px;padding:13px 16px;background:#fff;border-bottom:1px solid #E7EEF7}
+.prv-ic{width:40px;height:40px;border-radius:12px;background:#EAF1FE;color:#2563EB;display:grid;place-items:center;flex:none}
+.prv-title b{display:block;font-size:15.5px;letter-spacing:-.3px;color:#101F35}
+.prv-title span{display:block;font-size:12px;color:#7B8AA2;margin-top:2px}
+.prv-bar-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.prv-opts{display:flex;gap:7px;align-items:center;margin-left:10px}
+.prv-opt{display:flex;align-items:center;gap:6px;font-size:12px;color:#5A6B84;background:#F4F7FC;border:1px solid #E4ECF7;border-radius:9px;padding:4px 8px}
+.prv-opt>span{font-weight:700;color:#8896AC;font-size:11px;letter-spacing:.1px}
+.prv-opt select{border:0;background:transparent;font:inherit;font-size:12px;font-weight:800;color:#20304A;padding:2px 0}
+.prv-seg{display:inline-flex;background:#EEF3FA;border-radius:10px;padding:3px;gap:2px}
+.prv-seg button{border:0;background:transparent;padding:6px 11px;border-radius:8px;font-size:12.5px;font-weight:800;color:#5F7089;cursor:pointer;font-family:inherit}
+.prv-seg button.on{background:#fff;color:#1D4ED8;box-shadow:0 2px 6px rgba(29,78,216,.18)}
+.prv-tabs{display:flex;align-items:flex-end;gap:6px;padding:8px 16px 0;background:#fff;border-bottom:1px solid #E7EEF7}
+.prv-tab{border:0;background:transparent;padding:8px 13px;font-family:inherit;font-size:12.5px;font-weight:800;color:#6C7C93;border-radius:9px 9px 0 0;cursor:pointer;border-bottom:2px solid transparent;display:flex;align-items:center;gap:6px}
+.prv-tab .n{font-size:10.5px;font-weight:800;color:#93A2B8;background:#F0F4FA;border-radius:20px;padding:1px 6px}
+.prv-tab.on{color:#1D4ED8;border-bottom-color:#2563EB;background:#F7FAFF}
+.prv-tab.on .n{color:#2563EB;background:#E4EDFD}
+.prv-note{margin-left:auto;padding-bottom:9px;font-size:11.5px;color:#8494AA}
+.prv-stage{flex:1;min-height:0;overflow:auto;padding:22px 22px 30px;display:flex;flex-direction:column;align-items:center;gap:16px;background:linear-gradient(180deg,#EDF2F9 0%,#E6EDF7 100%)}
+.prv-page{background:#fff;box-shadow:0 10px 26px rgba(15,32,58,.18),0 1px 0 rgba(15,32,58,.06);position:relative;overflow:hidden;flex:none;border-radius:1px}
+.prv-page-label{position:absolute;top:-19px;left:2px;font-size:11px;font-weight:800;color:#8AA0BC;letter-spacing:.2px}
+.prv-sheet{position:absolute;overflow:hidden}
+.prv-grid{border-collapse:collapse;table-layout:fixed;table-layout:fixed}
+.prv-grid td{padding:0;box-sizing:border-box;overflow:hidden;vertical-align:middle;line-height:1.15}
+.prv-grid td>.cv{overflow:hidden;width:100%;white-space:pre}
+.prv-grid td>.cv.w{white-space:pre-wrap;word-break:break-all}
+.prv-grid td>.cv.ov{overflow:visible}
+.prv-lay{position:absolute;pointer-events:none}
+.prv-lay img{display:block;width:100%;height:100%;object-fit:contain}
+.prv-lay-line{background:#000}
+.prv-foot{display:flex;align-items:center;gap:12px;padding:9px 16px;background:#fff;border-top:1px solid #E7EEF7;font-size:11.5px;color:#6B7C94}
+.prv-foot .sp{margin-left:auto;display:flex;align-items:center;gap:8px}
+.prv-pager{display:flex;align-items:center;gap:4px;background:#F3F7FC;border:1px solid #E4ECF7;border-radius:9px;padding:2px}
+.prv-pager button{border:0;background:transparent;width:24px;height:24px;border-radius:7px;color:#5D6F89;cursor:pointer;display:grid;place-items:center;font-family:inherit}
+.prv-pager button:hover:not(:disabled){background:#E4EDFB;color:#1D4ED8}
+.prv-pager button:disabled{opacity:.35;cursor:default}
+.prv-pager .lbl{font-size:11.5px;font-weight:800;color:#31445F;padding:0 6px;min-width:52px;text-align:center}
+.prv-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:70px 20px;color:#6B7C94;font-size:13px}
+.prv-spin{width:34px;height:34px;border-radius:50%;border:3px solid #DCE7F6;border-top-color:#2563EB;animation:prvSpin .8s linear infinite}
+@keyframes prvSpin{to{transform:rotate(360deg)}}
+.prv-err{max-width:460px;text-align:center;line-height:1.7}
+/* 화면 인쇄 버튼 모양 (상단 액션) */
+.prv-hint{display:flex;align-items:center;gap:7px;font-size:11.5px;color:#7C8CA4;padding:0 16px 8px;background:#fff}
+.prv-hint b{color:#2563EB}
+
+/* ---- 노무비 대장 결재란 (설정값으로 그리는 표) ---- */
+.prv-appr{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-family:Gulim,굴림,"Malgun Gothic",sans-serif;color:#111;background:#fff}
+.prv-appr td{border:var(--apb,1px) solid #111;padding:0;text-align:center;vertical-align:middle;overflow:hidden;font-size:10.5px;line-height:1.1}
+.prv-appr .ap-lbl{font-size:11px;font-weight:700;letter-spacing:.5px;padding:0}
+.prv-appr .ap-lbl div{display:flex;align-items:center;justify-content:center;height:50%;box-sizing:border-box}
+.prv-appr .ap-lbl div+div{border-top:var(--apb,1px) solid #111}
+.prv-appr .ap-h{height:18px;white-space:pre;font-size:var(--apf,10.5px)}
+.prv-appr .ap-s{position:relative}
+.prv-appr .ap-s .jeon{position:absolute;right:2px;bottom:1px;font-size:9px;letter-spacing:.4px;color:#111}
+/* ---- 결재란 등록 모달 ---- */
+.apv-mask{position:absolute;inset:0;z-index:9;background:rgba(12,22,38,.45);display:flex;align-items:flex-start;justify-content:center;padding:54px 18px 24px;overflow:auto}
+.apv{width:min(730px,100%);background:#fff;border-radius:3px;box-shadow:0 20px 48px rgba(9,18,32,.36);font-family:"Malgun Gothic","맑은 고딕",Gulim,굴림,sans-serif;color:#222;overflow:hidden}
+.apv-head{display:flex;align-items:center;padding:13px 16px 11px;border-bottom:1px solid #DBE0E8}
+.apv-head b{font-size:14.5px;font-weight:800;letter-spacing:-.2px;color:#1B2432}
+.apv-x{margin-left:auto;border:0;background:transparent;color:#8B95A5;font-size:20px;line-height:1;padding:0 3px;cursor:pointer;font-family:inherit}
+.apv-x:hover{color:#38445A}
+.apv-box{margin:14px 16px 0;border:1px solid #C8CFDA;background:#fff;padding:12px 14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.apv-num{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#37404F}
+.apv-num input[type=number]{width:52px;height:26px;border:1px solid #C8CFDA;text-align:center;font:inherit;font-size:12.5px;color:#1D4ED8;font-weight:700;background:#fff}
+.apv-num .cap{font-size:11.5px;color:#7A8698}
+.apv-opts{margin-left:auto;display:flex;flex-direction:column;gap:8px}
+.apv-chk{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#37404F;cursor:pointer}
+.apv-chk input[type=checkbox]{width:13px;height:13px;accent-color:#1D6FF2;margin:0}
+.apv-chk input[type=number]{width:44px;height:24px;border:1px solid #C8CFDA;text-align:center;font:inherit;font-size:12px;color:#333;background:#fff}
+.apv-chk input[type=number]:disabled{background:#F1F3F6;color:#A9B2C0}
+.apv input[type=number]{appearance:textfield;-moz-appearance:textfield}
+.apv input[type=number]::-webkit-outer-spin-button,
+.apv input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.apv-num input[type=number]:focus{outline:none;border-color:#4C7FE0;box-shadow:0 0 0 2px rgba(29,111,242,.14)}
+.apv-chk .tilde{color:#6B7686;font-size:12px}
+.apv-line{margin:14px 16px 0;display:flex;align-items:baseline;gap:12px}
+.apv-line b{font-size:12.5px;color:#1B2432}
+.apv-line span{font-size:11.5px;color:#8A94A4}
+.apv-tbl{width:calc(100% - 32px);margin:8px 16px 0;border-collapse:collapse;table-layout:fixed}
+.apv-tbl td{border:1px solid #C3CBD7;height:27px;padding:0;text-align:center;vertical-align:middle;background:#fff}
+.apv-tbl td.off{background:#F1F3F6}
+.apv-tbl td input{width:100%;height:26px;border:0;background:transparent;text-align:center;font:inherit;font-size:12px;color:#25303F;outline:none;padding:0}
+.apv-tbl tr.stamp td{height:58px}
+.apv-foot{margin-top:16px;background:#F4F5F7;border-top:1px solid #E1E5EB;padding:11px;display:flex;justify-content:center;gap:8px}
+.apv-btn{min-width:78px;height:30px;border:1px solid #B7C0CD;background:#fff;border-radius:2px;font:inherit;font-size:12.5px;color:#2B3444;cursor:pointer}
+.apv-btn:hover{background:#F7F9FC;border-color:#8E9AAE}
+.apv-btn.primary{border-color:#8E9AAE}
+/* ---- 실제 인쇄 ---- */
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body.prv-printing{background:#fff}
+  body.prv-printing>*:not(#printRoot){display:none !important}
+  body.prv-printing #printRoot{position:static;display:block}
+  body.prv-printing .prv-wrap{position:static;inset:auto;background:#fff;display:block;animation:none}
+  body.prv-printing .prv{margin:0;width:auto;background:#fff;border-radius:0;box-shadow:none;display:block;overflow:visible}
+  body.prv-printing .prv-bar,
+  body.prv-printing .prv-tabs,
+  body.prv-printing .prv-foot,
+  body.prv-printing .prv-hint{display:none !important}
+  body.prv-printing .prv-stage{padding:0;display:block;overflow:visible;background:#fff}
+  body.prv-printing .prv-page{box-shadow:none;break-after:page;page-break-after:always;margin:0;border-radius:0}
+  body.prv-printing .prv-page:last-child{break-after:auto;page-break-after:auto}
+  body.prv-printing .prv-page-label{display:none}
+  body.prv-printing .prv-lay img,
+  body.prv-printing .prv-grid td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
 </style>
 </head>
 <body>
@@ -2044,6 +2184,7 @@ function pct(part, whole) { return whole ? Math.round((part / whole) * 100) : 0;
 
 /* ========================= icons ========================= */
 var ICONS = {
+  printer: '<path d="M7.4 8V3.6h9.2V8"/><rect x="3.2" y="7.9" width="17.6" height="7.4" rx="2"/><path d="M7.4 15.3h9.2v5.1H7.4z"/><path d="M17.3 11.2h.01"/>',
   dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/>',
   clipboard: '<rect x="5" y="4.5" width="14" height="16.5" rx="2.2"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.6 10.2l1.7 1.7 3.2-3.4"/><path d="M8.8 16.2h6.4"/>',
   'clipboard-check': '<rect x="5" y="4.5" width="14" height="16.5" rx="2.2"/><path d="M9 4.5V3.2h6v1.3"/><path d="M8.8 12.6l2 2 3.8-4"/>',
@@ -3916,6 +4057,7 @@ function viewSettings() {
     + '</div>'
     + aiSettingsCard()
     + travelLogoCard()
+    + laborApprovalCard()
     + '</div>'
     + menuVisibilityCard()
     + '<div class="set-card" style="margin-top:16px">'
@@ -6237,7 +6379,8 @@ function viewLabor() {
       + laborChiefTitleOptions(laborChiefTitleFor(m)) + '</select></label>' : '')
     + '<button class="btn btn-ghost" data-action="labor-chiefs">' + icon('users', 15) + ' 소장님 관리</button>'
     + '<button class="btn btn-ghost" data-action="labor-load-prev">' + icon('refresh', 15) + ' 이전 달 불러오기</button>'
-    + '<button class="btn btn-primary" data-action="labor-export" title="' + esc(laborFileName(m)) + '">' + icon('download', 15) + ' 엑셀 내보내기</button>'
+    + '<button class="btn btn-ghost" data-action="labor-export" title="' + esc(laborFileName(m)) + '">' + icon('download', 15) + ' 엑셀 내보내기</button>'
+    + '<button class="btn btn-primary" data-action="labor-print" title="엑셀 양식 그대로 인쇄합니다">' + icon('printer', 15) + ' 바로 인쇄</button>'
     + '</div></div>'
     + '<div class="labor-note" style="margin:-6px 0 10px;text-align:right">내보내기 파일명 : <b>' + esc(laborFileName(m)) + '</b></div>';
   var kpis = '<div class="labor-kpis">'
@@ -9252,6 +9395,8 @@ function exportLaborXlsx() {
       zip.file('xl/worksheets/sheet2.xml', s2);
       zip.file('xl/workbook.xml', wb);
       if (styles) zip.file('xl/styles.xml', styles);
+      /* 설정에서 올린 회사 로고를 노무비 대장 양식의 로고 자리에 넣는다 */
+      return laborLogoApplyToTemplate(zip).then(function () {
       /* 양식에 남아 있는 끊긴 관계(calcChain 등)를 지워 엑셀 복구 창을 피한다 */
       return xlsxSanitizePackage(zip).then(function (z) {
         return z.generateAsync({
@@ -9259,6 +9404,7 @@ function exportLaborXlsx() {
           compression: 'DEFLATE',
           mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         });
+      });
       });
     });
   }).then(function (blob) {
@@ -9927,20 +10073,61 @@ function trvCodeField(rep, wide) {
     + trvCandidateOptions({ placeholder: '프로젝트 선택 안 함' }) + '</select>'
     + '</label>';
 }
+function travelTypeSeg(rep) {
+  var staff = travIsStaff(rep);
+  return '<div class="trv-type-seg" role="group" aria-label="정산서 유형">'
+    + '<button type="button" data-action="travel-type-set" data-type="' + TRAVEL_TYPE_DAILY + '"'
+    + ' class="' + (staff ? '' : 'on') + '" aria-pressed="' + (staff ? 'false' : 'true') + '">'
+    + '<i class="dot"></i>일용직 정산서</button>'
+    + '<button type="button" data-action="travel-type-set" data-type="' + TRAVEL_TYPE_STAFF + '"'
+    + ' class="staff' + (staff ? ' on' : '') + '" aria-pressed="' + (staff ? 'true' : 'false') + '">'
+    + '<i class="dot"></i>상용직 정산서</button>'
+    + '</div>';
+}
 function travelEditorHead(rep, t) {
   return '<div class="card-head light">'
     + '<div class="head-icon soft-blue">' + icon('receipt', 22) + '</div>'
-    + '<div class="head-text"><h2><span data-trv-name>' + esc(str(rep.person).trim() || '성명 미입력') + '</span>'
+    + '<div class="head-text">'
+    + '<h2><span data-trv-name>' + esc(str(rep.person).trim() || '성명 미입력') + '</span>'
     + ' <span class="count">' + won(t.total) + '</span></h2>'
     + '<div class="head-sub" data-trv-period>' + esc(trvRangeFull(rep)) + '</div></div>'
     + '<div class="head-actions">'
     + aiBadge()
     + '<button class="btn btn-ghost btn-sm" data-action="rcv-open" title="영수증 사진·PDF를 AI로 읽어 정산서를 채웁니다">' + icon('receipt', 15) + ' 영수증 자동 채우기</button>'
-    + travTypeBadge(rep)
     + '<button class="btn btn-ghost btn-sm" data-action="travel-dup" data-id="' + rep.id + '">' + icon('copy', 15) + ' 복제</button>'
     + '<button class="btn btn-ghost btn-sm" data-action="travel-json" data-id="' + rep.id + '" title="이 정산서 1건만 JSON 파일로 저장">' + icon('save', 15) + ' 파일 저장</button>'
-    + '<button class="btn btn-primary btn-sm" data-action="travel-export" data-id="' + rep.id + '">' + icon('download', 15) + ' 엑셀 내보내기</button>'
+    + '<button class="btn btn-ghost btn-sm" data-action="travel-export" data-id="' + rep.id + '" title="' + esc(trvFileName(rep)) + '">' + icon('download', 15) + ' 엑셀 내보내기</button>'
+    + '<button class="btn btn-primary btn-sm" data-action="travel-print" data-id="' + rep.id + '" title="엑셀 양식 그대로 인쇄합니다">' + icon('printer', 15) + ' 바로 인쇄</button>'
     + '</div></div>';
+}
+/* 작성 중에 일용직 ↔ 상용직을 바꾼다. 성명·날짜·금액 같은 공통 값은 그대로 남긴다. */
+function travelSetType(type) {
+  var rep = travelCur();
+  if (!rep) return;
+  var staff = type === TRAVEL_TYPE_STAFF;
+  if ((staff ? TRAVEL_TYPE_STAFF : TRAVEL_TYPE_DAILY) === rep.type) return;
+  var lostMaterial = 0;
+  /* 두 양식에 다 있는 값은 그대로 두고, 한쪽에만 있는 값(자재비·비고 등)도 지우지 않고 들고 있는다.
+     다시 원래 유형으로 돌아오면 그대로 살아난다. */
+  rep.rows = arr(rep.rows).map(function (r) {
+    var o = JSON.parse(JSON.stringify(r || {}));
+    if (staff && str(o.material).trim() !== '' && trvAmount(o.material)) lostMaterial++;
+    return {
+      date: o.date || '', fuel: o.fuel || '', stay: o.stay || '', meal: o.meal || '',
+      material: o.material || '', etc: o.etc || '', no: o.no || '', client: o.client || '',
+      note: o.note || '', people: trvNum(o.people) || 0
+    };
+  });
+  if (staff) rep.rows = rep.rows.slice(0, TRAVEL_STAFF_MAX_ROWS);
+  rep.type = staff ? TRAVEL_TYPE_STAFF : TRAVEL_TYPE_DAILY;
+  rep.writtenAt = rep.writtenAt || todayISO();
+  if (rep.purposes == null) rep.purposes = [{ no: '', client: '', work: '' }];
+  ui.travelNewType = rep.type;
+  saveTravel();
+  render();
+  toast(staff
+    ? '상용직 정산서로 바꿨습니다. 입력한 날짜·금액은 그대로 남습니다.' + (lostMaterial ? ' (자재비 ' + lostMaterial + '건은 상용직 양식에 칸이 없어 인쇄·엑셀에는 들어가지 않습니다)' : '')
+    : '일용직 정산서로 바꿨습니다. 입력한 날짜·금액은 그대로 남습니다.');
 }
 function trvKindFieldOptions(rep) {
   return options([[TRAVEL_KIND_CARD, '법인카드 (법인카드사용)'], [TRAVEL_KIND_CASH, '현금 (현금사용)']], rep.kind);
@@ -10291,7 +10478,9 @@ function travelNewTypeValue() {
   return v === TRAVEL_TYPE_STAFF ? TRAVEL_TYPE_STAFF : TRAVEL_TYPE_DAILY;
 }
 function travelNew(type) {
-  var tp = type === TRAVEL_TYPE_STAFF || type === TRAVEL_TYPE_DAILY ? type : travelNewTypeValue();
+  /* 2026-12-09 시안: 목록의 유형 선택을 없애고 '새 정산서'는 일용직으로 시작한다.
+     상용직은 작성 화면 위쪽의 [일용직 정산서 | 상용직 정산서] 로 바꾼다. */
+  var tp = type === TRAVEL_TYPE_STAFF || type === TRAVEL_TYPE_DAILY ? type : TRAVEL_TYPE_DAILY;
   var rep = emptyTravelReport(tp);
   ui.travelNewType = tp;
   travel.reports.push(rep);
@@ -10345,7 +10534,7 @@ function travelDelete(id) {
   });
 }
 function travelLoadSample(type) {
-  var tp = type === TRAVEL_TYPE_STAFF || type === TRAVEL_TYPE_DAILY ? type : travelNewTypeValue();
+  var tp = type === TRAVEL_TYPE_STAFF || type === TRAVEL_TYPE_DAILY ? type : TRAVEL_TYPE_DAILY;
   var rep = normTravelReport(JSON.parse(JSON.stringify(travSampleFor(tp))));
   rep.id = uid('trv');
   rep.createdAt = new Date().toISOString();
@@ -12305,9 +12494,6 @@ function viewTravelList(reports) {
       ? '저장된 정산서 ' + reports.length + '건 (일용직 ' + (reports.length - staffCount) + ' · 상용직 ' + staffCount + ') · 전체 지출 ' + won(sumAll)
       : '일용직·상용직 출장비 정산서를 만들어 엑셀 양식으로 내보낼 수 있습니다.')
     + '</p></div><div class="head-actions" style="margin-left:auto">'
-    + '<label class="trv-type-pick"><span>유형</span><select id="travelNewType" aria-label="새 정산서 유형">'
-    + options([[TRAVEL_TYPE_DAILY, '일용직 정산서'], [TRAVEL_TYPE_STAFF, '상용직 정산서']], newType)
-    + '</select></label>'
     + '<button class="btn btn-ghost" data-action="travel-import">' + icon('upload', 16) + ' 정산서 불러오기</button>'
     + '<button class="btn btn-ghost" data-action="travel-sample">' + icon('download', 16) + ' 샘플 불러오기</button>'
     + '<button class="btn btn-primary" data-action="travel-new">' + icon('plus', 16) + ' 새 정산서</button>'
@@ -12321,6 +12507,7 @@ function travelEditorNav(rep) {
     + '<button class="btn btn-ghost btn-sm" data-action="travel-back">' + icon('chevron-left', 15) + ' 목록</button>'
     + '<span class="labor-edit-crumb">출장비 정산서 <span class="sep">/</span> <b>' + esc(trvPersonBare(rep) || '이름 없음') + '</b></span>'
     + (str(rep.dept).trim() ? '<span class="badge blue">' + esc(str(rep.dept).trim()) + '</span>' : '')
+    + '<span class="trv-type-seg-wrap">' + travelTypeSeg(rep) + '</span>'
     + '</div>';
 }
 function viewTravel() {
@@ -14001,6 +14188,8 @@ function exportJSON() {
     travel: travel,
     travelPeople: travelPeople,
     travelLogo: trvLogo ? { name: trvLogo.name, dataUrl: trvLogo.dataUrl, w: trvLogo.w, h: trvLogo.h } : null,
+    laborLogo: laborLogo ? { name: laborLogo.name, dataUrl: laborLogo.dataUrl, w: laborLogo.w, h: laborLogo.h } : null,
+    laborApproval: laborApproval,
     vendorMemo: vendorMemo,
     vendorPayments: vendor.items
   };
@@ -14038,6 +14227,18 @@ function importJSON(file) {
             trvLogo = { dataUrl: str(tl.dataUrl), name: str(tl.name).slice(0, 80), w: Number(tl.w) || 0, h: Number(tl.h) || 0, at: ymd(new Date()) };
           }
           trvLogoSave();
+        }
+        if (Object.prototype.hasOwnProperty.call(parsed, 'laborLogo')) {
+          var ll = parsed.laborLogo;
+          laborLogo = null;
+          if (ll && typeof ll === 'object' && /^data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+$/.test(str(ll.dataUrl))) {
+            laborLogo = { dataUrl: str(ll.dataUrl), name: str(ll.name).slice(0, 80), w: Number(ll.w) || 0, h: Number(ll.h) || 0, at: ymd(new Date()) };
+          }
+          laborLogoSave();
+        }
+        if (Object.prototype.hasOwnProperty.call(parsed, 'laborApproval')) {
+          laborApproval = laborApprovalNorm(parsed.laborApproval);
+          laborApprovalSave();
         }
         vendorMemo = { version: 1, items: [] };
         arr(parsed.vendorMemo && parsed.vendorMemo.items).forEach(function (x) {
@@ -14081,6 +14282,10 @@ function resetAll() {
       try { window.localStorage.removeItem(TRAVEL_PEOPLE_KEY); } catch (e) { }
       trvLogo = null;
       try { window.localStorage.removeItem(TRV_LOGO_KEY); } catch (e) { }
+      laborLogo = null;
+      try { window.localStorage.removeItem(LABOR_LOGO_KEY); } catch (e) { }
+      laborApproval = laborApprovalDefault();
+      try { window.localStorage.removeItem(LABOR_APPROVAL_KEY); } catch (e) { }
       vendorMemo = { version: 1, items: [] };
       try { window.localStorage.removeItem(VENDOR_MEMO_KEY); } catch (e) { }
       ui.travelId = null;
@@ -16681,6 +16886,75 @@ function trvLogoLoad() {
   return { dataUrl: url, name: str(p.name).slice(0, 80), w: Number(p.w) || 0, h: Number(p.h) || 0, at: str(p.at) };
 }
 var trvLogo = trvLogoLoad();
+/* 노무비 대장 로고 — 출장비 정산서 로고와 따로 저장한다 */
+var LABOR_LOGO_KEY = 'construction_work_manager_labor_logo_v1';
+function laborLogoLoad() {
+  var raw = null;
+  try { raw = window.localStorage.getItem(LABOR_LOGO_KEY); } catch (e) { raw = null; }
+  if (!raw) return null;
+  var p = null;
+  try { p = JSON.parse(raw); } catch (e) { return null; }
+  if (!p || typeof p !== 'object') return null;
+  var url = str(p.dataUrl);
+  if (!/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(url)) return null;
+  return { dataUrl: url, name: str(p.name).slice(0, 80), w: Number(p.w) || 0, h: Number(p.h) || 0, at: str(p.at) };
+}
+var laborLogo = laborLogoLoad();
+function laborLogoSave() {
+  try {
+    if (laborLogo) window.localStorage.setItem(LABOR_LOGO_KEY, JSON.stringify(laborLogo));
+    else window.localStorage.removeItem(LABOR_LOGO_KEY);
+    return true;
+  } catch (e) {
+    toast('로고를 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.', 'alert');
+    return false;
+  }
+}
+/* 노무비 대장 인쇄·엑셀에 쓸 로고: 따로 올린 노무비 로고가 없으면 출장비 로고를 쓴다 */
+function laborLogoEff() { return laborLogo || trvLogo; }
+/* 노무비 대장 결재란 설정 — 칸수(1~9)·전결 범위·마지막칸 크기·결재라인 제목을 저장한다. */
+var LABOR_APPROVAL_KEY = 'construction_work_manager_labor_approval_v1';
+var LABOR_APPROVAL_TITLES = ['작 성', '검 토', '검 토', '검 토', '승 인'];
+function laborApprovalDefault() {
+  return { n: 5, jeon: false, from: 1, to: 1, same: true, titles: LABOR_APPROVAL_TITLES.slice() };
+}
+function laborApprovalNorm(o) {
+  o = (o && typeof o === 'object') ? o : {};
+  var n = Math.round(Number(o.n) || 5);
+  if (!(n >= 1)) n = 5;
+  if (n > 9) n = 9;
+  var src = Array.isArray(o.titles) ? o.titles : [];
+  var titles = [], i, t;
+  for (i = 0; i < 9; i++) {
+    t = str(src[i]).replace(/[\r\n\t]/g, ' ').slice(0, 8);
+    titles.push(t || (i < LABOR_APPROVAL_TITLES.length ? LABOR_APPROVAL_TITLES[i] : (i === 0 ? '작 성' : '검 토')));
+  }
+  var from = Math.round(Number(o.from) || 1), to = Math.round(Number(o.to) || from);
+  if (!(from >= 1)) from = 1;
+  if (from > n) from = n;
+  if (!(to >= 1)) to = from;
+  if (to > n) to = n;
+  if (from > to) { t = from; from = to; to = t; }
+  return { n: n, jeon: !!o.jeon, from: from, to: to, same: o.same !== false, titles: titles };
+}
+function laborApprovalLoad() {
+  var raw = null;
+  try { raw = window.localStorage.getItem(LABOR_APPROVAL_KEY); } catch (e) { raw = null; }
+  if (!raw) return laborApprovalDefault();
+  var p = null;
+  try { p = JSON.parse(raw); } catch (e) { return laborApprovalDefault(); }
+  return laborApprovalNorm(p);
+}
+var laborApproval = laborApprovalLoad();
+function laborApprovalSave() {
+  try {
+    window.localStorage.setItem(LABOR_APPROVAL_KEY, JSON.stringify(laborApproval));
+    return true;
+  } catch (e) {
+    toast('결재란 설정을 저장하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.', 'alert');
+    return false;
+  }
+}
 function trvLogoSave() {
   try {
     if (trvLogo) window.localStorage.setItem(TRV_LOGO_KEY, JSON.stringify(trvLogo));
@@ -16692,42 +16966,90 @@ function trvLogoSave() {
   }
 }
 function trvLogoKb(url) { return Math.max(1, Math.round(str(url).length * 3 / 4 / 1024)); }
-function travelLogoCard() {
-  var has = !!trvLogo;
-  var html = '<div class="set-card trv-logo-card" id="travelLogoCard">'
-    + '<h3>' + icon('building', 17) + ' 출장비 정산서 회사 로고</h3>'
-    + '<p class="set-desc">엑셀로 내보내는 <b>출장비 정산서(일용직·상용직)</b>의 왼쪽 위 로고 자리에 들어갈 이미지입니다. 여기서 한 번만 올려 두면 두 양식 모두에 들어갑니다.</p>'
+function logoSlotHTML(kind, title, tag, where, logo, emptyNote) {
+  var isLabor = kind === 'labor';
+  var act = isLabor ? 'labor-logo' : 'travel-logo';
+  var html = '<div class="logo-slot">'
+    + '<div class="logo-slot-head"><b>' + title + '</b>'
+    + '<span class="tag' + (isLabor ? ' labor' : '') + '">' + tag + '</span>'
+    + '<span>' + where + '</span></div>'
     + '<div class="trv-logo-row">';
-  if (has) {
-    html += '<div class="trv-logo-frame"><img src="' + trvLogo.dataUrl + '" alt="등록된 회사 로고"></div>'
-      + '<div class="trv-logo-meta"><b>' + esc(trvLogo.name || '회사 로고') + '</b>'
-      + '<span>' + (trvLogo.w && trvLogo.h ? trvLogo.w + '×' + trvLogo.h + 'px · ' : '') + trvLogoKb(trvLogo.dataUrl) + 'KB</span>'
-      + '<span>이 브라우저에만 저장됨' + (trvLogo.at ? ' · 등록 ' + esc(trvLogo.at) : '') + '</span></div>';
+  if (logo) {
+    html += '<div class="trv-logo-frame"><img src="' + logo.dataUrl + '" alt="' + esc(title) + '"></div>'
+      + '<div class="trv-logo-meta"><b>' + esc(logo.name || title) + '</b>'
+      + '<span>' + (logo.w && logo.h ? logo.w + '×' + logo.h + 'px · ' : '') + trvLogoKb(logo.dataUrl) + 'KB</span>'
+      + '<span>이 브라우저에만 저장됨' + (logo.at ? ' · 등록 ' + esc(logo.at) : '') + '</span></div>';
   } else {
     html += '<div class="trv-logo-frame is-empty">' + icon('building', 22) + '<span>등록된 로고 없음</span></div>'
-      + '<div class="trv-logo-meta"><b>아직 로고를 올리지 않았습니다</b>'
-      + '<span>올리지 않으면 양식의 로고 자리가 빈칸으로 나옵니다.</span></div>';
+      + '<div class="trv-logo-meta"><b>아직 로고를 올리지 않았습니다</b><span>' + esc(emptyNote) + '</span></div>';
   }
   html += '</div><div class="set-actions">';
-  if (has) {
-    html += '<button class="btn btn-ghost" data-action="travel-logo-pick">' + icon('upload', 15) + ' 다른 이미지로 바꾸기</button>'
-      + '<button class="btn btn-danger" data-action="travel-logo-clear">' + icon('trash', 15) + ' 로고 삭제</button>';
+  if (logo) {
+    html += '<button class="btn btn-ghost" data-action="' + act + '-pick">' + icon('upload', 15) + ' 다른 이미지로 바꾸기</button>'
+      + '<button class="btn btn-danger" data-action="' + act + '-clear">' + icon('trash', 15) + ' 로고 삭제</button>';
   } else {
-    html += '<button class="btn btn-primary" data-action="travel-logo-pick">' + icon('upload', 15) + ' 로고 이미지 올리기</button>';
+    html += '<button class="btn btn-primary" data-action="' + act + '-pick">' + icon('upload', 15) + ' 로고 이미지 올리기</button>';
   }
-  html += '</div>'
-    + '<input type="file" id="travelLogoFile" accept="image/png,image/jpeg,image/webp,image/*" hidden>'
-    + '<p class="note" style="margin:12px 0 0;line-height:1.8">'
+  html += '</div><input type="file" id="' + (isLabor ? 'laborLogoFile' : 'travelLogoFile') + '" accept="image/png,image/jpeg,image/webp,image/*" hidden></div>';
+  return html;
+}
+function travelLogoCard() {
+  var laborNote = trvLogo
+    ? '노무비 대장 로고를 비워 두면 지금은 출장비 로고를 같이 씁니다.'
+    : '올리지 않으면 노무비 대장의 로고 자리가 빈칸으로 나옵니다.';
+  return '<div class="set-card trv-logo-card" id="travelLogoCard">'
+    + '<h3>' + icon('building', 17) + ' 회사 로고</h3>'
+    + '<p class="set-desc">엑셀 내보내기·바로 인쇄의 머리글 로고 자리에 들어갈 이미지입니다. <b>출장비 정산서</b>와 <b>노무비 대장</b>에 서로 다른 로고를 넣을 수 있습니다.</p>'
+    + '<div class="logo-slots">'
+    + logoSlotHTML('travel', '출장비 정산서 로고', '일용직 · 상용직', '정산서 왼쪽 위 로고 자리', trvLogo, '올리지 않으면 출장비 정산서의 로고 자리가 빈칸으로 나옵니다.')
+    + logoSlotHTML('labor', '노무비 대장 로고', '노무비 대장', '대장 위쪽, 제목 높이에 맞춰', laborLogo, laborNote)
+    + '</div>'
+    + '<p class="note" style="margin:14px 0 0;line-height:1.8">'
     + '· 올린 로고는 <b>이 브라우저(localStorage)에만</b> 저장되고 어디로도 보내지 않습니다. PC·폰에서는 그 기기에서 한 번씩 올려 주세요.<br>'
-    + '· 일용직·상용직 엑셀 모두 왼쪽 위 로고 자리에 자동으로 들어갑니다.<br>'
+    + '· 노무비 대장 로고를 따로 올리지 않으면 출장비 정산서 로고를 그대로 씁니다.<br>'
     + '· JPG·PNG 이미지면 되고 가로 300px 이상이면 선명합니다. 큰 사진은 자동으로 줄여 저장합니다.<br>'
     + '· JSON 백업에 함께 담기므로 새 기기에서 백업을 불러오면 로고도 같이 복원됩니다.</p>'
     + '</div>';
-  return html;
 }
+
 function trvLogoPick() {
   var fi = document.getElementById('travelLogoFile');
   if (fi) fi.click();
+}
+function laborLogoPick() {
+  var fi = document.getElementById('laborLogoFile');
+  if (fi) fi.click();
+}
+function laborLogoClearConfirm() {
+  openConfirm({
+    title: '노무비 대장 로고 삭제',
+    message: '노무비 대장에 넣은 로고를 지웁니다.\n지우면 출장비 정산서 로고를 같이 쓰고, 그것도 없으면 빈칸으로 나옵니다.',
+    confirmLabel: '삭제', danger: true,
+    onConfirm: function () {
+      laborLogo = null;
+      laborLogoSave();
+      render();
+      toast('노무비 대장 로고를 삭제했습니다.');
+    }
+  });
+}
+
+function laborApprovalCard() {
+  var a = laborApproval;
+  var line = a.titles.slice(0, a.n).map(function (t) { return esc(str(t).trim() || '-'); }).join(' · ');
+  return '<div class="set-card" id="laborApprovalCard">'
+    + '<h3>' + icon('grid-view', 17) + ' 노무비 대장 결재란</h3>'
+    + '<p class="set-desc">노무비 대장 인쇄 미리보기 오른쪽 위 <b>결재란</b>을 몇 칸으로 그릴지 정합니다. <b>출장비 정산서에는 적용되지 않습니다.</b></p>'
+    + '<div class="logo-slot">'
+    + '<div class="logo-slot-head"><b>지금 설정</b><span class="tag labor">노무비 대장</span>'
+    + '<span>' + a.n + '칸' + (a.jeon ? ' · 전결 ' + a.from + '~' + a.to + '칸' : ' · 전결 없음') + (a.same ? ' · 마지막칸 동일크기' : ' · 마지막칸 넓게') + '</span></div>'
+    + '<div class="slot-hint" style="margin:0;color:#41506A;font-size:12.5px">결재라인: <b>' + line + '</b></div>'
+    + '<div class="set-actions" style="margin-top:11px"><button class="btn btn-ghost" data-action="labor-approval-settings">' + icon('edit', 15) + ' 결재란 설정</button></div>'
+    + '</div>'
+    + '<p class="note" style="margin:12px 0 0;line-height:1.8">'
+    + '· 설정은 <b>이 브라우저(localStorage)에만</b> 저장되고 JSON 백업에도 함께 담깁니다.<br>'
+    + '· 인쇄 미리보기 위쪽 <b>결재란 설정</b> 버튼으로도 같은 화면이 열립니다.</p>'
+    + '</div>';
 }
 function trvLogoClearConfirm() {
   openConfirm({
@@ -16773,7 +17095,8 @@ function trvLogoImageDataUrl(src, mime, ratio) {
     img.src = src;
   });
 }
-function trvLogoImportFile(file) {
+function logoImportFile(file, kind) {
+  var labor = kind === 'labor';
   if (!file) return;
   if (!/^image\//.test(str(file.type))) { toast('이미지 파일(JPG·PNG)만 올릴 수 있습니다.', 'alert'); return; }
   if (file.size > 15 * 1024 * 1024) { toast('이미지가 너무 큽니다. 15MB 이하 파일을 올려 주세요.', 'alert'); return; }
@@ -16782,10 +17105,13 @@ function trvLogoImportFile(file) {
     trvLogoImageDataUrl(str(reader.result), 'image/png', 0).then(function (url) {
       var img = new Image();
       img.onload = function () {
-        trvLogo = { dataUrl: url, name: str(file.name).slice(0, 80), w: img.naturalWidth || 0, h: img.naturalHeight || 0, at: ymd(new Date()) };
-        if (!trvLogoSave()) return;
+        var rec = { dataUrl: url, name: str(file.name).slice(0, 80), w: img.naturalWidth || 0, h: img.naturalHeight || 0, at: ymd(new Date()) };
+        if (labor) { laborLogo = rec; if (!laborLogoSave()) return; }
+        else { trvLogo = rec; if (!trvLogoSave()) return; }
         render();
-        toast('회사 로고를 등록했습니다. 출장비 정산서 엑셀 왼쪽 위에 들어갑니다.');
+        toast(labor
+          ? '노무비 대장 로고를 등록했습니다. 엑셀·바로 인쇄의 노무비 대장 위쪽에 들어갑니다.'
+          : '회사 로고를 등록했습니다. 출장비 정산서의 로고 자리에 들어갑니다.');
       };
       img.onerror = function () { toast('이미지를 읽지 못했습니다. 다른 파일로 해 보세요.', 'alert'); };
       img.src = url;
@@ -16796,6 +17122,8 @@ function trvLogoImportFile(file) {
   reader.onerror = function () { toast('파일을 읽지 못했습니다.', 'alert'); };
   reader.readAsDataURL(file);
 }
+function trvLogoImportFile(file) { logoImportFile(file, 'travel'); }
+function laborLogoImportFile(file) { logoImportFile(file, 'labor'); }
 /* 내보내는 순간에만 양식의 로고 자리를 올린 이미지로 바꾼다 (템플릿 XML·rels 는 건드리지 않음). */
 function trvLogoApplyToTemplate(zip, staff) {
   if (!trvLogo) return Promise.resolve(false);
@@ -16822,6 +17150,50 @@ function trvLogoApplyToTemplate(zip, staff) {
   }).catch(function () {
     return false;
   });
+}
+/* 노무비 대장 양식의 로고 그림 앵커를 '노무비 대장' 제목 높이에 맞게 다시 잡는다.
+   양식 원본은 E1:P3에 아주 작게(높이 약 12px) 들어 있어서, B1:L3 부근(가로 220px × 세로 36px)으로 키운다.
+   좌표는 양식 시트 기준이다 — 열 너비 A 24 · B 52 · C~L 24px, 1~3행 높이 20px(14.85pt).
+   그림은 엑셀이 앵커 크기에 맞춰 늘리므로, 넣는 이미지를 같은 비율(220:36)로 미리 그려 왜곡을 막는다. */
+var LABOR_LOGO_W_PX = 220, LABOR_LOGO_H_PX = 36;
+var LABOR_LOGO_RATIO = LABOR_LOGO_W_PX / LABOR_LOGO_H_PX;
+function laborLogoDrawingXml(xml) {
+  var E = 9525;
+  var a = '<xdr:twoCellAnchor editAs="oneCell">'
+    + '<xdr:from><xdr:col>2</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>0</xdr:row><xdr:rowOff>' + (10 * E) + '</xdr:rowOff></xdr:from>'
+    + '<xdr:to><xdr:col>11</xdr:col><xdr:colOff>' + (4 * E) + '</xdr:colOff><xdr:row>2</xdr:row><xdr:rowOff>' + (6 * E) + '</xdr:rowOff></xdr:to>'
+    + '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="17" name="회사 로고" descr="회사 로고"/>'
+    + '<xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'
+    + '<xdr:blipFill rotWithShape="1"><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="rId2"/><a:stretch/></xdr:blipFill>'
+    + '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + (LABOR_LOGO_W_PX * E) + '" cy="' + (LABOR_LOGO_H_PX * E) + '"/></a:xfrm>'
+    + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>';
+  var m = /<xdr:twoCellAnchor\b[\s\S]*?<\/xdr:twoCellAnchor>/.exec(xml);
+  if (!m) return xml;
+  return xml.slice(0, m.index) + a + xml.slice(m.index + m[0].length);
+}
+/* 노무비 대장 양식의 로고 자리(xl/media/image2.jpeg)에 설정에서 올린 로고를 넣는다.
+   양식 안에는 더미 이미지만 두고, 내보내는 순간에만 바꿔 끼운다. */
+function laborLogoApplyToTemplate(zip) {
+  var logo = laborLogoEff();
+  if (!logo) return Promise.resolve(false);
+  var path = 'xl/media/image2.jpeg';
+  var dpath = 'xl/drawings/drawing1.xml';
+  if (!zip.file(path)) return Promise.resolve(false);
+  var fixP = zip.file(dpath)
+    ? zip.file(dpath).async('string').then(function (xml) {
+      var out = laborLogoDrawingXml(xml);
+      if (out !== xml) zip.file(dpath, out);
+    })
+    : Promise.resolve();
+  return fixP.then(function () {
+    /* 확장자가 .jpeg 라 JPEG 로 그려 넣는다 (PNG 바이트를 jpeg 이름으로 넣으면 엑셀이 못 읽는다) */
+    return trvLogoImageDataUrl(logo.dataUrl, 'image/jpeg', LABOR_LOGO_RATIO);
+  }).then(function (url) {
+    var b64 = str(url).split(',')[1];
+    if (!b64) return false;
+    zip.file(path, b64, { base64: true, createFolders: false });
+    return true;
+  }).catch(function () { return false; });
 }
 function aiSettingsCard() {
   var gem = aiIsGemini();
@@ -17551,6 +17923,9 @@ document.addEventListener('click', function (e) {
     case 'travel-people-reset': travelPeopleReset(); break;
     case 'travel-logo-pick': trvLogoPick(); break;
     case 'travel-logo-clear': trvLogoClearConfirm(); break;
+    case 'labor-logo-pick': laborLogoPick(); break;
+    case 'labor-approval-settings': PRV.approval(); break;
+    case 'labor-logo-clear': laborLogoClearConfirm(); break;
     case 'export-json': exportJSON(); break;
     case 'import-json': {
       var fi = document.getElementById('importFile');
@@ -17599,6 +17974,11 @@ document.addEventListener('change', function (e) {
   }
   if (el.id === 'travelLogoFile') {
     if (el.files && el.files[0]) trvLogoImportFile(el.files[0]);
+    el.value = '';
+    return;
+  }
+  if (el.id === 'laborLogoFile') {
+    if (el.files && el.files[0]) laborLogoImportFile(el.files[0]);
     el.value = '';
     return;
   }
@@ -18374,6 +18754,1643 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
+/* ============================================================
+   바로 인쇄 — 엑셀 내보내기 양식 그대로 인쇄하기 (2026-12-09 시안)
+   · 내보내기와 같은 .xlsx 양식의 시트 XML 을 그대로 읽어 화면에 그린다
+   · 병합·테두리·글꼴·표시형식·그림(회사 로고)·인쇄 구역·여백·배율을 따른다
+   · 수식은 이 화면에서 다시 계산해서 인쇄물에 합계가 바로 보이게 한다
+   ============================================================ */
+var PRV = (function () {
+  'use strict';
+  var EMU = 9525;                 /* 1px = 9525 EMU */
+
+  /* ---------------- 작은 도구 ---------------- */
+  function nv(v, d) { var x = Number(v); return isFinite(x) ? x : d; }
+  function sv(v) { return v === null || v === undefined ? '' : String(v); }
+  function esct(v) { return sv(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function colIdx(L) { var n = 0; L = String(L).toUpperCase(); for (var i = 0; i < L.length; i++) n = n * 26 + (L.charCodeAt(i) - 64); return n; }
+  function colName(n) { var s = ''; while (n > 0) { var r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; }
+  function refOf(t) { var m = /^\$?([A-Za-z]{1,3})\$?(\d+)$/.exec(sv(t).trim()); return m ? { c: colIdx(m[1]), r: +m[2] } : null; }
+  function rangeOf(t) {
+    var p = sv(t).split(':'); var a = refOf(p[0]), b = p[1] ? refOf(p[1]) : a;
+    if (!a || !b) return null;
+    return { c1: Math.min(a.c, b.c), r1: Math.min(a.r, b.r), c2: Math.max(a.c, b.c), r2: Math.max(a.r, b.r) };
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* ---------------- 색 ---------------- */
+  var THEME = ['FFFFFF', '000000', 'EEECE1', '1F497D', '4F81BD', 'C0504D', '9BBB59', '8064A2', '4BACC6', 'F79646', '0000FF', '800080'];
+  var IDX = ['000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '000000', 'FFFFFF', 'FF0000', '00FF00', '0000FF', 'FFFF00', 'FF00FF', '00FFFF', '800000', '008000', '000080', '808000', '800080', '008080', 'C0C0C0', '808080', '9999FF', '993366', 'FFFFCC', 'CCFFFF', '660066', 'FF8080', '0066CC', 'CCCCFF', '000080', 'FF00FF', 'FFFF00', '00FFFF', '800080', '800000', '008080', '0000FF', '00CCFF', 'CCFFFF', 'CCFFCC', 'FFFF99', '99CCFF', 'FF99CC', 'CC99FF', 'FFCC99', '3366FF', '33CCCC', '99CC00', 'FFCC00', 'FF9900', 'FF6600', '666699', '969696', '003366', '339966', '003300', '333300', '993300', '993366', '333399', '333333'];
+  function tint(hex, t) {
+    if (!t) return hex;
+    var r = parseInt(hex.slice(0, 2), 16), g = parseInt(hex.slice(2, 4), 16), b = parseInt(hex.slice(4, 6), 16);
+    function f(v) { var x = t < 0 ? v * (1 + t) : v + (255 - v) * t; return ('0' + Math.max(0, Math.min(255, Math.round(x))).toString(16)).slice(-2); }
+    return (f(r) + f(g) + f(b)).toUpperCase();
+  }
+  function colorOf(el) {
+    if (!el) return '';
+    var rgb = el.getAttribute('rgb');
+    if (rgb && rgb.length >= 6 && rgb !== 'auto') return '#' + rgb.slice(-6);
+    var th = el.getAttribute('theme');
+    if (th !== null && th !== '') return '#' + tint(THEME[+th] || '000000', parseFloat(el.getAttribute('tint') || '0'));
+    var ix = el.getAttribute('indexed');
+    if (ix !== null && ix !== '') { var c = IDX[+ix]; return c ? '#' + c : '#000000'; }
+    return '';
+  }
+
+  /* ---------------- XML 도구 ---------------- */
+  function doc(xml) { try { return new DOMParser().parseFromString(sv(xml), 'application/xml'); } catch (e) { return null; } }
+  function kids(n, name) { var o = []; if (!n) return o; for (var i = 0; i < n.childNodes.length; i++) { var c = n.childNodes[i]; if (c.nodeType === 1 && (!name || c.localName === name)) o.push(c); } return o; }
+  function kid(n, name) { var a = kids(n, name); return a.length ? a[0] : null; }
+
+  /* ---------------- 표시 형식 ---------------- */
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var WD = ['일', '월', '화', '수', '목', '금', '토'];
+  function sections(code) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < code.length; i++) {
+      var c = code.charAt(i);
+      if (c === '"') { q = !q; cur += c; }
+      else if (c === '\\') { cur += c + (code.charAt(i + 1) || ''); i++; }
+      else if (c === ';' && !q) { out.push(cur); cur = ''; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+  function tokens(code) {
+    var out = [], i = 0, c;
+    while (i < code.length) {
+      c = code.charAt(i);
+      if (c === '"') { var j = code.indexOf('"', i + 1); if (j < 0) j = code.length; out.push({ t: 'lit', v: code.slice(i + 1, j) }); i = j + 1; }
+      else if (c === '\\') { out.push({ t: 'lit', v: code.charAt(i + 1) || '' }); i += 2; }
+      else if (c === '_') { i += 2; }
+      else if (c === '*') { i += 2; }
+      else if (c === '[') { var k = code.indexOf(']', i); if (k < 0) k = code.length - 1; i = k + 1; }
+      else if (/[yYmMdDhHsS]/.test(c)) {
+        var run = c; i++;
+        while (i < code.length && code.charAt(i).toLowerCase() === c.toLowerCase()) { run += code.charAt(i); i++; }
+        out.push({ t: 'tok', v: run.toLowerCase() });
+      }
+      else if (/[aA]/.test(c) && /^(am\/pm|a\/p)/i.test(code.slice(i))) {
+        var m = /^(am\/pm|a\/p)/i.exec(code.slice(i)); out.push({ t: 'ampm', v: m[1] }); i += m[1].length;
+      }
+      else if (/[aA]/.test(c)) { var r2 = c; i++; while (i < code.length && code.charAt(i).toLowerCase() === 'a') { r2 += code.charAt(i); i++; } out.push({ t: 'tok', v: r2.toLowerCase() }); }
+      else { out.push({ t: 'sym', v: c }); i++; }
+    }
+    return out;
+  }
+  function isDateToks(tk) {
+    var hasTok = false, hasNum = false;
+    tk.forEach(function (t) {
+      if (t.t === 'tok') { if (/^[ymdhs]+$/.test(t.v)) hasTok = true; }
+      if (t.t === 'ampm') hasTok = true;
+      if (t.t === 'sym' && /[0#?]/.test(t.v)) hasNum = true;
+    });
+    return hasTok && !hasNum;
+  }
+  function serialDate(serial) { return new Date(Math.round((serial - 25569) * 86400) * 1000); }
+  function renderDate(tk, serial) {
+    var d = serialDate(serial), secs = Math.floor((serial - Math.floor(serial)) * 86400 + 0.5);
+    var out = '', prev = '';
+    tk.forEach(function (t) {
+      if (t.t === 'lit' || t.t === 'sym') { out += t.v; return; }
+      var v = t.v;
+      if (/^y+$/.test(v)) out += (v.length >= 3 ? String(d.getUTCFullYear()) : String(d.getUTCFullYear()).slice(2));
+      else if (/^m+$/.test(v)) {
+        if (prev === 'h' || prev === 'hh') out += pad2(Math.floor(secs / 60) % 60);
+        else if (v.length >= 3) out += MONTHS[d.getUTCMonth()];
+        else out += (v.length === 2 ? pad2(d.getUTCMonth() + 1) : String(d.getUTCMonth() + 1));
+      }
+      else if (/^d+$/.test(v)) out += (v.length >= 2 ? pad2(d.getUTCDate()) : String(d.getUTCDate()));
+      else if (/^h+$/.test(v)) out += (v.length >= 2 ? pad2(Math.floor(secs / 3600)) : String(Math.floor(secs / 3600)));
+      else if (/^s+$/.test(v)) out += pad2(Math.floor(secs % 60));
+      else if (/^a+$/.test(v)) out += (v.length >= 3 ? WD[d.getUTCDay()] : '');
+      else if (t.t === 'ampm') out += (Math.floor(secs / 3600) < 12 ? t.v.charAt(0) : t.v.charAt(t.v.length - 1)).toUpperCase();
+      prev = v;
+    });
+    return out;
+  }
+  function literals(tk) {
+    return tk.map(function (t) { return (t.t === 'lit' || t.t === 'sym') ? t.v : '' ; }).join('');
+  }
+  function fmtNumber(sec, n) {
+    var tk = tokens(sec);
+    if (isDateToks(tk)) return renderDate(tk, n);
+    var first = -1, last = -1, pat = '';
+    for (var i = 0; i < tk.length; i++) {
+      if (tk[i].t === 'sym' && /[0#?.,]/.test(tk[i].v)) { if (first < 0) first = i; last = i; pat += tk[i].v; }
+    }
+    if (first < 0) return literals(tk);
+    var tail = '';
+    if (/\.$/.test(pat)) { pat = pat.slice(0, -1); tail = '.'; }
+    var m = /^([#,0?]*)(?:\.([#0?]*))?$/.exec(pat);
+    if (!m) return literals(tk);
+    var intP = m[1] || '', decP = m[2] || '';
+    var minDec = (decP.match(/0/g) || []).length, maxDec = decP.length;
+    var abs = Math.abs(n);
+    if (/%/.test(sec)) abs = abs * 100;
+    var txt = abs.toFixed(maxDec);
+    if (maxDec > minDec) {
+      var parts = txt.split('.');
+      var dd = parts[1] || '';
+      while (dd.length > minDec && dd.charAt(dd.length - 1) === '0') dd = dd.slice(0, -1);
+      txt = parts[0] + (dd ? '.' + dd : '');
+    }
+    var pp = txt.split('.');
+    if (intP.indexOf(',') >= 0) pp[0] = pp[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    var body = pp[0] + (pp.length > 1 ? '.' + pp[1] : '') + tail;
+    var out = literals(tk.slice(0, first)) + body + literals(tk.slice(last + 1));
+    return out;
+  }
+  function fmtGeneral(v) {
+    if (typeof v === 'number') {
+      if (!isFinite(v)) return '';
+      var r = Math.round(v * 1e10) / 1e10;
+      return String(r);
+    }
+    return sv(v);
+  }
+  function fmt(code, v) {
+    if (typeof v === 'number' && isNaN(v)) return '';
+    var c = sv(code).trim();
+    if (!c || /^general$/i.test(c)) return fmtGeneral(v);
+    var secs = sections(c);
+    var isText = typeof v !== 'number';
+    var si = 0, n = isText ? 0 : v;
+    if (isText) { if (secs.length > 3) si = 3; }
+    else if (n < 0 && secs.length > 1) si = 1;
+    else if (n === 0 && secs.length > 2) si = 2;
+    var sec = secs[si] !== undefined ? secs[si] : secs[0];
+    if (isText) {
+      if (sec.indexOf('@') < 0) return sv(v);
+      return sec.replace(/"[^"]*"/g, '').replace(/@/g, sv(v)).replace(/_[^ ]?/g, '').replace(/\*[^ ]?/g, '');
+    }
+    var out = fmtNumber(sec, n);
+    if (si === 1 && !/-/.test(sec) && n !== 0) out = '-' + out;
+    return out;
+  }
+
+  /* ---------------- 스타일 ---------------- */
+  var BORDER = { thin: [1, 'solid'], hair: [1, 'solid'], dotted: [1, 'dotted'], dashed: [1, 'dashed'], dashDot: [1, 'dashed'], dashDotDot: [1, 'dashed'], medium: [2, 'solid'], mediumDashed: [2, 'dashed'], mediumDashDot: [2, 'dashed'], mediumDashDotDot: [2, 'dashed'], slantDashDot: [2, 'dashed'], thick: [3, 'solid'], double: [3, 'double'] };
+  function borderSide(el) {
+    if (!el) return null;
+    var st = el.getAttribute('style');
+    if (!st || st === 'none') return null;
+    var b = BORDER[st] || [1, 'solid'];
+    return { w: b[0], s: b[1], c: colorOf(kid(el, 'color')) || '#000000' };
+  }
+  function parseStyles(xml) {
+    var out = { numFmts: {}, fonts: [], fills: [], borders: [], xfs: [] };
+    var d = doc(xml); if (!d) return out;
+    var root = d.documentElement;
+    var nf = kid(root, 'numFmts');
+    if (nf) kids(nf, 'numFmt').forEach(function (n) { out.numFmts[n.getAttribute('numFmtId')] = n.getAttribute('formatCode'); });
+    var fonts = kid(root, 'fonts');
+    if (fonts) kids(fonts, 'font').forEach(function (f) {
+      var sz = kid(f, 'sz'), b = kid(f, 'b'), it = kid(f, 'i'), u = kid(f, 'u'), nm = kid(f, 'name'), c = kid(f, 'color');
+      out.fonts.push({
+        size: sz ? nv(sz.getAttribute('val'), 11) : 11,
+        bold: !!b && b.getAttribute('val') !== '0',
+        italic: !!it && it.getAttribute('val') !== '0',
+        underline: !!u && u.getAttribute('val') !== '0' && u.getAttribute('val') !== 'none',
+        name: nm ? nm.getAttribute('val') : '',
+        color: colorOf(c)
+      });
+    });
+    var fills = kid(root, 'fills');
+    if (fills) kids(fills, 'fill').forEach(function (f) {
+      var pf = kid(f, 'patternFill');
+      if (!pf) { out.fills.push(''); return; }
+      var pt = pf.getAttribute('patternType') || '';
+      if (pt === 'none') { out.fills.push(''); return; }
+      if (pt === 'solid') { out.fills.push(colorOf(kid(pf, 'fgColor')) || ''); return; }
+      out.fills.push(colorOf(kid(pf, 'fgColor')) || colorOf(kid(pf, 'bgColor')) || '');
+    });
+    var bs = kid(root, 'borders');
+    if (bs) kids(bs, 'border').forEach(function (b) {
+      out.borders.push({ left: borderSide(kid(b, 'left')), right: borderSide(kid(b, 'right')), top: borderSide(kid(b, 'top')), bottom: borderSide(kid(b, 'bottom')) });
+    });
+    var baseXfs = [];
+    var cxs = kid(root, 'cellStyleXfs');
+    if (cxs) kids(cxs, 'xf').forEach(function (x) { baseXfs.push({ numFmtId: x.getAttribute('numFmtId') || '0', fontId: nv(x.getAttribute('fontId'), 0), fillId: nv(x.getAttribute('fillId'), 0), borderId: nv(x.getAttribute('borderId'), 0) }); });
+    var xfsNode = kid(root, 'cellXfs');
+    if (xfsNode) kids(xfsNode, 'xf').forEach(function (x) {
+      var al = kid(x, 'alignment');
+      var base = baseXfs[nv(x.getAttribute('xfId'), -1)] || null;
+      var numFmtId = x.getAttribute('numFmtId') || (base ? base.numFmtId : '0');
+      out.xfs.push({
+        numFmtId: numFmtId,
+        fontId: nv(x.getAttribute('fontId'), base ? base.fontId : 0),
+        fillId: nv(x.getAttribute('fillId'), base ? base.fillId : 0),
+        borderId: nv(x.getAttribute('borderId'), base ? base.borderId : 0),
+        h: al ? (al.getAttribute('horizontal') || '') : '',
+        v: al ? (al.getAttribute('vertical') || '') : '',
+        wrap: al ? (al.getAttribute('wrapText') === '1' || al.getAttribute('wrapText') === 'true') : false,
+        rot: al ? nv(al.getAttribute('textRotation'), 0) : 0,
+        indent: al ? nv(al.getAttribute('indent'), 0) : 0
+      });
+    });
+    return out;
+  }
+  /* 테두리 굵기 — 쪽 전체를 scale 로 줄여 그리므로, 줄어든 뒤에도 1px 이상으로 선명하게 보이도록
+     미리 그만큼 두껍게 잡는다 (scale 0.73 → 1px 선을 1.37px 로). */
+  function bpx(w, boost) {
+    var v = Math.max(1, (w || 1) * (boost || 1));
+    return (Math.round(v * 100) / 100) + 'px';
+  }
+  function cssOf(xf, st) {
+    if (!xf) return '';
+    var p = [];
+    var f = st.fonts[xf.fontId];
+    if (f) {
+      if (f.size) p.push('font-size:' + (f.size * 4 / 3).toFixed(2) + 'px');
+      if (f.bold) p.push('font-weight:700');
+      if (f.italic) p.push('font-style:italic');
+      if (f.underline) p.push('text-decoration:underline');
+      if (f.color) p.push('color:' + f.color);
+      if (f.name) p.push('font-family:"' + f.name + '",Gulim,굴림,"Malgun Gothic",sans-serif');
+    }
+    var fill = st.fills[xf.fillId];
+    if (fill) p.push('background:' + fill);
+    var b = st.borders[xf.borderId];
+    if (b) {
+      ['top', 'right', 'bottom', 'left'].forEach(function (side) {
+        var s = b[side];
+        if (s) p.push('border-' + side + ':' + bpx(s.w, st.boost) + ' ' + s.s + ' ' + s.c);
+      });
+    }
+    if (xf.h === 'center' || xf.h === 'centerContinuous') p.push('text-align:center');
+    else if (xf.h === 'right') p.push('text-align:right');
+    else if (xf.h === 'justify' || xf.h === 'distributed') p.push('text-align:justify');
+    else if (xf.h === 'left') p.push('text-align:left');
+    p.push('vertical-align:' + (xf.v === 'center' ? 'middle' : (xf.v === 'top' ? 'top' : 'bottom')));
+    if (xf.wrap) p.push('white-space:pre-wrap;word-break:break-all');
+    else p.push('white-space:pre');
+    return p.join(';');
+  }
+
+  /* 병합 칸의 테두리 — 엑셀은 병합 영역의 바깥선을 병합에 걸친 각 칸의 테두리에서 그린다.
+     그래서 병합의 첫 칸 스타일에 오른쪽·아래 선이 없어도 마지막 칸에 있으면 선이 보여야 한다.
+     (지금은 첫 칸 스타일만 쓰여 공사(현장) 표의 오른쪽 끝·아래 선이 사라져 보였다.) */
+  function sidesOfCell(m, st, c, r) {
+    var cell = (m.rowMap[r] && m.rowMap[r].cells) ? m.rowMap[r].cells[c] : null;
+    if (!cell) return null;
+    var xf = st.xfs[cell.s || 0];
+    if (!xf) return null;
+    return st.borders[xf.borderId] || null;
+  }
+  function mergeBorderCss(m, st, mg, sIdx) {
+    var own = st.borders[(st.xfs[sIdx] || {}).borderId] || {};
+    function wider(a, b) {
+      if (!a) return b || null;
+      if (!b) return a;
+      return (b.w > a.w) ? b : a;
+    }
+    function side(c, r, k) { var b = sidesOfCell(m, st, c, r); return b ? b[k] : null; }
+    var out = [], c2;
+    ['left', 'right', 'top', 'bottom'].forEach(function (k) {
+      var v = own[k] || null;
+      if (k === 'left') v = wider(v, side(mg.c1, mg.r1, 'left'));
+      else if (k === 'right') v = wider(v, side(mg.c2, mg.r1, 'right'));
+      else if (k === 'top') { for (c2 = mg.c1; c2 <= mg.c2; c2++) v = wider(v, side(c2, mg.r1, 'top')); }
+      else { for (c2 = mg.c1; c2 <= mg.c2; c2++) v = wider(v, side(c2, mg.r2, 'bottom')); }
+      if (v) out.push('border-' + k + ':' + bpx(v.w, st.boost) + ' ' + v.s + ' ' + v.c);
+    });
+    return out.join(';');
+  }
+
+  /* ---------------- 시트 모델 ---------------- */
+  function sheetModel(xml) {
+    var d = doc(xml); if (!d) return null;
+    var root = d.documentElement;
+    var m = { cols: {}, rows: [], rowMap: {}, merges: [], defRowH: 15, defColW: 8.43, colMax: 0, page: {}, printTitles: null };
+    var sf = kid(root, 'sheetFormatPr');
+    if (sf) { m.defRowH = nv(sf.getAttribute('defaultRowHeight'), 15); m.defColW = nv(sf.getAttribute('defaultColWidth'), 8.43); }
+    var cols = kid(root, 'cols');
+    if (cols) kids(cols, 'col').forEach(function (c) {
+      var a = nv(c.getAttribute('min'), 1), b = nv(c.getAttribute('max'), a);
+      var w = nv(c.getAttribute('width'), m.defColW);
+      var hid = c.getAttribute('hidden') === '1';
+      for (var i = a; i <= b; i++) { m.cols[i] = { w: w, hidden: hid }; if (i > m.colMax) m.colMax = i; }
+    });
+    var sd = kid(root, 'sheetData');
+    kids(sd, 'row').forEach(function (r) {
+      var rn = nv(r.getAttribute('r'), m.rows.length + 1);
+      var row = { r: rn, h: nv(r.getAttribute('ht'), 0), hidden: r.getAttribute('hidden') === '1', cells: {} };
+      kids(r, 'c').forEach(function (c) {
+        var rf = refOf(c.getAttribute('r') || ''); if (!rf) return;
+        var cell = { s: nv(c.getAttribute('s'), 0), t: c.getAttribute('t') || '', v: '', f: '', ft: '', si: '' };
+        var vv = kid(c, 'v'); if (vv) cell.v = vv.textContent;
+        var ff = kid(c, 'f');
+        if (ff) {
+          cell.f = ff.textContent;
+          cell.ft = ff.getAttribute('t') || '';
+          cell.si = ff.getAttribute('si') || '';
+        }
+        if (cell.t === 'inlineStr') { var is = kid(c, 'is'); if (is) cell.v = is.textContent; }
+        row.cells[rf.c] = cell;
+        if (rf.c > m.colMax) m.colMax = rf.c;
+      });
+      m.rows.push(row); m.rowMap[rn] = row;
+    });
+    /* 공유 수식(t="shared") — 첫 칸에만 식이 있고 나머지는 si 만 있다 */
+    m.shared = {};
+    m.rows.forEach(function (row) {
+      Object.keys(row.cells).forEach(function (k) {
+        var cl = row.cells[k];
+        if (cl.ft === 'shared' && cl.f) m.shared[cl.si] = { f: cl.f, c: +k, r: row.r };
+      });
+    });
+    var mc = kid(root, 'mergeCells');
+    if (mc) kids(mc, 'mergeCell').forEach(function (x) {
+      var rg = rangeOf(x.getAttribute('ref')); if (!rg) return;
+      m.merges.push(rg);
+    });
+    var ps = kid(root, 'pageSetup');
+    if (ps) {
+      m.page.orient = ps.getAttribute('orientation') || 'portrait';
+      m.page.scale = nv(ps.getAttribute('scale'), 100);
+    }
+    var pm = kid(root, 'pageMargins');
+    if (pm) {
+      m.page.mL = nv(pm.getAttribute('left'), 0.7);
+      m.page.mR = nv(pm.getAttribute('right'), 0.7);
+      m.page.mT = nv(pm.getAttribute('top'), 0.75);
+      m.page.mB = nv(pm.getAttribute('bottom'), 0.75);
+    }
+    var spr = kid(root, 'sheetPr'), pup = spr ? kid(spr, 'pageSetUpPr') : null;
+    m.page.fit = !!(pup && (pup.getAttribute('fitToPage') === '1' || pup.getAttribute('fitToPage') === 'true'));
+    return m;
+  }
+  function parseSST(xml) {
+    var out = [], d = doc(xml); if (!d) return out;
+    kids(d.documentElement, 'si').forEach(function (si) { out.push(si.textContent); });
+    return out;
+  }
+
+  /* ---------------- 수식 계산 ---------------- */
+  function shiftRefs(f, dc, dr) {
+    if (!dc && !dr) return f;
+    var out = '', i = 0, q = false;
+    while (i < f.length) {
+      var ch = f.charAt(i);
+      if (ch === '"') {
+        var j = i + 1, s2 = '"';
+        while (j < f.length) { s2 += f.charAt(j); if (f.charAt(j) === '"' && f.charAt(j + 1) !== '"') { j++; break; } j++; }
+        out += s2; i = j; continue;
+      }
+      var rest = f.slice(i);
+      var m = /^(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?![\w(])/.exec(rest);
+      if (m) {
+        var c = colIdx(m[2]), r2 = +m[4];
+        if (m[1] !== '$') c += dc;
+        if (m[3] !== '$') r2 += dr;
+        if (c > 0 && r2 > 0) out += m[1] + colName(c) + m[3] + r2;
+        else out += m[0];
+        i += m[0].length; continue;
+      }
+      var m2 = /^[A-Za-z]+/.exec(rest);
+      if (m2) { out += m2[0]; i += m2[0].length; continue; }
+      out += ch; i++;
+    }
+    return out;
+  }
+  function Book(model, sst) { this.m = model; this.sst = sst; this.cache = {}; this.depth = 0; }
+  Book.prototype.cell = function (c, r) { var row = this.m.rowMap[r]; return row && row.cells[c] ? row.cells[c] : null; };
+  Book.prototype.raw = function (c, r) {
+    var cell = this.cell(c, r); if (!cell) return '';
+    if (cell.t === 's') { var s = this.sst[nv(cell.v, -1)]; return s === undefined ? '' : s; }
+    if (cell.t === 'inlineStr' || cell.t === 'str') return cell.v;
+    if (cell.t === 'b') return cell.v === '1';
+    if (cell.v === '') return '';
+    return Number(cell.v);
+  };
+  Book.prototype.val = function (c, r) {
+    var key = c + ':' + r;
+    if (key in this.cache) return this.cache[key];
+    var cell = this.cell(c, r);
+    if (!cell) { this.cache[key] = ''; return ''; }
+    var out;
+    var f = cell.f;
+    if (!f && cell.si && this.m.shared && this.m.shared[cell.si]) {
+      var mast = this.m.shared[cell.si];
+      f = shiftRefs(mast.f, c - mast.c, r - mast.r);
+    }
+    if (f) {
+      this.cache[key] = '';
+      if (this.depth > 80) { out = ''; }
+      else {
+        this.depth++;
+        try { out = this.evalFormula(f); } catch (e) { out = (cell.v === '' ? '' : Number(cell.v)); }
+        this.depth--;
+      }
+    } else out = this.raw(c, r);
+    if (out === undefined || out === null) out = '';
+    this.cache[key] = out;
+    return out;
+  };
+  Book.prototype.grid = function (rg) {
+    var out = [];
+    for (var r = rg.r1; r <= rg.r2; r++) for (var c = rg.c1; c <= rg.c2; c++) out.push(this.val(c, r));
+    return out;
+  };
+  function flat(args) {
+    var out = [];
+    args.forEach(function (a) {
+      if (a && a.rng) { a.vals.forEach(function (v) { out.push(v); }); }
+      else out.push(a);
+    });
+    return out;
+  }
+  function nums(args) {
+    return flat(args).map(function (v) { return typeof v === 'number' ? v : (v === '' ? 0 : (isNaN(Number(v)) ? 0 : Number(v))); });
+  }
+  function matchCrit(v, crit) {
+    if (typeof crit === 'number') return Number(v) === crit;
+    var s = sv(crit), m = /^(>=|<=|<>|>|<|=)?([\s\S]*)$/.exec(s);
+    var op = m[1] || '=', val = m[2];
+    var nv1 = (v === '' ? NaN : Number(v)), nc = Number(val);
+    var numeric = val !== '' && !isNaN(nc) && !isNaN(nv1) && typeof v !== 'boolean';
+    switch (op) {
+      case '>': return numeric ? nv1 > nc : sv(v) > val;
+      case '<': return numeric ? nv1 < nc : sv(v) < val;
+      case '>=': return numeric ? nv1 >= nc : sv(v) >= val;
+      case '<=': return numeric ? nv1 <= nc : sv(v) <= val;
+      case '<>': return numeric ? nv1 !== nc : sv(v) !== val;
+      default: return numeric ? nv1 === nc : sv(v).toLowerCase() === val.toLowerCase();
+    }
+  }
+  var FN = {
+    SUM: function (a) { return nums(a).reduce(function (x, y) { return x + y; }, 0); },
+    SUBTOTAL: function (a) { return nums(a.slice(1)).reduce(function (x, y) { return x + y; }, 0); },
+    MAX: function (a) { var v = nums(a); return v.length ? Math.max.apply(null, v) : 0; },
+    MIN: function (a) { var v = nums(a); return v.length ? Math.min.apply(null, v) : 0; },
+    ABS: function (a) { return Math.abs(nums(a)[0] || 0); },
+    INT: function (a) { return Math.floor(nums(a)[0] || 0); },
+    ROUND: function (a) { var n = nums(a), d = n[1] || 0, f = Math.pow(10, d); return Math.round(n[0] * f) / f; },
+    ROUNDDOWN: function (a) { var n = nums(a), d = n[1] || 0, f = Math.pow(10, d); return Math.trunc(n[0] * f) / f; },
+    SUMIF: function (a) {
+      var rg = a[0], crit = a[1], sumRg = a[2] || rg, total = 0;
+      if (!rg || !rg.rng) return 0;
+      rg.vals.forEach(function (v, i) { if (matchCrit(v, crit)) { var s = sumRg.rng ? sumRg.vals[i] : sumRg; if (typeof s === 'number') total += s; else if (s !== '' && !isNaN(Number(s))) total += Number(s); } });
+      return total;
+    },
+    COUNTIF: function (a) {
+      var rg = a[0], crit = a[1], n = 0;
+      if (!rg || !rg.rng) return 0;
+      rg.vals.forEach(function (v) { if (matchCrit(v, crit)) n++; });
+      return n;
+    },
+    COUNTIFS: function (a) {
+      var n = 0, first = a[0];
+      if (!first || !first.rng) return 0;
+      first.vals.forEach(function (v, i) {
+        for (var k = 1; k < a.length; k += 2) {
+          var rg = a[k], crit = a[k + 1];
+          if (!rg || !rg.rng) return;
+          if (!matchCrit(rg.vals[i], crit)) return;
+        }
+        n++;
+      });
+      return n;
+    },
+    SUMPRODUCT: function (a) {
+      var rgs = a.filter(function (x) { return x && x.rng; });
+      if (!rgs.length) return 0;
+      var total = 0;
+      rgs[0].vals.forEach(function (_, i) {
+        var p = 1;
+        rgs.forEach(function (rg) { var v = rg.vals[i]; p *= (typeof v === 'number' ? v : (v === '' ? 0 : Number(v) || 0)); });
+        total += p;
+      });
+      return total;
+    },
+    IF: function (a) {
+      var cond = a[0], v;
+      if (typeof cond === 'string') v = cond !== '';
+      else v = !!cond;
+      return v ? (a[1] === undefined ? '' : a[1]) : (a[2] === undefined ? '' : a[2]);
+    },
+    IFERROR: function (a) { var v = a[0]; return (v === '' || v === null || v === undefined || (typeof v === 'number' && isNaN(v))) ? (a[1] === undefined ? '' : a[1]) : v; },
+    OR: function (a) { return flat(a).some(function (v) { return typeof v === 'string' ? v !== '' : !!v; }); },
+    AND: function (a) { return flat(a).every(function (v) { return typeof v === 'string' ? v !== '' : !!v; }); },
+    NOT: function (a) { var v = a[0]; return !(typeof v === 'string' ? v !== '' : !!v); },
+    LARGE: function (a) { var v = nums([a[0]]).filter(function (x) { return x !== 0; }).sort(function (x, y) { return y - x; }); return v[(nums([a[1]])[0] || 1) - 1] || 0; },
+    SMALL: function (a) { var v = nums([a[0]]).filter(function (x) { return x !== 0; }).sort(function (x, y) { return x - y; }); return v[(nums([a[1]])[0] || 1) - 1] || 0; },
+    MID: function (a) { var s = sv(a[0]), st = nums([a[1]])[0] || 1, len = nums([a[2]])[0] || 0; return s.substr(st - 1, len); },
+    LEFT: function (a) { var s = sv(a[0]); return s.substr(0, nums([a[1]])[0] || 1); },
+    RIGHT: function (a) { var s = sv(a[0]); return s.substr(s.length - (nums([a[1]])[0] || 1)); },
+    LEN: function (a) { return sv(a[0]).length; },
+    TRIM: function (a) { return sv(a[0]).trim(); },
+    TEXT: function (a) { return fmt(sv(a[1]), typeof a[0] === 'number' ? a[0] : Number(a[0])); },
+    VALUE: function (a) { return Number(sv(a[0]).replace(/,/g, '')) || 0; },
+    WEEKDAY: function (a) { var d = serialDate(nums(a)[0] || 0); return d.getUTCDay() + 1; },
+    TODAY: function () { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) + 25569; },
+    EOMONTH: function (a) { var s = nums(a)[0] || 0, mo = nums(a)[1] || 0; var d = serialDate(s); var y = d.getUTCFullYear(), m = d.getUTCMonth() + mo + 1; var e = new Date(Date.UTC(y, m, 1)); return Math.floor(e.getTime() / 86400000) + 25569 - 1; },
+    VLOOKUP: function (a) {
+      var key = a[0], rg = a[1], ci = nums([a[2]])[0] || 1, exact = (a[3] === undefined ? true : !(a[3] === false || a[3] === 0 || a[3] === ''));
+      if (!rg || !rg.rng) return '';
+      var cols = rg.rng.c2 - rg.rng.c1 + 1, rows = rg.rng.r2 - rg.rng.r1 + 1;
+      for (var r = 0; r < rows; r++) {
+        var v = rg.vals[r * cols];
+        if (matchCrit(v, exact ? key : key) && (exact || true)) {
+          if (typeof key === 'string' ? sv(v).toLowerCase() === sv(key).toLowerCase() : Number(v) === Number(key)) return rg.vals[r * cols + (ci - 1)];
+        }
+      }
+      return '';
+    },
+    HLOOKUP: function (a) {
+      var key = a[0], rg = a[1], ri = nums([a[2]])[0] || 1;
+      if (!rg || !rg.rng) return '';
+      var cols = rg.rng.c2 - rg.rng.c1 + 1;
+      for (var c = 0; c < cols; c++) {
+        var v = rg.vals[c];
+        if (typeof key === 'number' ? Number(v) === key : sv(v).toLowerCase() === sv(key).toLowerCase()) return rg.vals[(ri - 1) * cols + c];
+      }
+      return '';
+    },
+    ISBLANK: function (a) { return sv(a[0]) === ''; },
+    ROW: function () { return 0; },
+    COLUMN: function () { return 0; }
+  };
+
+  function lex(src) {
+    var out = [], i = 0;
+    while (i < src.length) {
+      var c = src.charAt(i);
+      if (/\s/.test(c)) { i++; continue; }
+      if (c === '"') {
+        var j = src.indexOf('"', i + 1), s = '';
+        while (j >= 0) {
+          s += src.slice(i + 1, j);
+          if (src.charAt(j + 1) === '"') { s += '"'; i = j + 2; j = src.indexOf('"', i); }
+          else break;
+        }
+        if (j < 0) j = src.length;
+        out.push({ k: 'str', v: s }); i = j + 1; continue;
+      }
+      var m;
+      if ((m = /^(\d+(?:\.\d+)?(?:E[+-]?\d+)?)/i.exec(src.slice(i)))) { out.push({ k: 'num', v: Number(m[1]) }); i += m[1].length; continue; }
+      if ((m = /^(\$?[A-Za-z]{1,3}\$?\d+)(?![\w(])/.exec(src.slice(i)))) {
+        var rf = refOf(m[1]);
+        if (rf) { out.push({ k: 'ref', c: rf.c, r: rf.r }); i += m[1].length; continue; }
+      }
+      if ((m = /^([A-Za-z][A-Za-z0-9\.]*)\s*\(/.exec(src.slice(i)))) { out.push({ k: 'fn', v: m[1].toUpperCase() }); i += m[1].length; continue; }
+      if ((m = /^(TRUE|FALSE)/i.exec(src.slice(i)))) { out.push({ k: 'bool', v: m[1].toUpperCase() === 'TRUE' }); i += m[1].length; continue; }
+      if ((m = /^(<=|>=|<>|[+\-*/^&=<>%(),:])/.exec(src.slice(i)))) { out.push({ k: 'op', v: m[1] }); i += m[1].length; continue; }
+      i++;
+    }
+    return out;
+  }
+  function Parser(tk, book) { this.t = tk; this.i = 0; this.b = book; }
+  Parser.prototype.pe = function () { return this.cmp(); };
+  Parser.prototype.cmp = function () {
+    var l = this.cat();
+    while (this.t[this.i] && this.t[this.i].k === 'op' && /^(=|<>|<|>|<=|>=)$/.test(this.t[this.i].v)) {
+      var op = this.t[this.i++].v, r = this.cat();
+      var a = typeof l === 'number' ? l : (l === '' ? 0 : NaN), b = typeof r === 'number' ? r : (r === '' ? 0 : NaN);
+      var res;
+      if (!isNaN(a) && !isNaN(b) && typeof l !== 'string' && typeof r !== 'string') {
+        res = op === '=' ? a === b : op === '<>' ? a !== b : op === '<' ? a < b : op === '>' ? a > b : op === '<=' ? a <= b : a >= b;
+      } else {
+        var x = sv(l), y = sv(r);
+        res = op === '=' ? x === y : op === '<>' ? x !== y : op === '<' ? x < y : op === '>' ? x > y : op === '<=' ? x <= y : x >= y;
+      }
+      l = res;
+    }
+    return l;
+  };
+  Parser.prototype.cat = function () {
+    var l = this.add();
+    while (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === '&') { this.i++; l = sv(l) + sv(this.add()); }
+    return l;
+  };
+  Parser.prototype.add = function () {
+    var l = this.mul();
+    while (this.t[this.i] && this.t[this.i].k === 'op' && (this.t[this.i].v === '+' || this.t[this.i].v === '-')) {
+      var op = this.t[this.i++].v, r = this.mul();
+      var a = typeof l === 'number' ? l : (sv(l) === '' ? 0 : Number(l)), b = typeof r === 'number' ? r : (sv(r) === '' ? 0 : Number(r));
+      l = op === '+' ? (a || 0) + (b || 0) : (a || 0) - (b || 0);
+    }
+    return l;
+  };
+  Parser.prototype.mul = function () {
+    var l = this.pow();
+    while (this.t[this.i] && this.t[this.i].k === 'op' && /^[*/]$/.test(this.t[this.i].v)) {
+      var op = this.t[this.i++].v, r = this.pow();
+      var a = typeof l === 'number' ? l : (sv(l) === '' ? 0 : Number(l)), b = typeof r === 'number' ? r : (sv(r) === '' ? 0 : Number(r));
+      l = op === '*' ? a * b : (b ? a / b : 0);
+    }
+    return l;
+  };
+  Parser.prototype.pow = function () {
+    var l = this.unary();
+    while (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === '^') { this.i++; l = Math.pow(Number(l) || 0, Number(this.unary()) || 0); }
+    return l;
+  };
+  Parser.prototype.unary = function () {
+    var t = this.t[this.i];
+    if (t && t.k === 'op' && (t.v === '-' || t.v === '+')) { this.i++; var v = this.unary(); return t.v === '-' ? -(Number(v) || 0) : (Number(v) || 0); }
+    return this.postfix();
+  };
+  Parser.prototype.postfix = function () {
+    var v = this.primary();
+    while (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === '%') { this.i++; v = (Number(v) || 0) / 100; }
+    return v;
+  };
+  Parser.prototype.primary = function () {
+    var t = this.t[this.i];
+    if (!t) return '';
+    if (t.k === 'num') { this.i++; return t.v; }
+    if (t.k === 'str') { this.i++; return t.v; }
+    if (t.k === 'bool') { this.i++; return t.v; }
+    if (t.k === 'ref') {
+      this.i++;
+      var nx = this.t[this.i];
+      if (nx && nx.k === 'op' && nx.v === ':') {
+        this.i++;
+        var t2 = this.t[this.i++];
+        if (!t2 || t2.k !== 'ref') return '';
+        var rg = { c1: Math.min(t.c, t2.c), r1: Math.min(t.r, t2.r), c2: Math.max(t.c, t2.c), r2: Math.max(t.r, t2.r) };
+        return { rng: rg, vals: this.b.grid(rg), range: rg };
+      }
+      return this.b.val(t.c, t.r);
+    }
+    if (t.k === 'fn') {
+      this.i++;
+      var args = [];
+      if (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === '(') this.i++;
+      if (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === ')') { this.i++; }
+      else {
+        while (this.t[this.i]) {
+          args.push(this.pe());
+          if (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === ',') { this.i++; continue; }
+          if (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === ')') { this.i++; }
+          break;
+        }
+      }
+      var fn = FN[t.v];
+      if (!fn) return '';
+      try { return fn(args); } catch (e) { return ''; }
+    }
+    if (t.k === 'op' && t.v === '(') {
+      this.i++;
+      var v = this.pe();
+      if (this.t[this.i] && this.t[this.i].k === 'op' && this.t[this.i].v === ')') this.i++;
+      return v;
+    }
+    if (t.k === 'op' && t.v === ',') { this.i++; return ''; }
+    this.i++;
+    return '';
+  };
+  Book.prototype.evalFormula = function (f) {
+    var src = sv(f).replace(/^=/, '');
+    var p = new Parser(lex(src), this);
+    var v = p.pe();
+    if (v && v.rng) return v.vals[0];
+    return v;
+  };
+
+  /* ---------------- 그림(로고) ---------------- */
+  function parseDrawing(xml, rels, colW, rowH, logoMap) {
+    var items = [];
+    var d = doc(xml); if (!d) return items;
+    var root = d.documentElement;
+    logoMap = logoMap || {};
+    function colX(c) { var x = 0; for (var i = 1; i < c; i++) x += colW(i); return x; }
+    function rowY(r) { var y = 0; for (var i = 1; i < r; i++) y += rowH(i); return y; }
+    function rowAt(y) { var acc = 0; for (var r = 1; r < 500; r++) { var h = rowH(r); if (h && y < acc + h) return r; acc += h; } return 1; }
+    function anchorRect(a) {
+      var from = kid(a, 'from'), to = kid(a, 'to'), ext = kid(a, 'ext');
+      var fc = nv(kid(from, 'col') && kid(from, 'col').textContent, 0);
+      var fr = nv(kid(from, 'row') && kid(from, 'row').textContent, 0);
+      var fco = nv(kid(from, 'colOff') && kid(from, 'colOff').textContent, 0) / EMU;
+      var fro = nv(kid(from, 'rowOff') && kid(from, 'rowOff').textContent, 0) / EMU;
+      var x = colX(fc + 1) + fco, y = rowY(fr + 1) + fro;
+      if (to) {
+        var tc = nv(kid(to, 'col') && kid(to, 'col').textContent, 0);
+        var tr = nv(kid(to, 'row') && kid(to, 'row').textContent, 0);
+        var tco = nv(kid(to, 'colOff') && kid(to, 'colOff').textContent, 0) / EMU;
+        var tro = nv(kid(to, 'rowOff') && kid(to, 'rowOff').textContent, 0) / EMU;
+        return { x: x, y: y, w: colX(tc + 1) + tco - x, h: rowY(tr + 1) + tro - y };
+      }
+      var e = kid(kid(a, 'spPr'), 'xfrm') ? kid(kid(kid(a, 'spPr'), 'xfrm'), 'ext') : ext;
+      return { x: x, y: y, w: e ? nv(e.getAttribute('cx'), 0) / EMU : 0, h: e ? nv(e.getAttribute('cy'), 0) / EMU : 0 };
+    }
+    function mapFn(xf, parent) {
+      if (!xf) return parent;
+      var off = kid(xf, 'off'), ext = kid(xf, 'ext'), cho = kid(xf, 'chOff'), che = kid(xf, 'chExt');
+      if (!off || !ext) return parent;
+      var ox = nv(off.getAttribute('x'), 0), oy = nv(off.getAttribute('y'), 0);
+      var ex = nv(ext.getAttribute('cx'), 0), ey = nv(ext.getAttribute('cy'), 0);
+      var cox = cho ? nv(cho.getAttribute('x'), 0) : 0, coy = cho ? nv(cho.getAttribute('y'), 0) : 0;
+      var cex = che ? nv(che.getAttribute('cx'), 0) : ex, cey = che ? nv(che.getAttribute('cy'), 0) : ey;
+      var sx = cex ? ex / cex : 1, sy = cey ? ey / cey : 1;
+      return function (r) {
+        var p = parent({ x: ox + (r.x - cox) * sx, y: oy + (r.y - coy) * sy, w: r.w * sx, h: r.h * sy });
+        return p;
+      };
+    }
+    function textOf(txBody) {
+      if (!txBody) return '';
+      return kids(txBody, 'p').map(function (p) {
+        return kids(p, 'r').map(function (r) { var t = kid(r, 't'); return t ? t.textContent : ''; }).join('');
+      }).join('\n');
+    }
+    function emitShape(node, map, kind) {
+      var spPr = kid(node, 'spPr');
+      var xf = spPr ? kid(spPr, 'xfrm') : null;
+      if (!xf) return;
+      var off = kid(xf, 'off'), ext = kid(xf, 'ext');
+      if (!off || !ext) return;
+      var rot = nv(xf.getAttribute('rot'), 0);
+      var r = { x: nv(off.getAttribute('x'), 0), y: nv(off.getAttribute('y'), 0), w: nv(ext.getAttribute('cx'), 0), h: nv(ext.getAttribute('cy'), 0) };
+      var p = map(r);
+      var line = spPr ? kid(spPr, 'ln') : null;
+      var fillEl = spPr ? kid(spPr, 'solidFill') : null;
+      var fill = fillEl ? colorOf(kid(fillEl, 'srgbClr')) || '' : '';
+      var lnColor = '', lnW = 0;
+      if (line && !kid(line, 'noFill')) {
+        var lf = kid(line, 'solidFill');
+        lnColor = lf ? colorOf(kid(lf, 'srgbClr')) || '#000000' : '#000000';
+        lnW = Math.max(1, Math.round(nv(line.getAttribute('w'), 12700) / 12700));
+      }
+      var txt = kind === 'pic' ? '' : textOf(kid(node, 'txBody'));
+      if (r.w <= 0 || r.h <= 0) {
+        /* 가로/세로 선 */
+        var isVert = rot === 16200000 || rot === 5400000;
+        if (isVert) items.push({ kind: 'line', row: rowAt(p.y), x: p.x - p.h / 2, y: p.y, w: Math.max(1, lnW), h: p.w, color: lnColor || '#000' });
+        else items.push({ kind: 'line', row: rowAt(p.y), x: p.x, y: p.y - 0.5, w: p.w, h: Math.max(1, lnW), color: lnColor || '#000' });
+        return;
+      }
+      items.push({ kind: 'box', row: rowAt(p.y), x: p.x, y: p.y, w: p.w, h: p.h, fill: fill, border: lnColor ? lnW + 'px solid ' + lnColor : '', text: txt });
+    }
+    function walkGroup(g, parent) {
+      var xf = kid(kid(g, 'grpSpPr'), 'xfrm');
+      var map = mapFn(xf, parent);
+      kids(g, 'grpSp').forEach(function (gg) { walkGroup(gg, map); });
+      kids(g, 'pic').forEach(function (pc) {
+        var spPr = kid(pc, 'spPr'), xf2 = spPr ? kid(spPr, 'xfrm') : null;
+        var blip = kid(kid(pc, 'blipFill'), 'blip');
+        var rid = blip ? (blip.getAttribute('r:embed') || blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed')) : '';
+        var target = rid && rels ? rels[rid] : '';
+        var src = logoMap[sv(target).split('/').pop()] || '';
+        if (!xf2) return;
+        var off = kid(xf2, 'off'), ext = kid(xf2, 'ext');
+        if (!off || !ext) return;
+        var p = map({ x: nv(off.getAttribute('x'), 0), y: nv(off.getAttribute('y'), 0), w: nv(ext.getAttribute('cx'), 0), h: nv(ext.getAttribute('cy'), 0) });
+        if (!src) return;
+        items.push({ kind: 'img', row: rowAt(p.y), x: p.x, y: p.y, w: p.w, h: p.h, src: src });
+      });
+      kids(g, 'sp').forEach(function (sp) { emitShape(sp, map, 'sp'); });
+    }
+    /* 그룹 안쪽 좌표는 그룹의 xfrm(chOff/chExt)으로 절대 좌표가 된다 */
+    var rootMap = function (r) { return { x: r.x / EMU, y: r.y / EMU, w: r.w / EMU, h: r.h / EMU }; };
+    kids(root).forEach(function (a) {
+      var rect = anchorRect(a);
+      kids(a, 'grpSp').forEach(function (g) { walkGroup(g, rootMap); });
+      kids(a, 'pic').forEach(function (pc) {
+        var blip = kid(kid(pc, 'blipFill'), 'blip');
+        var rid = blip ? (blip.getAttribute('r:embed') || blip.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'embed')) : '';
+        var base = sv(rid && rels ? rels[rid] : '').split('/').pop();
+        var src = logoMap[base] || '';
+        if (!src) return;
+        items.push({ kind: 'img', row: rowAt(rect.y), x: rect.x, y: rect.y, w: rect.w, h: rect.h, src: src });
+      });
+      kids(a, 'sp').forEach(function (sp) { emitShape(sp, rootMap, 'sp'); });
+    });
+    return items;
+  }
+  function parseRels(xml) {
+    var out = {}, d = doc(xml); if (!d) return out;
+    kids(d.documentElement).forEach(function (r) {
+      var id = r.getAttribute('Id'), t = r.getAttribute('Target') || '';
+      if (id) out[id] = t;
+    });
+    return out;
+  }
+
+  /* ---------------- 시트 → 페이지 ---------------- */
+  function mmOf(px) { return px * 25.4 / 96; }
+  function pxOf(mm) { return mm * 96 / 25.4; }
+
+  /* 엑셀 양식에 그려진 결재란(결/재 + 작성·검토·승인 텍스트상자)이 놓인 자리를 시트 좌표(px)로 찾는다. */
+  function approvalPlacement(xml, colW, rowH) {
+    if (!xml) return null;
+    var d = doc(xml); if (!d) return null;
+    function colX(c) { var x = 0; for (var i = 1; i < c; i++) x += colW(i); return x; }
+    function rowY(r) { var y = 0; for (var i = 1; i < r; i++) y += rowH(i); return y; }
+    var anchors = kids(d.documentElement);
+    for (var i = 0; i < anchors.length; i++) {
+      var a = anchors[i];
+      var all = a.textContent || '';
+      if (all.indexOf('결') < 0 || all.indexOf('재') < 0) continue;
+      var from = kid(a, 'from'), to = kid(a, 'to');
+      if (!from || !to) continue;
+      var fc = nv((kid(from, 'col') || {}).textContent, 0), fr = nv((kid(from, 'row') || {}).textContent, 0);
+      var fco = nv((kid(from, 'colOff') || {}).textContent, 0) / EMU, fro = nv((kid(from, 'rowOff') || {}).textContent, 0) / EMU;
+      var tc = nv((kid(to, 'col') || {}).textContent, 0), tr = nv((kid(to, 'row') || {}).textContent, 0);
+      var tco = nv((kid(to, 'colOff') || {}).textContent, 0) / EMU, tro = nv((kid(to, 'rowOff') || {}).textContent, 0) / EMU;
+      var x = colX(fc + 1) + fco, y = rowY(fr + 1) + fro;
+      var w = colX(tc + 1) + tco - x, h = rowY(tr + 1) + tro - y;
+      if (!(w > 10) || !(h > 10)) continue;
+      var row = 1, acc = 0, r, hh;
+      for (r = 1; r < 500; r++) { hh = rowH(r); if (hh && y < acc + hh) { row = r; break; } acc += hh; }
+      return { rect: { x: x, y: y, w: w, h: h }, row: row };
+    }
+    return null;
+  }
+  function insideRect(it, r) {
+    var pad = 3;
+    var x = it.x, y = it.y, w = Math.max(it.w || 0, 0), h = Math.max(it.h || 0, 0);
+    return (x + w > r.x - pad && x < r.x + r.w + pad && y + h > r.y - pad && y < r.y + r.h + pad);
+  }
+  /* 설정값(칸수·전결·마지막칸 크기)대로 결재란을 그린다. */
+  function approvalTable(cfg, rect, sheet) {
+    var n = Math.max(1, Math.min(9, Math.round(nv(cfg && cfg.n, 5))));
+    var titles = (cfg && cfg.titles) || [];
+    var labelW = Math.max(18, Math.min(34, Math.round(rect.w * 0.06)));
+    var labPct = labelW / rect.w * 100;
+    var inner = 100 - labPct;
+    var pct = [], i;
+    if (!cfg || cfg.same || n < 2) { for (i = 0; i < n; i++) pct.push(100 / n); }
+    else { var unit = 100 / (n - 1 + 1.6); for (i = 0; i < n - 1; i++) pct.push(unit); pct.push(unit * 1.6); }
+    var cols = '<col style="width:' + labPct.toFixed(2) + '%">';
+    pct.forEach(function (p) { cols += '<col style="width:' + (p * inner / 100).toFixed(2) + '%">'; });
+    var head = '', stamp = '';
+    var fs = n >= 8 ? 9 : (n >= 6 ? 9.8 : 10.5);
+    for (i = 0; i < n; i++) {
+      head += '<td class="ap-h">' + esct(str(titles[i]).trim() || (i === 0 ? '작 성' : (i === n - 1 ? '승 인' : '검 토'))) + '</td>';
+      var mark = (cfg && cfg.jeon && (i + 1) >= nv(cfg.from, 1) && (i + 1) <= nv(cfg.to, 1)) ? '<span class="jeon">전결</span>' : '';
+      stamp += '<td class="ap-s">' + mark + '</td>';
+    }
+    return '<table class="prv-appr" style="--apb:' + bpx(1, sheet.styles.boost) + ';--apf:' + fs + 'px">'
+      + '<colgroup>' + cols + '</colgroup><tbody>'
+      + '<tr><td class="ap-lbl" rowspan="2"><div>결</div><div>재</div></td>' + head + '</tr>'
+      + '<tr>' + stamp + '</tr></tbody></table>';
+  }
+
+  /* 표 안에서 양쪽 칸 모두 테두리가 빠져 있으면 얇은 실선을 보충한다.
+     양식(엑셀)이 병합·서식 때문에 선을 안 그린 자리(공사(현장) 표 오른쪽 좁은 칸, 합계 줄 등)를 메운다.
+     돌려주는 값은 '행:열' → CSS 조각 map 이고, 병합 칸은 병합의 첫 칸 좌표로 잡는다. */
+  function repairGaps(m, st, rg) {
+    var out = {}, mergeAt = {};
+    m.merges.forEach(function (mg) {
+      for (var r = mg.r1; r <= mg.r2; r++) for (var c = mg.c1; c <= mg.c2; c++) mergeAt[r + ':' + c] = mg;
+    });
+    function bd(c, r) { return sidesOfCell(m, st, c, r); }
+    function anchorOf(c, r) {
+      var mg = mergeAt[r + ':' + c];
+      return mg ? { c: mg.c1, r: mg.r1, mg: mg } : { c: c, r: r, mg: null };
+    }
+    function add(c, r, side) {
+      var k = r + ':' + c;
+      out[k] = (out[k] || '') + 'border-' + side + ':' + bpx(1, st.boost) + ' solid #111;';
+    }
+    var r, c, A, B, aS, bS;
+    for (r = rg.r1; r <= rg.r2; r++) {
+      for (c = rg.c1; c < rg.c2; c++) {
+        A = anchorOf(c, r); B = anchorOf(c + 1, r);
+        if (A.mg && A.mg === B.mg) continue;
+        aS = bd(A.mg ? A.mg.c2 : c, r);
+        bS = bd(B.mg ? B.mg.c1 : c + 1, r);
+        if (!(aS && aS.right) && !(bS && bS.left)) add(A.c, A.r, 'right');
+      }
+    }
+    for (c = rg.c1; c <= rg.c2; c++) {
+      for (r = rg.r1; r < rg.r2; r++) {
+        A = anchorOf(c, r); B = anchorOf(c, r + 1);
+        if (A.mg && A.mg === B.mg) continue;
+        aS = bd(c, A.mg ? A.mg.r2 : r);
+        bS = bd(c, B.mg ? B.mg.r1 : r + 1);
+        if (!(aS && aS.bottom) && !(bS && bS.top)) add(A.c, A.r, 'bottom');
+      }
+    }
+    return out;
+  }
+
+  function buildSheet(cfg) {
+    /* cfg: {xml, stylesXml, sstXml, drawingXml, relsXml, printArea, printTitles, logo, mode, approval} */
+    var m = sheetModel(cfg.xml);
+    var st = parseStyles(cfg.stylesXml);
+    var sst = cfg.sstXml ? parseSST(cfg.sstXml) : [];
+    var book = new Book(m, sst);
+    var pa = cfg.printArea || { c1: 1, r1: 1, c2: Math.max(m.colMax, 1), r2: m.rows.length };
+    var titles = cfg.printTitles || null;
+    var colW = function (c) { var x = m.cols[c]; return x ? (x.hidden ? 0 : Math.round(x.w * 7) + 5) : 64; };
+    var rowH = function (r) {
+      var row = m.rowMap[r];
+      if (row && row.hidden) return 0;
+      var pt = row && row.h ? row.h : m.defRowH;
+      return Math.round(pt * 96 / 72);
+    };
+    var gridW = 0, i;
+    for (i = pa.c1; i <= pa.c2; i++) gridW += colW(i);
+    var gridH = 0;
+    for (i = pa.r1; i <= pa.r2; i++) gridH += rowH(i);
+    var paper = (cfg.orient === 'landscape') ? { w: 297, h: 210 } : { w: 210, h: 297 };
+    var mL = cfg.margins ? cfg.margins.l : 0.7, mR = cfg.margins ? cfg.margins.r : 0.7;
+    var mT = cfg.margins ? cfg.margins.t : 0.75, mB = cfg.margins ? cfg.margins.b : 0.75;
+    /* 프린터가 찍지 못하는 가장자리(약 4mm)는 비워 둔다 — 양식 여백이 0이어도 잘리지 않게 */
+    var MINM = 4 / 25.4;
+    if (!(mL >= MINM)) mL = MINM;
+    if (!(mR >= MINM)) mR = MINM;
+    if (!(mT >= MINM)) mT = MINM;
+    if (!(mB >= MINM)) mB = MINM;
+    var availW = paper.w - (mL + mR) * 25.4, availH = paper.h - (mT + mB) * 25.4;
+    var scale;
+    if (cfg.mode === 'fit') scale = Math.min(1, availW / mmOf(gridW), availH / mmOf(gridH));
+    else scale = (cfg.excelScale || 100) / 100;
+    var availWpx = pxOf(availW), availHpx = pxOf(availH);
+    /* 열 페이지 나누기 */
+    var colPages = [], cur = [], wsum = 0;
+    for (i = pa.c1; i <= pa.c2; i++) {
+      var w = colW(i) * scale;
+      if (cur.length && wsum + w > availWpx + 0.5 && colW(i) > 0) { colPages.push(cur); cur = []; wsum = 0; }
+      cur.push(i); wsum += w;
+    }
+    if (cur.length) colPages.push(cur);
+    /* 행 페이지 나누기 (제목 행은 쪽마다 반복) */
+    var rowPages = [], rcur = [], hsum = 0, titleRows = [];
+    if (titles) for (i = titles.r1; i <= titles.r2; i++) titleRows.push(i);
+    var th = 0; titleRows.forEach(function (r) { th += rowH(r) * scale; });   /* px */
+    var dataStart = titles && titles.r1 <= pa.r1 ? titles.r2 + 1 : pa.r1;
+    for (i = pa.r1; i <= pa.r2; i++) {
+      if (i < dataStart) continue;
+      var h = rowH(i) * scale;
+      if (rcur.length && hsum + h > availHpx - th && rowH(i) > 0) { rowPages.push(rcur); rcur = []; hsum = 0; }
+      rcur.push(i); hsum += h;
+    }
+    if (!rcur.length) rcur = [];
+    if (rcur.length || !rowPages.length) rowPages.push(rcur);
+    var items = cfg.drawingXml ? parseDrawing(cfg.drawingXml, parseRels(cfg.relsXml), colW, rowH, cfg.logoMap) : [];
+    /* 쪽을 줄여 그려도 테두리가 1px 이상으로 보이게 보정 */
+    st.boost = 1 / (scale || 1);
+    /* 양식에 선이 빠진 자리(공사(현장) 표)를 채운다 — 노무비 대장 1쪽에만 */
+    st.extra = cfg.gridRepair ? repairGaps(m, st, cfg.gridRepair) : null;
+    /* 결재란 자리 — 양식에 그려진 깨진 결재란 그림은 지우고 그 자리에 설정대로 다시 그린다 */
+    var appr = cfg.approval ? approvalPlacement(cfg.drawingXml, colW, rowH) : null;
+    if (appr) {
+      items = items.filter(function (it) { return !insideRect(it, appr.rect); });
+    }
+    /* 페이지 조합: 열 페이지마다 행 페이지를 이어 붙인다 */
+    var pages = [];
+    colPages.forEach(function (cols) {
+      rowPages.forEach(function (rows) {
+        var offset = 0;
+        for (var k = pa.r1; k < (rows[0] || pa.r1); k++) offset += rowH(k);
+        var xoff = 0;
+        for (var k2 = pa.c1; k2 < cols[0]; k2++) xoff += colW(k2);
+        pages.push({ cols: cols, rows: rows, titleRows: titleRows, offsetY: offset, offsetX: xoff });
+      });
+    });
+    var diag = { gridW: gridW, gridH: gridH, scale: scale, availW: availW, availH: availH, availWpx: availWpx, availHpx: availHpx, pa: pa, titles: titles, colPages: colPages.length, rowPages: rowPages.length, mode: cfg.mode, excelScale: cfg.excelScale, items: items.length, logo: !!cfg.logoMap && Object.keys(cfg.logoMap).length > 0 };
+    return { model: m, styles: st, book: book, colW: colW, rowH: rowH, scale: scale, paper: paper, availW: availW, availH: availH, mL: mL, mR: mR, mT: mT, mB: mB, pages: pages, items: items, printArea: pa, diag: diag, approval: appr ? { cfg: cfg.approval, rect: appr.rect, row: appr.row } : null };
+  }
+
+  function cssBlock(sheet, id, extraSheets) {
+    var out = [], seen = {};
+    /* 이 문서에서 쓰는 스타일을 모두 클래스로 만든다 (여러 시트가 같은 styles.xml 을 쓴다) */
+    var list = [sheet].concat(extraSheets || []);
+    list.forEach(function (sh) {
+      sh.model.rows.forEach(function (row) {
+        Object.keys(row.cells).forEach(function (c) { seen[row.cells[c].s || 0] = 1; });
+      });
+    });
+    Object.keys(seen).forEach(function (s) {
+      out.push('#' + id + ' .v' + s + '{' + cssOf(sheet.styles.xfs[s] || {}, sheet.styles) + '}');
+    });
+    out.push('#' + id + ' .prv-grid{border-collapse:collapse;table-layout:fixed}');
+    return out.join('\n');
+  }
+
+  function renderPage(sheet, page, id) {
+    var m = sheet.model, st = sheet.styles, book = sheet.book;
+    var rows = page.titleRows.concat(page.rows);
+    var cols = page.cols;
+    var colSet = {}, rowSet = {};
+    cols.forEach(function (c) { colSet[c] = 1; });
+    rows.forEach(function (r) { rowSet[r] = 1; });
+    /* 병합 맵 — 이 쪽에 걸치는 병합만 */
+    var mergeAt = {};
+    var cMin = cols[0], cMax = cols[cols.length - 1];
+    m.merges.forEach(function (mg) {
+      if (mg.c2 < cMin || mg.c1 > cMax) return;
+      for (var r = mg.r1; r <= mg.r2; r++) for (var c = mg.c1; c <= mg.c2; c++) mergeAt[r + ':' + c] = mg;
+    });
+    var totW = 0;
+    cols.forEach(function (c) { totW += sheet.colW(c); });
+    var html = ['<table class="prv-grid" style="width:' + totW + 'px"><colgroup>'];
+    cols.forEach(function (c) { html.push('<col style="width:' + sheet.colW(c) + 'px">'); });
+    html.push('</colgroup><tbody>');
+    rows.forEach(function (r) {
+      var h = sheet.rowH(r);
+      if (!h) return;
+      html.push('<tr style="height:' + h + 'px">');
+      for (var ci = 0; ci < cols.length; ci++) {
+        var c = cols[ci];
+        var mg = mergeAt[r + ':' + c];
+        if (mg) {
+          if (mg.r1 === r && mg.c1 === c) {
+            var cs = 0, rs = 0;
+            for (var cc = c; cc <= mg.c2 && colSet[cc]; cc++) cs++;
+            for (var rr = r; rr <= mg.r2 && rowSet[rr]; rr++) rs++;
+            html.push('<td rowspan="' + Math.max(1, rs) + '" colspan="' + Math.max(1, cs) + '"' + cellAttr(book, m, st, c, r, mg, false, mergeAt) + '</td>');
+          } else if (!colSet[mg.c1] || !rowSet[mg.r1]) {
+            /* 병합의 시작 칸이 이 쪽 밖이면 빈 칸으로 자리만 지킨다 */
+            html.push('<td' + cellAttr(book, m, st, c, r, mg, true, mergeAt) + '</td>');
+          }
+          continue;
+        }
+        html.push('<td' + cellAttr(book, m, st, c, r, null, false, mergeAt) + '</td>');
+      }
+      html.push('</tr>');
+    });
+    html.push('</tbody></table>');
+    /* 그림·도형 */
+    var pageWpx = pxOf(sheet.availW), pageHpx = pxOf(sheet.availH);
+    var titleH = 0, preH = 0, k;
+    page.titleRows.forEach(function (r) { titleH += sheet.rowH(r); });
+    var firstRow = page.titleRows.length ? page.titleRows[0] : (page.rows[0] || 1);
+    for (k = sheet.printArea.r1; k < firstRow; k++) preH += sheet.rowH(k);
+    function rowTopAbs(r) { var y = 0; for (var q = sheet.printArea.r1; q < r; q++) y += sheet.rowH(q); return y; }
+    sheet.items.forEach(function (it) {
+      var inTitle = it.row && page.titleRows.indexOf(it.row) >= 0;
+      var lx = it.x - page.offsetX;
+      var ly = inTitle ? (it.y - preH) : (titleH + (it.y - rowTopAbs(it.row || (page.rows[0] || 1))));
+      if (lx + it.w < 0 || ly + it.h < 0) return;
+      if (lx >= 0 && lx > pageWpx + 2) return;
+      if (ly >= 0 && ly > pageHpx + 2) return;
+      if (it.kind === 'img') {
+        html.push('<div class="prv-lay" style="left:' + lx.toFixed(1) + 'px;top:' + ly.toFixed(1) + 'px;width:' + it.w.toFixed(1) + 'px;height:' + it.h.toFixed(1) + 'px"><img src="' + it.src + '" alt=""></div>');
+      } else if (it.kind === 'line') {
+        html.push('<div class="prv-lay" style="left:' + lx.toFixed(1) + 'px;top:' + ly.toFixed(1) + 'px;width:' + Math.max(1, it.w).toFixed(1) + 'px;height:' + Math.max(1, it.h).toFixed(1) + 'px;background:' + it.color + '"></div>');
+      } else if (it.kind === 'box' && it.text) {
+        html.push('<div class="prv-lay" style="left:' + lx.toFixed(1) + 'px;top:' + ly.toFixed(1) + 'px;width:' + it.w.toFixed(1) + 'px;height:' + it.h.toFixed(1) + 'px;'
+          + (it.fill ? 'background:' + it.fill + ';' : '') + (it.border ? 'border:' + it.border + ';' : '')
+          + 'display:flex;align-items:center;justify-content:center;font:11px/1.1 Gulim,굴림,sans-serif;text-align:center;white-space:pre;overflow:hidden">'
+          + esct(it.text) + '</div>');
+      } else if (it.kind === 'box' && it.border) {
+        html.push('<div class="prv-lay" style="left:' + lx.toFixed(1) + 'px;top:' + ly.toFixed(1) + 'px;width:' + it.w.toFixed(1) + 'px;height:' + it.h.toFixed(1) + 'px;border:' + it.border + '"></div>');
+      }
+    });
+    /* 결재란 — 양식 그림 대신 설정값(칸수·전결·마지막칸 크기)대로 그린다 */
+    var ap = sheet.approval;
+    if (ap && ap.rect) {
+      var ar = ap.rect;
+      var apTitle = page.titleRows.indexOf(ap.row) >= 0;
+      var ax = ar.x - page.offsetX;
+      var ay = apTitle ? (ar.y - preH) : (titleH + (ar.y - rowTopAbs(ap.row)));
+      if (!(ax + ar.w < 0 || ay + ar.h < 0) && ax < pageWpx + 2 && ay < pageHpx + 2) {
+        html.push('<div class="prv-lay" style="left:' + ax.toFixed(1) + 'px;top:' + ay.toFixed(1) + 'px;width:' + ar.w.toFixed(1) + 'px;height:' + ar.h.toFixed(1) + 'px">'
+          + approvalTable(ap.cfg, ar, sheet) + '</div>');
+      }
+    }
+    return html.join('');
+  }
+  function cellAttr(book, m, st, c, r, mg, skipText, mergedAt) {
+    var cell = (m.rowMap[r] && m.rowMap[r].cells) ? m.rowMap[r].cells[c] : null;
+    var sIdx = cell ? (cell.s || 0) : (mg ? ((m.rowMap[mg.r1] && m.rowMap[mg.r1].cells[mg.c1]) ? m.rowMap[mg.r1].cells[mg.c1].s : 0) : 0);
+    var mb = mg ? mergeBorderCss(m, st, mg, sIdx) : '';
+    var ex = (st.extra && st.extra[r + ':' + c]) || '';
+    mb = mb + ex;
+    var cls = ' class="v' + sIdx + '"' + (mb ? ' style="' + mb + '"' : '');
+    if (skipText) return cls + '></td>';
+    var v = book.val(c, r);
+    if (v === '' || v === null || v === undefined) return cls + '></td>';
+    var xf = st.xfs[sIdx] || {};
+    var code = st.numFmts[xf.numFmtId] || '';
+    var txt = fmt(code, v);
+    if (txt === '' || txt === null || txt === undefined) return cls + '></td>';
+    /* 오른쪽 칸이 비어 있으면 엑셀처럼 글자가 옆 칸 위로 넘쳐 보이게 한다 */
+    var spill = false;
+    if (!xf.wrap && !mg) {
+      var nb = book.val(c + 1, r);
+      var covered = mergedAt && mergedAt[r + ':' + (c + 1)];
+      spill = !covered && (nb === '' || nb === null || nb === undefined);
+    }
+    return cls + '><div class="cv' + (spill ? ' ov' : '') + '">' + esct(txt) + '</div></td>';
+  }
+
+  /* ---------------- 문서 만들기 ---------------- */
+  function trimNum(v) { return Math.round(v * 1000) / 1000; }
+
+  function travelDoc(rep, mode) {
+    var staff = travIsStaff(rep);
+    var b64 = staff ? window.TRAVEL_STAFF_TEMPLATE_B64 : window.TRAVEL_TEMPLATE_B64;
+    var tplSheet = staff ? TRAVEL_STAFF_TPL_SHEET : TRAVEL_TPL_SHEET;
+    var name = trvSheetName(rep);
+    return window.JSZip.loadAsync(b64, { base64: true }).then(function (zip) {
+      return Promise.all([
+        zip.file('xl/worksheets/sheet1.xml').async('string'),
+        zip.file('xl/styles.xml').async('string'),
+        zip.file('xl/sharedStrings.xml') ? zip.file('xl/sharedStrings.xml').async('string') : Promise.resolve(''),
+        zip.file('xl/drawings/drawing1.xml') ? zip.file('xl/drawings/drawing1.xml').async('string') : Promise.resolve(''),
+        zip.file('xl/drawings/_rels/drawing1.xml.rels') ? zip.file('xl/drawings/_rels/drawing1.xml.rels').async('string') : Promise.resolve(''),
+        zip.file('xl/workbook.xml') ? zip.file('xl/workbook.xml').async('string') : Promise.resolve('')
+      ]).then(function (p) {
+        var xml = staff ? travelStaffFillSheet(p[0], travelExportData(rep)) : travelFillSheet(p[0], travelExportData(rep));
+        var names = printNames(p[5], tplSheet);
+        var sm = sheetModel(xml);
+        var sheet = buildSheet({
+          xml: xml, stylesXml: p[1], sstXml: p[2], drawingXml: p[3], relsXml: p[4],
+          printArea: names.area, printTitles: names.titles,
+          logoMap: trvLogo ? (function () { var o = {}; o[staff ? 'image1.png' : 'image1.jpeg'] = trvLogo.dataUrl; return o; })() : {},
+          mode: mode || 'fit',
+          orient: sm.page.orient,
+          margins: { l: isFinite(sm.page.mL) ? sm.page.mL : 0.39, r: isFinite(sm.page.mR) ? sm.page.mR : 0.39, t: isFinite(sm.page.mT) ? sm.page.mT : 0.35, b: isFinite(sm.page.mB) ? sm.page.mB : 0.39 },
+          excelScale: sm.page.scale || 100
+        });
+        return { sheet: sheet, name: name, title: staff ? '상용직' : '일용직', sheetTitle: tplSheet };
+      });
+    });
+  }
+
+  function printNames(wbXml, sheetName) {
+    var out = { area: null, titles: null };
+    if (!wbXml) return out;
+    var re = /<definedName[^>]*name="(_xlnm\.Print_Area|_xlnm\.Print_Titles)"[^>]*>([^<]*)<\/definedName>/g, m;
+    while ((m = re.exec(wbXml))) {
+      var body = m[2].replace(/&apos;/g, "'").replace(/&quot;/g, '"');
+      var bang = body.lastIndexOf('!');
+      var nm = body.slice(0, bang).replace(/^'|'$/g, '');
+      if (nm !== sheetName) continue;
+      var refs = body.slice(bang + 1);
+      if (m[1] === '_xlnm.Print_Area') out.area = rangeOf(refs);
+      else if (m[1] === '_xlnm.Print_Titles') {
+        var p = refs.split(':');
+        var a = /^\$?(\d+)$/.exec(p[0]), b = /^\$?(\d+)$/.exec(p[1] || p[0]);
+        if (a && b) out.titles = { r1: +a[1], r2: +b[1] };
+        else {
+          var ca = /\$([A-Z]+)\$?(\d+)/.exec(p[0]), cb = /\$([A-Z]+)\$?(\d+)/.exec(p[1] || p[0]);
+          if (ca && cb) out.titles = { r1: +ca[2], r2: +cb[2] };
+        }
+      }
+    }
+    return out;
+  }
+
+  function laborDoc(mode) {
+    var m = laborMonth();
+    var data = laborExportPayload();
+    return window.JSZip.loadAsync(window.LABOR_TEMPLATE_B64, { base64: true }).then(function (zip) {
+      return Promise.all([
+        zip.file('xl/worksheets/sheet1.xml').async('string'),
+        zip.file('xl/worksheets/sheet2.xml').async('string'),
+        zip.file('xl/styles.xml').async('string'),
+        zip.file('xl/sharedStrings.xml') ? zip.file('xl/sharedStrings.xml').async('string') : Promise.resolve(''),
+        zip.file('xl/drawings/drawing1.xml') ? zip.file('xl/drawings/drawing1.xml').async('string') : Promise.resolve(''),
+        zip.file('xl/drawings/_rels/drawing1.xml.rels') ? zip.file('xl/drawings/_rels/drawing1.xml.rels').async('string') : Promise.resolve(''),
+        zip.file('xl/workbook.xml') ? zip.file('xl/workbook.xml').async('string') : Promise.resolve('')
+      ]).then(function (p) {
+        var s1 = laborFillSheet1(p[0], data);
+        var s2 = laborFillSheet2(p[1], data);
+        var styles = laborPatchNumFmt(p[2], '178', '0.0', '0.0##') || p[2];
+        var tplName1 = '공사팀', tplName2 = '공사팀 작업일보 상세내역';
+        var n1 = printNames(p[6], tplName1), n2 = printNames(p[6], tplName2);
+        var m1 = sheetModel(s1), m2 = sheetModel(s2);
+        var ll = (typeof laborLogoEff === 'function' ? laborLogoEff() : null) || trvLogo;
+        var logoMap = ll ? { 'image2.jpeg': ll.dataUrl } : {};
+        /* 로고 크기를 '노무비 대장' 제목 높이에 맞춰 다시 잡은 그림 앵커로 그린다 */
+        var dwg1 = p[4] ? laborLogoDrawingXml(p[4]) : p[4];
+        var sh1 = buildSheet({ xml: s1, stylesXml: styles, sstXml: p[3], drawingXml: dwg1, relsXml: p[5], printArea: n1.area, printTitles: n1.titles, logoMap: logoMap, mode: mode || 'actual', orient: m1.page.orient, margins: { l: m1.page.mL, r: m1.page.mR, t: m1.page.mT, b: m1.page.mB }, excelScale: m1.page.scale, approval: approvalCfg(), gridRepair: { c1: 6, c2: 40, r1: 4, r2: 16 } });
+        var sh2 = buildSheet({ xml: s2, stylesXml: styles, sstXml: p[3], drawingXml: '', relsXml: '', printArea: n2.area, printTitles: n2.titles, logoMap: {}, mode: mode || 'actual', orient: m2.page.orient, margins: { l: m2.page.mL, r: m2.page.mR, t: m2.page.mT, b: m2.page.mB }, excelScale: m2.page.scale });
+        return {
+          sheets: [
+            { sheet: sh1, name: tplName1, sub: laborChiefName(m) + ' · 근로자 ' + m.rows.length + '명 · 공사 ' + m.companies.length + '건' },
+            { sheet: sh2, name: tplName2, sub: '작업일보 ' + data.logs.length + '건' }
+          ],
+          title: '노무비 대장 인쇄',
+          sub: laborPeriodTitle(m) + (laborChiefName(m) ? ' · ' + laborChiefName(m) : '') + ' · 지급총액 ' + won(laborTotals(m).gross)
+        };
+      });
+    });
+  }
+
+  /* ---------------- 결재란 설정 (노무비 대장 전용) ---------------- */
+  var APPROVAL_KEY = 'construction_work_manager_labor_approval_v1';
+  var APPROVAL_TITLES = ['작 성', '검 토', '검 토', '검 토', '승 인'];
+  var apvDraft = null, apvStandalone = false;
+  function approvalNorm(o) {
+    if (typeof laborApprovalNorm === 'function') { try { return laborApprovalNorm(o); } catch (e) { } }
+    o = (o && typeof o === 'object') ? o : {};
+    var n = Math.round(nv(o.n, 5));
+    if (!(n >= 1)) n = 5;
+    if (n > 9) n = 9;
+    var src = Array.isArray(o.titles) ? o.titles : [];
+    var titles = [], i, t;
+    for (i = 0; i < 9; i++) {
+      t = str(src[i]).replace(/[\r\n\t]/g, ' ').slice(0, 8);
+      titles.push(t || (i < APPROVAL_TITLES.length ? APPROVAL_TITLES[i] : (i === 0 ? '작 성' : '검 토')));
+    }
+    var from = Math.round(nv(o.from, 1)), to = Math.round(nv(o.to, 1));
+    if (!(from >= 1)) from = 1;
+    if (from > n) from = n;
+    if (!(to >= 1)) to = from;
+    if (to > n) to = n;
+    if (from > to) { t = from; from = to; to = t; }
+    return { n: n, jeon: !!o.jeon, from: from, to: to, same: o.same !== false, titles: titles };
+  }
+  function approvalCfg() {
+    var raw = null;
+    try { if (typeof laborApproval !== 'undefined' && laborApproval) raw = laborApproval; } catch (e) { raw = null; }
+    if (!raw) { try { raw = JSON.parse(window.localStorage.getItem(APPROVAL_KEY) || 'null'); } catch (e) { raw = null; } }
+    return approvalNorm(raw);
+  }
+  function approvalStore(o) {
+    var cfg = approvalNorm(o);
+    try {
+      if (typeof laborApproval !== 'undefined') {
+        laborApproval = cfg;
+        if (typeof laborApprovalSave === 'function') { laborApprovalSave(); return cfg; }
+      }
+    } catch (e) { }
+    try { window.localStorage.setItem(APPROVAL_KEY, JSON.stringify(cfg)); } catch (e) { }
+    return cfg;
+  }
+  function apvTableHTML(d) {
+    var cols = '', head = '', body = '', i, on;
+    for (i = 1; i <= 9; i++) {
+      cols += '<col style="width:' + (100 / 9).toFixed(3) + '%">';
+      on = i <= d.n;
+      head += '<td' + (on ? '' : ' class="off"') + '><input type="text" maxlength="8" data-apv-i="' + (i - 1) + '" value="' + (on ? esct(d.titles[i - 1] || '') : '') + '"' + (on ? '' : ' disabled') + '></td>';
+      body += '<td' + (on ? '' : ' class="off"') + '></td>';
+    }
+    return '<table class="apv-tbl"><colgroup>' + cols + '</colgroup><tbody><tr>' + head + '</tr><tr class="stamp">' + body + '</tr></tbody></table>';
+  }
+  function apvModalHTML(d) {
+    return '<div class="apv" role="dialog" aria-modal="true" aria-label="결재란 등록">'
+      + '<div class="apv-head"><b>결재란 등록</b><button type="button" class="apv-x" data-action="apv-close" aria-label="닫기">×</button></div>'
+      + '<div class="apv-box">'
+      + '<div class="apv-num"><label for="apvN">결재란 칸수 지정</label>'
+      + '<input type="number" id="apvN" min="1" max="9" step="1" value="' + d.n + '"><span class="cap">(최대 9개)</span></div>'
+      + '<div class="apv-opts">'
+      + '<label class="apv-chk"><input type="checkbox" id="apvJeon"' + (d.jeon ? ' checked' : '') + '>전결 범위지정'
+      + '<input type="number" id="apvFrom" min="1" max="9" step="1" value="' + d.from + '"' + (d.jeon ? '' : ' disabled') + '>'
+      + '<span class="tilde">~</span>'
+      + '<input type="number" id="apvTo" min="1" max="9" step="1" value="' + d.to + '"' + (d.jeon ? '' : ' disabled') + '></label>'
+      + '<label class="apv-chk"><input type="checkbox" id="apvSame"' + (d.same ? ' checked' : '') + '>마지막칸 동일크기 사용</label>'
+      + '</div></div>'
+      + '<div class="apv-line"><b>결재라인</b><span>결재라인을 입력해주세요.</span></div>'
+      + apvTableHTML(d)
+      + '<div class="apv-foot"><button type="button" class="apv-btn primary" data-action="apv-save">확인</button>'
+      + '<button type="button" class="apv-btn" data-action="apv-cancel">취소</button></div>'
+      + '</div>';
+  }
+  function apvRefresh(div) {
+    var tbl = div.querySelector('.apv-tbl');
+    if (tbl) tbl.outerHTML = apvTableHTML(apvDraft);
+    var f = div.querySelector('#apvFrom'), t = div.querySelector('#apvTo');
+    if (f) f.disabled = !apvDraft.jeon;
+    if (t) t.disabled = !apvDraft.jeon;
+  }
+  function apvClose() {
+    var m = document.getElementById('apvMask');
+    if (m) m.parentNode.removeChild(m);
+    if (apvStandalone) { apvStandalone = false; close(); }
+  }
+  function apvSave(div) {
+    var nIn = div.querySelector('#apvN');
+    if (nIn && str(nIn.value) !== '') apvDraft.n = Math.round(nv(nIn.value, apvDraft.n));
+    var fIn = div.querySelector('#apvFrom');
+    if (fIn) apvDraft.from = Math.round(nv(fIn.value, apvDraft.from));
+    var tIn = div.querySelector('#apvTo');
+    if (tIn) apvDraft.to = Math.round(nv(tIn.value, apvDraft.to));
+    Array.prototype.forEach.call(div.querySelectorAll('[data-apv-i]'), function (el) {
+      if (el.disabled) return;
+      apvDraft.titles[+el.getAttribute('data-apv-i')] = el.value;
+    });
+    approvalStore(apvDraft);
+    var standalone = apvStandalone;
+    apvClose();
+    try { toast('결재란 설정을 저장했습니다. 노무비 대장 인쇄에 바로 반영됩니다.'); } catch (e) { }
+    if (state.doc && state.kind === 'labor') { state.doc = null; openLabor(state.mode); }
+    else if (standalone) { try { if (typeof render === 'function') render(); } catch (e) { } }
+  }
+  function apvBind(div) {
+    div.addEventListener('input', function (e) {
+      var t = e.target;
+      if (!t) return;
+      if (t.id === 'apvN') {
+        if (str(t.value) === '') return;
+        var v = Math.round(nv(t.value, apvDraft.n));
+        if (!(v >= 1)) v = 1;
+        if (v > 9) v = 9;
+        apvDraft.n = v;
+        if (apvDraft.from > v) apvDraft.from = v;
+        if (apvDraft.to > v) apvDraft.to = v;
+        if (str(t.value) !== String(v)) t.value = v;
+        apvRefresh(div);
+        return;
+      }
+      if (t.id === 'apvFrom' || t.id === 'apvTo') {
+        if (str(t.value) === '') return;
+        var x = Math.round(nv(t.value, 1));
+        if (!(x >= 1)) x = 1;
+        if (x > apvDraft.n) x = apvDraft.n;
+        if (t.id === 'apvFrom') { apvDraft.from = x; if (apvDraft.to < x) apvDraft.to = x; }
+        else { apvDraft.to = x; if (apvDraft.from > x) apvDraft.from = x; }
+        return;
+      }
+      if (t.getAttribute && t.getAttribute('data-apv-i') !== null) apvDraft.titles[+t.getAttribute('data-apv-i')] = t.value;
+    });
+    div.addEventListener('change', function (e) {
+      var t = e.target;
+      if (!t) return;
+      if (t.id === 'apvJeon') { apvDraft.jeon = !!t.checked; apvRefresh(div); }
+      else if (t.id === 'apvSame') { apvDraft.same = !!t.checked; }
+      else if (t.id === 'apvN') { t.value = apvDraft.n; apvRefresh(div); }
+      else if (t.id === 'apvFrom') { t.value = apvDraft.from; }
+      else if (t.id === 'apvTo') { t.value = apvDraft.to; }
+    });
+    div.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+      if (!b) return;
+      var a = b.getAttribute('data-action');
+      if (a === 'apv-close' || a === 'apv-cancel') { e.preventDefault(); apvClose(); }
+      else if (a === 'apv-save') { e.preventDefault(); apvSave(div); }
+    });
+    var mask = div;
+    mask.addEventListener('mousedown', function (e) { if (e.target === mask) apvClose(); });
+  }
+  function approvalOpen() {
+    apvDraft = approvalCfg();
+    var wrap = document.querySelector('.prv-wrap');
+    if (!wrap) {
+      var root = rootEl();
+      root.innerHTML = '<div class="prv-wrap" style="background:rgba(11,21,38,.18)"></div>';
+      wrap = root.firstChild;
+      apvStandalone = true;
+    }
+    var old = document.getElementById('apvMask');
+    if (old) old.parentNode.removeChild(old);
+    var div = document.createElement('div');
+    div.className = 'apv-mask';
+    div.id = 'apvMask';
+    div.innerHTML = apvModalHTML(apvDraft);
+    wrap.appendChild(div);
+    apvBind(div);
+    var nIn = div.querySelector('#apvN');
+    if (nIn) { try { nIn.focus(); nIn.select(); } catch (e) { } }
+  }
+
+  /* ---------------- 미리보기 화면 ---------------- */
+  var state = { doc: null, sheet: 0, page: 0, mode: '', kind: '', id: '', busy: false };
+
+  function iconSvg(name) {
+    try { return icon(name, 17); } catch (e) { return ''; }
+  }
+  function rootEl() {
+    var r = document.getElementById('printRoot');
+    if (!r) { r = document.createElement('div'); r.id = 'printRoot'; document.body.appendChild(r); }
+    return r;
+  }
+  function shellHTML() {
+    return '<div class="prv-wrap"><div class="prv">'
+      + '<div class="prv-bar">'
+      + '<span class="prv-ic" id="prvIc">' + iconSvg('printer') + '</span>'
+      + '<div class="prv-title"><b id="prvTitle">인쇄 미리보기</b><span id="prvSub">양식을 불러오는 중…</span></div>'
+      + '<div class="prv-opts" id="prvOpts"></div>'
+      + '<div class="prv-bar-actions">'
+      + '<span id="prvExtra" style="display:flex;gap:8px;align-items:center"></span>'
+      + '<button class="btn btn-ghost btn-sm" data-action="prv-export">' + iconSvg('download') + ' 엑셀 내보내기</button>'
+      + '<button class="btn btn-primary btn-sm" data-action="prv-print">' + iconSvg('printer') + ' 인쇄</button>'
+      + '<button class="icon-sm" data-action="prv-close" aria-label="닫기">' + iconSvg('x') + '</button>'
+      + '</div></div>'
+      + '<div class="prv-tabs" id="prvTabs"></div>'
+      + '<div class="prv-stage" id="prvStage"><div class="prv-loading"><div class="prv-spin"></div><span>엑셀 양식을 불러오는 중입니다…</span></div></div>'
+      + '<div class="prv-foot"><span id="prvNote"></span><span class="sp"><span id="prvPageInfo"></span>'
+      + '<span class="prv-pager"><button data-action="prv-prev" aria-label="이전 쪽">' + iconSvg('chevron-left') + '</button>'
+      + '<span class="lbl" id="prvPageLbl">1 / 1</span>'
+      + '<button data-action="prv-next" aria-label="다음 쪽">' + iconSvg('chevron-right') + '</button></span></span></div>'
+      + '</div></div>';
+  }
+  function openShell(title, sub) {
+    var root = rootEl();
+    root.innerHTML = shellHTML();
+    document.body.classList.add('prv-open');
+    var t = document.getElementById('prvTitle'), s = document.getElementById('prvSub');
+    if (t) t.textContent = title;
+    if (s) s.textContent = sub || '';
+  }
+  function close() {
+    var root = document.getElementById('printRoot');
+    if (root) root.innerHTML = '';
+    document.body.classList.remove('prv-open');
+    document.body.classList.remove('prv-printing');
+    state.doc = null;
+  }
+  function escClose() { close(); }
+
+  function paint() {
+    var d = state.doc; if (!d) return;
+    var stage = document.getElementById('prvStage');
+    var tabs = document.getElementById('prvTabs');
+    var opts = document.getElementById('prvOpts');
+    var sheets = d.sheets || [d];
+    var sh = sheets[state.sheet];
+    /* 탭 */
+    if (sheets.length > 1) {
+      tabs.style.display = '';
+      tabs.innerHTML = sheets.map(function (s, i) {
+        return '<button class="prv-tab' + (i === state.sheet ? ' on' : '') + '" data-action="prv-tab" data-i="' + i + '">'
+          + esct(s.name) + '<span class="n">' + s.sheet.pages.length + '쪽</span></button>';
+      }).join('') + '<span class="prv-note">쪽마다 시트를 골라 인쇄하거나, 인쇄를 누르면 모두 인쇄됩니다.</span>';
+    } else {
+      tabs.style.display = '';
+      tabs.innerHTML = '<span class="prv-tab on">' + esct(sh.name || d.sheetTitle) + '<span class="n">' + sh.sheet.pages.length + '쪽</span></span>';
+    }
+    /* 배율 선택 */
+    var modes = [['fit', '용지 너비에 맞춤'], ['actual', '양식 배율 ' + Math.round(sh.sheet.scale * 100) + '%']];
+    var extra = document.getElementById('prvExtra');
+    if (extra) {
+      /* 노무비 대장만 — 결재란을 직접 고르는 버튼 */
+      extra.innerHTML = (state.kind === 'labor')
+        ? '<button class="btn btn-ghost btn-sm" data-action="prv-approval" title="노무비 대장 오른쪽 위 결재란의 칸수를 정합니다">'
+          + iconSvg('grid-view') + ' 결재란 설정</button>'
+        : '';
+    }
+    opts.innerHTML = '<label class="prv-opt"><span>용지</span><b style="font-size:12px">A4 ' + (sh.sheet.paper.w > sh.sheet.paper.h ? '가로' : '세로') + '</b></label>'
+      + '<label class="prv-opt"><span>배율</span><select data-action="prv-mode">'
+      + modes.map(function (mo) { return '<option value="' + mo[0] + '"' + (state.mode === mo[0] ? ' selected' : '') + '>' + mo[1] + '</option>'; }).join('')
+      + '</select></label>';
+    /* 페이지 */
+    var pages = sh.sheet.pages;
+    if (state.page >= pages.length) state.page = 0;
+    var id = 'prvdoc';
+    var zoom = 1;
+    try {
+      var stageW = stage.clientWidth - 46;
+      var stageH = stage.clientHeight - 46;
+      var pw = pxOf(sh.sheet.paper.w), ph = pxOf(sh.sheet.paper.h);
+      zoom = Math.min(1, stageW / pw, stageH / ph);
+      if (!(zoom > 0)) zoom = 1;
+    } catch (e) { }
+    var html = ['<style>' + cssBlock(sh.sheet, id) + '</style>'];
+    pages.forEach(function (pg, pi) {
+      var wmm = sh.sheet.paper.w, hmm = sh.sheet.paper.h;
+      var left = sh.sheet.mL * 25.4, top = sh.sheet.mT * 25.4;
+      var availWmm = sh.sheet.availW, availHmm = sh.sheet.availH;
+      html.push('<div class="prv-page" id="' + id + '" style="width:' + (wmm * zoom).toFixed(2) + 'mm;height:' + (hmm * zoom).toFixed(2) + 'mm">'
+        + '<div class="prv-page-label">' + (pi + 1) + '쪽</div>'
+        + '<div class="prv-sheet" style="left:' + (left * zoom).toFixed(2) + 'mm;top:' + (top * zoom).toFixed(2) + 'mm;width:' + (availWmm * zoom).toFixed(2) + 'mm;height:' + (availHmm * zoom).toFixed(2) + 'mm">'
+        + '<div style="transform:scale(' + (sh.sheet.scale * zoom).toFixed(4) + ');transform-origin:0 0;width:' + (availWmm * 96 / 25.4).toFixed(1) + 'px">'
+        + renderPage(sh.sheet, pg, id) + '</div></div></div>');
+    });
+    stage.innerHTML = html.join('');
+    document.getElementById('prvSub').textContent = d.sub || '';
+    var lbl = document.getElementById('prvPageLbl');
+    if (lbl) lbl.textContent = (state.page + 1) + ' / ' + pages.length;
+    var prev = document.querySelector('[data-action="prv-prev"]'), next = document.querySelector('[data-action="prv-next"]');
+    if (prev) prev.disabled = state.page <= 0;
+    if (next) next.disabled = state.page >= pages.length - 1;
+    setPageRule(sh.sheet.paper);
+    var note = document.getElementById('prvNote');
+    if (note) note.innerHTML = '엑셀 내보내기와 <b>같은 양식</b>으로 인쇄합니다 · A4 ' + (sh.sheet.paper.w > sh.sheet.paper.h ? '가로' : '세로') + ' · ' + pages.length + '쪽' + (d.sheets && d.sheets.length > 1 ? ' (시트마다 쪽 구분)' : '');
+    var pi2 = document.getElementById('prvPageInfo');
+    if (pi2) pi2.textContent = sh.sub || '';
+    try {
+      var stageEl = document.getElementById('prvStage');
+      var target = stageEl.children[state.page + 1];
+      if (target && target.scrollIntoView) target.scrollIntoView({ block: 'start' });
+    } catch (e) { }
+  }
+
+  function showError(msg) {
+    var stage = document.getElementById('prvStage');
+    if (stage) stage.innerHTML = '<div class="prv-loading"><div class="prv-err">' + esct(msg) + '</div></div>';
+  }
+
+  function openTravel(rep, mode) {
+    if (!rep) { toast('인쇄할 정산서를 선택해 주세요.', 'alert'); return; }
+    state = { doc: null, sheet: 0, page: 0, mode: mode || 'fit', kind: 'travel', id: rep.id };
+    openShell('출장비 정산서 인쇄', '엑셀 양식을 불러오는 중…');
+    travelDoc(rep, state.mode).then(function (d) {
+      state.doc = d;
+      state.doc.sub = (d.title) + ' · ' + (trvPersonBare(rep) || '성명 미입력') + ' · ' + trvRangeShort(rep) + ' · 총 ' + won(trvTotals(rep).total);
+      state.doc.sheets = null;
+      paint();
+    }).catch(function (e) {
+      showError('양식을 불러오지 못했습니다. ' + (e && e.message ? e.message : e));
+    });
+  }
+  function openLabor(mode) {
+    state = { doc: null, sheet: 0, page: 0, mode: mode || 'actual', kind: 'labor', id: '' };
+    openShell('노무비 대장 인쇄', '엑셀 양식을 불러오는 중…');
+    laborDoc(state.mode).then(function (d) {
+      state.doc = d; paint();
+    }).catch(function (e) {
+      showError('양식을 불러오지 못했습니다. ' + (e && e.message ? e.message : e));
+    });
+  }
+  function exportCurrent() {
+    if (state.kind === 'travel') exportTravelXlsx(state.id);
+    else exportLaborXlsx();
+  }
+  function setPageRule(paper) {
+    var st = document.getElementById('prvPageRule');
+    if (!st) { st = document.createElement('style'); st.id = 'prvPageRule'; document.head.appendChild(st); }
+    st.textContent = '@media print{@page{size:A4 ' + (paper.w > paper.h ? 'landscape' : 'portrait') + ';margin:0}}';
+  }
+  var printKeep = null;
+  /* 인쇄 직전: 화면 배율과 상관없이 실제 크기(A4)의 쪽들로 바꿔 두고 인쇄용 클래스를 켠다 */
+  function enterPrint() {
+    var d = state.doc; if (!d) return false;
+    var sheets = d.sheets || [d];
+    var stage = document.getElementById('prvStage');
+    if (!stage) return false;
+    printKeep = stage.innerHTML;
+    setPageRule(sheets[0].sheet.paper);
+    var html = ['<style>' + cssBlock(sheets[0].sheet, 'prvdoc', sheets.slice(1).map(function (x) { return x.sheet; })) + '</style>'];
+    sheets.forEach(function (s) {
+      s.sheet.pages.forEach(function (pg) { html.push(pageHTML(s.sheet, pg, 'prvdoc')); });
+    });
+    stage.innerHTML = html.join('');
+    document.body.classList.add('prv-printing');
+    return true;
+  }
+  function exitPrint() {
+    document.body.classList.remove('prv-printing');
+    if (printKeep !== null) {
+      var stage = document.getElementById('prvStage');
+      if (stage) stage.innerHTML = printKeep;
+      printKeep = null;
+    }
+    paint();
+  }
+  function doPrint() {
+    if (!enterPrint()) return;
+    setTimeout(function () {
+      try { window.print(); } catch (e) { }
+      setTimeout(exitPrint, 600);
+    }, 120);
+  }
+  function pageHTML(sheet, pg, id) {
+    return '<div class="prv-page" id="' + id + '" style="width:' + sheet.paper.w + 'mm;height:' + sheet.paper.h + 'mm">'
+      + '<div class="prv-sheet" style="left:' + (sheet.mL * 25.4) + 'mm;top:' + (sheet.mT * 25.4) + 'mm;width:' + sheet.availW + 'mm;height:' + sheet.availH + 'mm">'
+      + '<div style="transform:scale(' + sheet.scale + ');transform-origin:0 0;width:' + (sheet.availW * 96 / 25.4).toFixed(1) + 'px">'
+      + renderPage(sheet, pg, id) + '</div></div></div>';
+  }
+  function setMode(mode) { if (!mode || mode === state.mode) return; reopen(state.kind, mode); }
+  function reopen(kind, mode) {
+    if (kind === 'travel') openTravel(travelReport(state.id), mode);
+    else openLabor(mode);
+  }
+
+  /* 결재란 설정 — 미리보기 도구줄 버튼과 모당 안의 버튼 */
+  document.addEventListener('click', function (e) {
+    var el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+    if (!el) return;
+    if (el.getAttribute('data-action') === 'prv-approval') { e.preventDefault(); approvalOpen(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && document.getElementById('apvMask')) { e.stopImmediatePropagation(); apvClose(); }
+  });
+
+  return {
+    openTravel: openTravel,
+    openLabor: openLabor,
+    close: close,
+    approval: approvalOpen,
+    approvalCfg: approvalCfg,
+    print: doPrint,
+    enterPrint: enterPrint,
+    exitPrint: exitPrint,
+    exportXlsx: exportCurrent,
+    setMode: setMode,
+    next: function () { if (state.doc && state.page < (state.doc.sheets ? state.doc.sheets[state.sheet].sheet : state.doc.sheet).pages.length - 1) { state.page++; paint(); } },
+    prev: function () { if (state.page > 0) { state.page--; paint(); } },
+    tab: function (i) { if (state.doc && state.doc.sheets && state.doc.sheets[i]) { state.sheet = i; state.page = 0; paint(); } },
+    state: function () { return state; }
+  };
+})();
+
+
+/* ---- 시안: 인쇄 관련 동작 연결 ---- */
+document.addEventListener('click', function (e) {
+  var el = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+  if (!el) return;
+  var a = el.getAttribute('data-action');
+  if (a === 'travel-type-set') { e.preventDefault(); travelSetType(el.getAttribute('data-type')); return; }
+  if (a === 'travel-print') { e.preventDefault(); PRV.openTravel(travelReport(el.getAttribute('data-id') || ui.travelId), 'fit'); return; }
+  if (a === 'labor-print') { e.preventDefault(); PRV.openLabor('actual'); return; }
+  if (a === 'prv-close') { e.preventDefault(); PRV.close(); return; }
+  if (a === 'prv-print') { e.preventDefault(); PRV.print(); return; }
+  if (a === 'prv-export') { e.preventDefault(); PRV.exportXlsx(); return; }
+  if (a === 'prv-prev') { e.preventDefault(); PRV.prev(); return; }
+  if (a === 'prv-next') { e.preventDefault(); PRV.next(); return; }
+  if (a === 'prv-tab') { e.preventDefault(); PRV.tab(Number(el.getAttribute('data-i'))); return; }
+});
+document.addEventListener('change', function (e) {
+  var el = e.target;
+  if (!el || el.nodeType !== 1) return;
+  if (el.getAttribute('data-action') === 'prv-mode') PRV.setMode(el.value);
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && document.body.classList.contains('prv-open')) PRV.close();
+});
 
 </script>
 </body>
