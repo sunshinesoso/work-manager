@@ -7728,16 +7728,18 @@ function openLaborChiefs() {
 }
 function laborChiefAddFromModal() {
   var el = document.getElementById('laborChiefNewName');
-  var name = laborChiefPlain(el ? el.value : '');
+  var sp = laborChiefSplit(el ? el.value : '');
+  var name = sp.name;
   if (!name) { toast('이름을 적어 주세요.', 'alert'); if (el) el.focus(); return; }
   if (laborChiefInRoster(name)) { toast('이미 명단에 있는 이름입니다.', 'alert'); if (el) el.value = ''; return; }
   var tEl = document.getElementById('laborChiefNewTitle');
-  var person = laborAddChief(name, tEl ? tEl.value : '소장');
+  var title = sp.title ? laborChiefTitleNorm(sp.title) : laborChiefTitleNorm(tEl ? tEl.value : '소장');
+  var person = laborAddChief(name, title);
   if (el) el.value = '';
   if (tEl) tEl.value = '소장';
   laborChiefsRefresh();
   render();
-  toast('명단에 "' + laborChiefLabel(person ? person.name : name, person ? person.title : '소장') + '"을 더했습니다.');
+  toast('명단에 "' + laborChiefLabel(person ? person.name : name, person ? person.title : title) + '"을 더했습니다.');
 }
 function laborChiefDelete(id) {
   var list = laborChiefList();
@@ -7771,14 +7773,15 @@ function laborChiefSetTitle(id, value) {
 function laborChiefRename(id, value) {
   var c = byId(laborChiefList(), id);
   if (!c) return;
-  var name = laborChiefPlain(value);
-  if (!name) { toast('소장님 이름은 비울 수 없습니다.', 'alert'); laborChiefsRefresh(); return; }
+  var sp = laborChiefSplit(value);
+  var name = sp.name;
+  if (!name) { toast('이름은 비울 수 없습니다.', 'alert'); laborChiefsRefresh(); return; }
   var dup = laborChiefList().filter(function (x) { return x.id !== id && laborChiefKey(x.name) === laborChiefKey(name); });
   if (dup.length) { toast('같은 이름이 이미 명단에 있습니다.', 'alert'); laborChiefsRefresh(); return; }
-  if (laborChiefKey(c.name) === laborChiefKey(name)) { if (c.name !== name) { c.name = name; saveLabor(); } return; }
-  c.name = name;
-  saveLabor();
-  render();
+  var changed = false;
+  if (sp.title && laborChiefTitleNorm(sp.title) !== laborChiefTitleNorm(c.title)) { c.title = laborChiefTitleNorm(sp.title); changed = true; }
+  if (c.name !== name) { c.name = name; changed = true; }
+  if (changed) { saveLabor(); render(); laborChiefsRefresh(); }
 }
 function laborChiefImport() {
   var added = 0;
