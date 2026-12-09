@@ -2077,6 +2077,7 @@ var ICONS = {
   receipt: '<path d="M6 3.2h12v17.6l-2.4-1.6-2.4 1.6L10.8 19 8.4 20.8 6 19.2V3.2Z"/><path d="M9.2 8h5.6M9.2 12h5.6"/>',
   wallet: '<path d="M4 7.4A2.4 2.4 0 0 1 6.4 5H19a1 1 0 0 1 1 1v2"/><rect x="3" y="8" width="18" height="11.4" rx="2.2"/><path d="M16.2 13.7h2.2"/>',
   copy: '<rect x="8.6" y="8.6" width="11.4" height="11.4" rx="2"/><path d="M15.4 5.6V4.6a2 2 0 0 0-2-2H4.6a2 2 0 0 0-2 2v8.8a2 2 0 0 0 2 2h1"/>',
+  'month-move': '<rect x="3.2" y="5" width="17.6" height="15.8" rx="2.2"/><path d="M8 3v4M16 3v4M3.2 10h17.6"/><path d="M9.4 15.6h5.2"/><path d="M12.8 13.4l2.2 2.2-2.2 2.2"/>',
   dot: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
   lock: '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.6 0v2.8"/><path d="M12 14.6v2.4"/>',
   unlock: '<rect x="4.6" y="10.4" width="14.8" height="10.2" rx="2.2"/><path d="M8.2 10.4V7.6a3.8 3.8 0 0 1 7.2-1.7"/><path d="M12 14.6v2.4"/>'
@@ -6155,6 +6156,7 @@ function viewLaborList() {
       + '<td class="num">' + m.rows.length + '명</td>'
       + '<td class="num labor-ledger-sum">' + won(t.gross) + '</td>'
       + '<td><div class="actions">'
+      + '<button class="icon-sm" data-action="labor-move-month" data-month="' + esc(k) + '" aria-label="기준월 변경" title="이 대장의 기준월을 바꿉니다(자료는 그대로 두고 달만 옮깁니다)">' + icon('month-move', 15) + '</button>'
       + '<button class="icon-sm" data-action="labor-dup" data-month="' + esc(k) + '" aria-label="복제" title="이 대장을 다른 달·다른 소장님 대장으로 복제">' + icon('copy', 15) + '</button>'
       + '<button class="icon-sm danger" data-action="labor-del-month" data-month="' + esc(k) + '" aria-label="삭제" title="이 대장 삭제">' + icon('trash', 15) + '</button>'
       + '</div></td></tr>';
@@ -6213,6 +6215,7 @@ function viewLabor() {
     + '<div class="labor-bar" style="margin-bottom:0">'
     + '<label class="labor-month">' + icon('calendar', 15)
     + '<input type="month" data-action="labor-month" value="' + esc(ui.laborMonth) + '" aria-label="기준 월"></label>'
+    + '<button class="btn btn-ghost" data-action="labor-move-month" data-month="' + esc(ui.laborLedger) + '" title="지금 대장의 기준월을 바꿉니다(공사·근로자·출근 공수는 그대로 두고 달만 옮깁니다)">' + icon('month-move', 15) + ' 월 수정</button>'
     + '<label class="labor-month labor-chief">' + icon('user', 15)
     + '<select data-action="labor-chief-pick" aria-label="소장명" title="담당자를 고르면 엑셀 파일명과 작업일보 제목에 반영됩니다">'
     + laborChiefOptions(m.chief, { emptyLabel: '소장명 선택', addLabel: '＋ 명단에 새로 추가', curTitle: laborChiefTitleFor(m) }) + '</select></label>'
@@ -7692,6 +7695,138 @@ function deleteLaborMonth(key) {
       toast(label + ' 대장을 삭제했습니다.');
     }
   });
+}
+/* ---------------- 기준월 변경(월 수정) ---------------- */
+/* 작업일자 글자에 적힌 달·요일을 새 달에 맞춰 다시 쓴다. '12.05(토)~12.07(월)' → '11.05(목)~11.07(토)'
+   원래 달과 다른 달이 적힌 숫자는 건드리지 않는다. */
+function laborShiftPeriodText(text, oldMonth, newMonth, newDim) {
+  var oldMo = Number(str(oldMonth).slice(5, 7));
+  var p = str(newMonth).split('-'), y = Number(p[0]), mo = Number(p[1]);
+  if (!oldMo || !y || !mo) return str(text);
+  return str(text).replace(/(\d{1,2})(\s*[.\/-]\s*)(\d{1,2})(\s*\([^)]*\))?/g, function (all, mm, sep, dd, wk) {
+    if (Number(mm) !== oldMo) return all;
+    var d = Math.min(Math.max(1, Number(dd)), newDim);
+    var stamp = pad2(mo) + sep + pad2(d);
+    if (wk) stamp += '(' + WEEKDAYS[new Date(y, mo - 1, d).getDay()] + ')';
+    return stamp;
+  });
+}
+/* 작업일보 한 건의 '그 달의 며칠' — 저장된 날짜를 먼저 보고, 없으면 작업일자 글자에서 읽는다 */
+function laborLogDayOf(g, oldMonth) {
+  var d = str(g && g.date);
+  if (isISODate(d) && d.slice(0, 7) === oldMonth) return Number(d.slice(8, 10));
+  var r = laborPeriodRange(g && g.period, oldMonth + '-01');
+  if (r && r.start.slice(0, 7) === oldMonth) return Number(r.start.slice(8, 10));
+  return 1;
+}
+function openLaborMoveMonth(ledgerKey) {
+  var key = str(ledgerKey) || str(ui.laborLedger);
+  var m = labor.months[key];
+  if (!m) { toast('옮길 대장을 찾지 못했습니다.', 'alert'); return; }
+  var oldMonth = m.month || laborMonthFromKey(key);
+  var label = monthLabelFull(oldMonth) + (laborChiefName(m) ? ' ' + laborChiefName(m) : '');
+  var body = '<form id="laborMoveForm" class="modal-body" data-ledger="' + esc(key) + '" novalidate>'
+    + '<div class="note" style="margin:0 0 14px"><b>' + esc(label) + '</b> 대장의 기준월을 바꿉니다. 공사 ' + m.companies.length + '건 · 근로자 ' + m.rows.length + '명 · 작업일보 ' + m.logs.length + '건은 그대로 두고 달만 옮깁니다.'
+    + (m.locked ? ' `조정 전 금액 고정`도 함께 옮겨집니다.' : '') + '</div>'
+    + '<div class="form-grid"><div class="f full"><label for="laborMoveMonth">바꿀 기준월 <span class="req">*</span></label>'
+    + '<input type="month" id="laborMoveMonth" name="month" value="' + esc(oldMonth) + '"></div></div>'
+    + '<div class="note">출근 공수와 작업일보 날짜도 같은 일자로 새 달에 맞춰 바뀝니다(요일도 다시 계산). 원래 달의 이 대장은 사라지고, 같은 달에 같은 담당자 대장이 이미 있으면 덮어쓰지 않고 멈춥니다.</div></form>';
+  openModal({ title: '기준월 변경', body: body, foot: formFoot('기준월 변경', 'laborMoveForm') });
+}
+/* 대장 하나를 다른 기준월로 옮긴다. 같은 달·같은 담당자 대장이 있으면 덮어쓰지 않고 막는다. */
+function moveLaborLedgerMonth(oldKey, newMonth) {
+  oldKey = str(oldKey);
+  newMonth = str(newMonth);
+  var m = labor.months[oldKey];
+  if (!m) return { ok: false, message: '옮길 대장을 찾지 못했습니다.' };
+  if (!/^\d{4}-\d{2}$/.test(newMonth)) return { ok: false, message: '바꿀 기준월을 골라 주세요.' };
+  var oldMonth = m.month || laborMonthFromKey(oldKey);
+  if (newMonth === oldMonth) return { ok: false, message: '이미 ' + monthLabelFull(newMonth) + ' 대장입니다. 다른 달을 골라 주세요.' };
+  var ck = laborChiefKey(m.chief);
+  var who = laborChiefName(m);
+  /* 이미 그 달에 같은 담당자 대장이 있으면 막는다 */
+  var keys = Object.keys(labor.months);
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i];
+    if (k === oldKey) continue;
+    var o = labor.months[k];
+    if (!o || laborMonthFromKey(k) !== newMonth) continue;
+    if (laborChiefKey(laborChiefName(o)) !== ck) continue;
+    if (!laborMonthVisible(o)) continue;      /* 열어 본 적도 자료도 없는 빈 껍데기는 그 자리를 내준다 */
+    return {
+      ok: false,
+      message: monthLabelFull(newMonth) + (who ? ' ' + who : (ck ? '' : ' 담당자 없는')) + ' 대장이 이미 있어 옮기지 않았습니다. 그 대장을 지우거나 다른 달을 골라 주세요.'
+    };
+  }
+  var oldDim = laborDaysInMonth(oldMonth), newDim = laborDaysInMonth(newMonth);
+  /* 말일이 짧은 달로 옮길 때 29~31일 기록이 겹치면 막는다 */
+  var shiftDays = [];
+  for (var ri = 0; ri < arr(m.rows).length; ri++) {
+    var row = m.rows[ri];
+    var over = [];
+    for (var d = newDim + 1; d <= 31; d++) {
+      var x = row.days[String(d)];
+      if (x && Number(x.v) > 0) over.push(d);
+    }
+    if (!over.length) continue;
+    var last = row.days[String(newDim)];
+    var wn = (laborWorker(row.workerId) || {}).name || '근로자';
+    if (over.length > 1 || (last && Number(last.v) > 0)) {
+      return {
+        ok: false,
+        message: monthLabelFull(newMonth) + '은 ' + newDim + '일까지라 ' + wn + '의 ' + over.join('·') + '일 출근 공수를 옮길 자리가 없습니다. 먼저 그 날 공수를 ' + newDim + '일 이전으로 옮기거나 지워 주세요.'
+      };
+    }
+    shiftDays.push({ row: row, from: over[0] });
+  }
+  /* 옮길 키 정하기 — 그 달 키가 비어 있으면 그대로, 다른 담당자 대장이 쓰고 있으면 'YYYY-MM#2' */
+  var newKey = laborNextLedgerKey(newMonth);
+  /* 작업일보 날짜·작업일자 글자를 새 달로 */
+  var logClamp = 0;
+  var newLogs = arr(m.logs).map(function (g) {
+    var day = laborLogDayOf(g, oldMonth);
+    var d2 = Math.min(Math.max(1, day), newDim);
+    if (d2 !== day) logClamp++;
+    return normLaborLog({
+      id: g.id,
+      date: newMonth + '-' + pad2(d2),
+      period: laborShiftPeriodText(g.period, oldMonth, newMonth, newDim),
+      projectNo: g.projectNo, client: g.client, name: g.name,
+      work: g.work, done: g.done, projectId: g.projectId
+    });
+  });
+  newLogs.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+  /* 옮기기 */
+  m.id = newKey;
+  m.month = newMonth;
+  m.base = newMonth + '-01';
+  shiftDays.forEach(function (s) {
+    s.row.days[String(newDim)] = s.row.days[String(s.from)];
+    delete s.row.days[String(s.from)];
+  });
+  m.logs = newLogs;
+  if (!m.created) m.created = nowStamp();
+  delete labor.months[oldKey];
+  labor.months[newKey] = m;
+  if (ui.laborLedger === oldKey) ui.laborLedger = newKey;
+  if (ui.laborMonth === oldMonth) ui.laborMonth = newMonth;
+  if (str(ui.laborLedgerMonth) === oldMonth) ui.laborLedgerMonth = newMonth;
+  laborClearAll();
+  saveLabor();
+  render();
+  var msg = monthLabelFull(oldMonth) + (who ? ' ' + who : '') + ' 대장을 ' + monthLabelFull(newMonth) + '로 변경했습니다.';
+  if (shiftDays.length) msg += ' 말일이 짧아 ' + shiftDays[0].from + '일 기록은 ' + newDim + '일로 옮겼습니다.';
+  if (logClamp) msg += ' 말일을 넘는 작업일보 ' + logClamp + '건은 ' + newDim + '일로 맞췄습니다.';
+  toast(msg);
+  return { ok: true };
+}
+function saveLaborMoveMonthForm(form) {
+  var key = form.getAttribute('data-ledger');
+  var newMonth = str(fv(form, 'month'));
+  if (!/^\d{4}-\d{2}$/.test(newMonth)) return fieldError(form, 'month', '바꿀 기준월을 골라 주세요.');
+  var res = moveLaborLedgerMonth(key, newMonth);
+  if (!res || !res.ok) return fieldError(form, 'month', res && res.message ? res.message : '기준월을 바꾸지 못했습니다.');
+  closeModal();
 }
 /* ---------------- 소장님 명단 관리 ---------------- */
 function laborChiefsBody() {
@@ -17130,6 +17265,7 @@ document.addEventListener('click', function (e) {
     case 'labor-open': laborOpenLedger(el.getAttribute('data-ledger')); break;
     case 'labor-back': laborBackToList(); break;
     case 'labor-dup': openLaborDuplicate(el.getAttribute('data-month')); break;
+    case 'labor-move-month': openLaborMoveMonth(el.getAttribute('data-month')); break;
     case 'labor-del-month': deleteLaborMonth(el.getAttribute('data-month')); break;
     case 'labor-find-preset': applyLaborFindPreset(el.getAttribute('data-preset')); break;
     case 'labor-find-csv-workers': exportLaborFindCSV('workers'); break;
@@ -17561,6 +17697,7 @@ document.addEventListener('submit', function (e) {
   if (form.id === 'laborCompanyForm') { e.preventDefault(); saveLaborCompanyForm(form); return; }
   if (form.id === 'laborNewForm') { e.preventDefault(); saveLaborNewForm(form); return; }
   if (form.id === 'laborDupForm') { e.preventDefault(); saveLaborDupForm(form); return; }
+  if (form.id === 'laborMoveForm') { e.preventDefault(); saveLaborMoveMonthForm(form); return; }
   if (form.id === 'laborPrevForm') { e.preventDefault(); saveLaborPrevForm(form); return; }
   if (form.id === 'laborChiefQuickForm') { e.preventDefault(); saveLaborChiefQuickForm(form); return; }
   if (form.id === 'laborDayForm') { e.preventDefault(); saveLaborDayForm(form); return; }
