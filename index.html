@@ -1644,8 +1644,9 @@ body.prv-open{overflow:hidden}
 .prv-appr{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;font-family:Gulim,굴림,"Malgun Gothic",sans-serif;color:#111;background:#fff}
 .prv-appr td{border:var(--apb,1px) solid #111;padding:0;text-align:center;vertical-align:middle;overflow:hidden;font-size:10.5px;line-height:1.1}
 .prv-appr .ap-lbl{font-size:11px;font-weight:700;letter-spacing:.5px;padding:0}
-.prv-appr .ap-lbl div{display:flex;align-items:center;justify-content:center;height:50%;box-sizing:border-box}
-.prv-appr .ap-lbl div+div{border-top:var(--apb,1px) solid #111}
+.prv-appr .ap-lbl div{display:flex;justify-content:center;height:50%;box-sizing:border-box}
+.prv-appr .ap-lbl div:first-child{align-items:flex-end;padding-bottom:2px}
+.prv-appr .ap-lbl div+div{align-items:flex-start;padding-top:2px;border-top:0}
 .prv-appr .ap-h{height:18px;white-space:pre;font-size:var(--apf,10.5px)}
 .prv-appr .ap-s{position:relative}
 .prv-appr .ap-s .jeon{position:absolute;right:2px;bottom:1px;font-size:9px;letter-spacing:.4px;color:#111}
