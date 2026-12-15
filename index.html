@@ -519,6 +519,7 @@ ul{margin:0;padding:0;list-style:none}
   .vl-grid .vl-vendor,.vl-grid .vl-amt{flex:1 1 100%}
 }
 .list-time{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;color:#2563EB;background:#EFF6FF;border:1px solid #DCE9FB;border-radius:8px;padding:3px 8px;white-space:nowrap}
+.list-time.late{color:#DC2626;background:#FEF4F4;border-color:#F8DADB}
 .due-sub{font-size:11px;font-weight:700;color:#64748B;margin-top:2px;white-space:nowrap}
 .week-time{font-size:10.5px;font-weight:800;color:#2563EB;background:#EFF6FB;border-radius:5px;padding:1px 5px;margin-right:4px}
 .chip-time{font-weight:800;color:#2563EB;margin-right:3px}
@@ -2749,8 +2750,8 @@ function taskSort(a, b) {
 }
 function todayTasks() {
   var today = todayISO();
-  /* 오늘 마감이면서 아직 완료되지 않은 업무만 — 완료하면 목록에서 빠지고 '완료 업무' 카드로 이동 */
-  return db.tasks.filter(function (t) { return t.due === today && !isDone(t); })
+  /* 오늘 마감 또는 지연된 미완료 업무 — 완료하면 목록에서 빠지고 '완료 업무' 카드로 이동 */
+  return db.tasks.filter(function (t) { return (t.due === today || isOverdue(t)) && !isDone(t); })
     .sort(function (a, b) {
       return cmpDue(a, b) || statusRank(a) - statusRank(b) || (a.createdAt < b.createdAt ? -1 : 1);
     });
@@ -3013,7 +3014,7 @@ function todayCard() {
   var list = todayTasks();
   var body;
   if (!list.length) {
-    body = emptyState('check-circle', '오늘 마감인 업무가 없습니다', '새 업무를 추가하면 이곳에서 바로 확인할 수 있어요.', '', '');
+    body = emptyState('check-circle', '오늘 할 일이나 지연된 업무가 없습니다', '새 업무를 추가하면 이곳에서 바로 확인할 수 있어요.', '', '');
   } else {
     body = list.map(todayRow).join('');
   }
@@ -3031,10 +3032,15 @@ function todayCard() {
 }
 function todayRow(t) {
   var done = isDone(t);
-  var badgeCls = done ? 'green' : (isOverdue(t) ? 'red' : TASK_STATUS[t.status].cls);
-  var badgeTxt = done ? '완료' : (isOverdue(t) ? '지연' : TASK_STATUS[t.status].label);
-  var when = isTimeHM(t.dueTime)
-    ? '<span class="list-time">' + icon('clock', 13) + ' ' + esc(fmtDue(t)) + '</span>' : '';
+  var late = isOverdue(t);
+  var badgeCls = done ? 'green' : (late ? 'red' : TASK_STATUS[t.status].cls);
+  var badgeTxt = done ? '완료' : (late ? '지연' : TASK_STATUS[t.status].label);
+  /* 시간이 있으면 '12.15 (화) 오전 11:30', 지연 업무는 시간이 없어도 마감일을 붉게 보여 준다 */
+  var hasTime = isTimeHM(t.dueTime);
+  var showWhen = hasTime || (late && isISODate(t.due));
+  var whenTxt = hasTime ? fmtDue(t) : (isISODate(t.due) ? fmtShort(t.due) : '');
+  var when = showWhen
+    ? '<span class="list-time' + (hasTime ? '' : ' late') + '">' + icon(hasTime ? 'clock' : 'calendar', 13) + ' ' + esc(whenTxt) + '</span>' : '';
   return '<div class="list-row ' + (done ? 'is-done' : '') + '" data-action="edit-task" data-id="' + t.id + '">'
     + '<input type="checkbox" class="chk" data-action="toggle-task" data-id="' + t.id + '" ' + (done ? 'checked' : '') + ' aria-label="' + esc(t.title) + ' 완료 처리">'
     + '<span class="task-title" title="' + esc(t.title) + '">' + recurrenceMark(t) + esc(t.title) + '</span>'
@@ -3285,9 +3291,9 @@ function filteredTasks() {
       if (ui.task.site === 'none') { if (t.siteId) return false; }
       else if (t.siteId !== ui.task.site) return false;
     }
-    /* 오늘 — 마감일이 오늘인 미완료 업무(대시보드 '오늘 할 일' 카드와 같은 기준) */
+    /* 오늘 — 오늘 마감이거나 지연된 미완료 업무(대시보드 '오늘 할 일' 카드와 같은 기준) */
     if (ui.task.dueToday) {
-      if (t.due !== today || isDone(t)) return false;
+      if ((t.due !== today && !isOverdue(t)) || isDone(t)) return false;
     }
     if (ui.task.status === 'overdue') {
       if (!isOverdue(t)) return false;
