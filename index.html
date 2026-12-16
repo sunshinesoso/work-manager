@@ -942,6 +942,11 @@ tr.labor-comp-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .labor-rate-warn{font-size:10.5px;font-weight:800;color:#B45309;background:#FEF3E2;border-radius:6px;padding:2px 6px;white-space:nowrap}
 
 /* ============ travel expense ============ */
+.trv-list-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #EEF2F7;background:#FAFBFD}
+.trv-list-bar label{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#475569}
+.trv-list-bar select{height:32px;border:1px solid #DCE4EF;border-radius:8px;padding:0 8px;font-size:12.5px;font-weight:700;color:#0F1E36;background:#fff;outline:none;font-family:inherit;cursor:pointer}
+.trv-list-bar select:focus{border-color:#2563EB;box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.trv-list-bar .trv-list-count{margin-left:auto;font-size:12px;font-weight:700;color:#64748B}
 .trv-list tbody tr{cursor:pointer}
 .trv-list tbody tr.on{background:#F4F8FF}
 .trv-empty-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
@@ -2493,6 +2498,8 @@ var ui = {
   travelEditing: false,
   travelTab: 'write',
   travelNewType: 'daily',
+  travelListSort: loadTravelListSort(),
+  travelPersonFilter: 'all',
   travelFind: null,
   travelPeopleKind: 'staff',
   travelPeopleEditId: '',
@@ -10112,6 +10119,72 @@ function travelListRow(rep, cur) {
     + '<button class="icon-sm danger" data-action="travel-del" data-id="' + rep.id + '" aria-label="삭제">' + icon('trash', 15) + '</button>'
     + '</div></td></tr>';
 }
+var TRAVEL_LIST_SORT_KEY = 'construction_travel_list_sort_v1';
+function loadTravelListSort() {
+  try {
+    var v = window.localStorage.getItem(TRAVEL_LIST_SORT_KEY);
+    if (v === 'name-period-desc' || v === 'name-period-asc' || v === 'period-desc' || v === 'period-asc') return v;
+  } catch (e) { }
+  return 'none';
+}
+function saveTravelListSort() {
+  try { window.localStorage.setItem(TRAVEL_LIST_SORT_KEY, ui.travelListSort || 'none'); } catch (e) { }
+}
+function trvCompareName(a, b, dir) {
+  var an = str(a.person).trim(), bn = str(b.person).trim();
+  if (!an && !bn) return 0;
+  if (!an) return 1;
+  if (!bn) return -1;
+  var c = an.localeCompare(bn, 'ko');
+  return dir === 'desc' ? -c : c;
+}
+function trvComparePeriod(a, b, dir) {
+  var ad = trvDates(a), bd = trvDates(b);
+  var as = ad.length ? ad[0] : '', ae = ad.length ? ad[ad.length - 1] : '';
+  var bs = bd.length ? bd[0] : '', be = bd.length ? bd[bd.length - 1] : '';
+  if (!as && !bs) return 0;
+  if (!as) return 1;
+  if (!bs) return -1;
+  var c = dir === 'desc' ? bs.localeCompare(as) : as.localeCompare(bs);
+  if (c) return c;
+  return dir === 'desc' ? be.localeCompare(ae) : ae.localeCompare(be);
+}
+function travelSortedReports(reports) {
+  var filterPerson = str(ui.travelPersonFilter).trim();
+  var list = reports.map(function (r, idx) { return { r: r, idx: idx }; });
+  if (filterPerson && filterPerson !== 'all') {
+    list = list.filter(function (x) {
+      return (str(x.r.person).trim() || '성명 미입력') === filterPerson;
+    });
+  }
+  var sort = ui.travelListSort || 'none';
+  if (sort !== 'none') {
+    list.sort(function (a, b) {
+      var c = 0;
+      if (sort === 'name-period-desc') {
+        c = trvCompareName(a.r, b.r, 'asc') || trvComparePeriod(a.r, b.r, 'desc');
+      } else if (sort === 'name-period-asc') {
+        c = trvCompareName(a.r, b.r, 'asc') || trvComparePeriod(a.r, b.r, 'asc');
+      } else if (sort === 'period-desc') {
+        c = trvComparePeriod(a.r, b.r, 'desc') || trvCompareName(a.r, b.r, 'asc');
+      } else if (sort === 'period-asc') {
+        c = trvComparePeriod(a.r, b.r, 'asc') || trvCompareName(a.r, b.r, 'asc');
+      }
+      return c || (a.idx - b.idx);
+    });
+  }
+  return list.map(function (x) { return x.r; });
+}
+function cycleTravelSort(col) {
+  var s = ui.travelListSort || 'none';
+  if (col === 'name') {
+    ui.travelListSort = s === 'name-period-desc' ? 'name-period-asc' : s === 'name-period-asc' ? 'none' : 'name-period-desc';
+  } else {
+    ui.travelListSort = s === 'period-desc' ? 'period-asc' : s === 'period-asc' ? 'none' : 'period-desc';
+  }
+  saveTravelListSort();
+  render();
+}
 function travelListCard(reports, cur) {
   if (!reports.length) {
     return '<div class="table-card"><div class="empty">'
@@ -10124,10 +10197,48 @@ function travelListCard(reports, cur) {
       + '<button class="btn btn-ghost btn-sm" data-action="travel-sample">' + icon('download', 15) + ' 샘플 불러오기</button>'
       + '</div></div></div>';
   }
-  return '<div class="table-card trv-list"><div class="table-scroll"><table class="table">'
-    + '<thead><tr><th style="min-width:190px">성명 / 부서</th><th>출장기간</th><th>지출방법</th>'
+  var names = [];
+  var seen = {};
+  reports.forEach(function (r) {
+    var nm = str(r.person).trim() || '성명 미입력';
+    if (!seen[nm]) { seen[nm] = true; names.push(nm); }
+  });
+  names.sort(function (a, b) {
+    if (a === '성명 미입력') return 1;
+    if (b === '성명 미입력') return -1;
+    return a.localeCompare(b, 'ko');
+  });
+  var curFilter = str(ui.travelPersonFilter).trim() || 'all';
+  if (curFilter !== 'all' && !seen[curFilter]) { curFilter = 'all'; ui.travelPersonFilter = 'all'; }
+  var shown = travelSortedReports(reports);
+  var s = ui.travelListSort || 'none';
+  var nameOn = s === 'name-period-desc' || s === 'name-period-asc';
+  var periodOn = s === 'period-desc' || s === 'period-asc';
+  var nameInd = s === 'name-period-desc' ? '▲·▼' : s === 'name-period-asc' ? '▲·▲' : '⇅';
+  var periodInd = s === 'period-desc' ? '▼' : s === 'period-asc' ? '▲' : '⇅';
+  var bar = '<div class="trv-list-bar">'
+    + '<label><span>성명</span><select id="travelPersonFilter" aria-label="성명 필터">'
+    + '<option value="all"' + (curFilter === 'all' ? ' selected' : '') + '>전체 (' + reports.length + '건)</option>'
+    + names.map(function (nm) {
+        return '<option value="' + esc(nm) + '"' + (curFilter === nm ? ' selected' : '') + '>' + esc(nm) + '</option>';
+      }).join('')
+    + '</select></label>'
+    + '<label><span>정렬</span><select id="travelListSort" aria-label="출장비 정산서 정렬">'
+    + '<option value="none"' + (s === 'none' ? ' selected' : '') + '>등록순 (기본)</option>'
+    + '<option value="name-period-desc"' + (s === 'name-period-desc' ? ' selected' : '') + '>이름별 · 출장기간 최신순</option>'
+    + '<option value="name-period-asc"' + (s === 'name-period-asc' ? ' selected' : '') + '>이름별 · 출장기간 오래된순</option>'
+    + '<option value="period-desc"' + (s === 'period-desc' ? ' selected' : '') + '>출장기간 최신순</option>'
+    + '<option value="period-asc"' + (s === 'period-asc' ? ' selected' : '') + '>출장기간 오래된순</option>'
+    + '</select></label>'
+    + '<span class="trv-list-count">' + (curFilter === 'all' ? '총 ' + shown.length + '건' : esc(curFilter) + ' ' + shown.length + '건') + '</span>'
+    + '</div>';
+  return '<div class="table-card trv-list">' + bar + '<div class="table-scroll"><table class="table">'
+    + '<thead><tr>'
+    + '<th style="min-width:190px" class="sortable' + (nameOn ? ' on' : '') + '" data-action="travel-sort-name" tabindex="0" role="button" title="이름별 · 출장기간 순 정렬 (최신순 → 오래된순 → 기본)">성명 / 부서<span class="sort-ind" aria-hidden="true">' + nameInd + '</span></th>'
+    + '<th class="sortable' + (periodOn ? ' on' : '') + '" data-action="travel-sort-period" tabindex="0" role="button" title="출장기간 정렬 (최신순 → 오래된순 → 기본)">출장기간<span class="sort-ind" aria-hidden="true">' + periodInd + '</span></th>'
+    + '<th>지출방법</th>'
     + '<th style="text-align:right">총액</th><th style="text-align:right">투입인원</th><th style="text-align:right">관리</th></tr></thead>'
-    + '<tbody>' + reports.map(function (r) { return travelListRow(r, cur); }).join('') + '</tbody></table></div></div>';
+    + '<tbody>' + shown.map(function (r) { return travelListRow(r, cur); }).join('') + '</tbody></table></div></div>';
 }
 function trvField(label, name, value, opts) {
   opts = opts || {};
@@ -17996,6 +18107,8 @@ document.addEventListener('click', function (e) {
     case 'labor-del-log': deleteLaborLog(id); break;
     case 'labor-log-done': toggleLaborLog(id); break;
     case 'travel-new': travelNew(); break;
+    case 'travel-sort-name': cycleTravelSort('name'); break;
+    case 'travel-sort-period': cycleTravelSort('period'); break;
     case 'travel-tab': setTravelTab(el.getAttribute('data-tab')); break;
     case 'travel-find-preset': applyTravelFindPreset(el.getAttribute('data-preset')); break;
     case 'travel-find-open': travelOpenFromFind(id); break;
@@ -18234,6 +18347,17 @@ document.addEventListener('change', function (e) {
     ui.travelNewType = el.value === TRAVEL_TYPE_STAFF ? TRAVEL_TYPE_STAFF : TRAVEL_TYPE_DAILY;
     return;
   }
+  if (el.id === 'travelListSort') {
+    ui.travelListSort = el.value || 'none';
+    saveTravelListSort();
+    render();
+    return;
+  }
+  if (el.id === 'travelPersonFilter') {
+    ui.travelPersonFilter = el.value || 'all';
+    render();
+    return;
+  }
   if (el.getAttribute && el.getAttribute('data-trv') === 'person' && (el.tagName || '').toUpperCase() === 'SELECT') { trvPersonPick(el.value); return; }
   var pick = el.getAttribute ? el.getAttribute('data-trv-purpose-pick') : null;
   if (pick !== null && pick !== undefined && pick !== '') { travelPickPurpose(Number(pick), el.value); return; }
@@ -18446,6 +18570,11 @@ document.addEventListener('keydown', function (e) {
     if (act === 'labor-sort-worker-name') {
       e.preventDefault();
       cycleLaborWorkerSort();
+      return;
+    }
+    if (act === 'travel-sort-name' || act === 'travel-sort-period') {
+      e.preventDefault();
+      cycleTravelSort(act === 'travel-sort-name' ? 'name' : 'period');
       return;
     }
     if (act === 'labor-day-head') {
