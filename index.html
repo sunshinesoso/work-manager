@@ -248,8 +248,20 @@ ul{margin:0;padding:0;list-style:none}
 .chip-filter{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:99px;background:#EEF4FE;color:#2563EB;font-size:12px;font-weight:700}
 
 /* ============ tables ============ */
-.table-card{background:#fff;border:1px solid #E9EEF5;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(15,30,54,.04)}
+.table-card{background:#fff;border:1px solid #E9EEF5;border-radius:16px;overflow:clip;box-shadow:0 1px 2px rgba(15,30,54,.04)}
 .table-scroll{overflow-x:auto}
+/* 넓은 표: 화면 하단에 고정되는 가로 스크롤바(표 스크롤과 양방향 동기화) */
+.hscroll-sticky{position:sticky;bottom:0;z-index:20;overflow-x:auto;overflow-y:hidden;height:16px;background:rgba(248,250,252,.97);border-top:1px solid #DCE4EF;backdrop-filter:blur(4px);display:none}
+.hscroll-sticky.is-needed{display:block}
+.hscroll-sticky-inner{height:1px}
+.hscroll-sticky::-webkit-scrollbar{height:11px}
+.hscroll-sticky::-webkit-scrollbar-track{background:#EEF2F7;border-radius:99px}
+.hscroll-sticky::-webkit-scrollbar-thumb{background:#64748B;border-radius:99px;border:2px solid #EEF2F7}
+.hscroll-sticky::-webkit-scrollbar-thumb:hover{background:#475569}
+.table-scroll::-webkit-scrollbar{height:10px}
+.table-scroll::-webkit-scrollbar-track{background:#F1F5F9;border-radius:99px}
+.table-scroll::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:99px;border:2px solid #F1F5F9}
+@media print{.hscroll-sticky{display:none !important}}
 .table{width:100%;border-collapse:collapse;min-width:760px}
 .table th{text-align:left;font-size:11.5px;color:#64748B;font-weight:800;background:#F8FAFC;padding:11px 16px;border-bottom:1px solid #EDF1F6;white-space:nowrap;letter-spacing:.2px}
 .table td{padding:11px 16px;border-bottom:1px solid #F3F6FA;font-size:13px;vertical-align:middle;color:#334155}
@@ -20861,6 +20873,89 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape' && document.body.classList.contains('prv-open')) PRV.close();
 });
 
+</script>
+<script>
+/* 넓은 표(.table-scroll) 아래에 화면 하단 고정 가로 스크롤바(.hscroll-sticky)를 붙이고
+   스크롤 위치를 양방향으로 맞춘다. 표 내용·화면이 다시 그려지거나 사이드바·창 크기가 바뀌면 자동 갱신. */
+(function () {
+  var resizeObs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleSync) : null;
+  var observed = [];
+  var scheduled = false;
+
+  function scheduleSync() {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(function () {
+      scheduled = false;
+      syncStickyScrollbars();
+    });
+  }
+
+  function syncStickyScrollbars() {
+    var list = document.querySelectorAll('.table-scroll');
+    var i;
+    /* 사라진 표는 ResizeObserver 관찰에서 뺀다 */
+    for (i = observed.length - 1; i >= 0; i--) {
+      if (!observed[i].isConnected) {
+        if (resizeObs) resizeObs.unobserve(observed[i]);
+        observed.splice(i, 1);
+      }
+    }
+    for (i = 0; i < list.length; i++) {
+      var ts = list[i];
+      var parent = ts.parentElement;
+      if (!parent) continue;
+      var bar = parent.querySelector(':scope > .hscroll-sticky');
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'hscroll-sticky';
+        bar.innerHTML = '<div class="hscroll-sticky-inner"></div>';
+        ts.insertAdjacentElement('afterend', bar);
+        (function (barEl, tsEl) {
+          var locking = false;
+          barEl.addEventListener('scroll', function () {
+            if (locking) return;
+            locking = true;
+            tsEl.scrollLeft = barEl.scrollLeft;
+            requestAnimationFrame(function () { locking = false; });
+          });
+          tsEl.addEventListener('scroll', function () {
+            if (locking) return;
+            locking = true;
+            barEl.scrollLeft = tsEl.scrollLeft;
+            requestAnimationFrame(function () { locking = false; });
+          });
+        })(bar, ts);
+      }
+      if (resizeObs && observed.indexOf(ts) === -1) {
+        resizeObs.observe(ts);
+        observed.push(ts);
+      }
+      var inner = bar.firstElementChild;
+      var sw = ts.scrollWidth;
+      var cw = ts.clientWidth;
+      if (sw > cw + 2) {
+        inner.style.width = sw + 'px';
+        bar.classList.add('is-needed');
+        bar.scrollLeft = ts.scrollLeft;
+      } else {
+        bar.classList.remove('is-needed');
+      }
+    }
+  }
+
+  window.addEventListener('load', function () { setTimeout(scheduleSync, 150); });
+  window.addEventListener('resize', scheduleSync);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', scheduleSync);
+  } else {
+    scheduleSync();
+  }
+  var obs = new MutationObserver(function () { setTimeout(scheduleSync, 30); });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+
+  window.syncStickyScrollbars = syncStickyScrollbars;
+})();
 </script>
 </body>
 </html>
