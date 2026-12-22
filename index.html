@@ -456,6 +456,21 @@ ul{margin:0;padding:0;list-style:none}
 .modal.appr-modal{max-width:640px}
 .modal.appr-modal .modal-body{padding-top:16px;padding-bottom:14px}
 .modal.appr-modal .form-grid{gap:12px}
+/* 업무 등록·수정 헤더의 상태 드롭박스(X 버튼 바로 왼쪽) — 상태별 색상 */
+.hstatus{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;color:#1D4ED8}
+.hstatus::after{content:'';position:absolute;right:13px;top:50%;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;border-radius:1px;transform:translateY(-68%) rotate(45deg);pointer-events:none}
+.hstatus-sel{-webkit-appearance:none;appearance:none;-moz-appearance:none;height:34px;min-width:86px;padding:0 28px 0 14px;border-radius:999px;border:1.5px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;font-family:inherit;font-size:13.5px;font-weight:800;letter-spacing:-.2px;line-height:1;cursor:pointer;outline:none;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s}
+.hstatus-sel::-ms-expand{display:none}
+.hstatus-sel:focus{outline:none}
+.hstatus-progress{color:#1D4ED8}
+.hstatus-progress .hstatus-sel{background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8}
+.hstatus-progress .hstatus-sel:focus{box-shadow:0 0 0 3px rgba(37,99,235,.14)}
+.hstatus-waiting{color:#B45309}
+.hstatus-waiting .hstatus-sel{background:#FFFBEB;border-color:#FDE68A;color:#B45309}
+.hstatus-waiting .hstatus-sel:focus{box-shadow:0 0 0 3px rgba(217,119,6,.16)}
+.hstatus-done{color:#047857}
+.hstatus-done .hstatus-sel{background:#ECFDF5;border-color:#BBF7D0;color:#047857}
+.hstatus-done .hstatus-sel:focus{box-shadow:0 0 0 3px rgba(5,150,105,.16)}
 .approve{margin-top:2px;border:1px solid #DCE7F9;background:linear-gradient(180deg,#F8FBFF 0%,#FBFDFF 100%);border-radius:14px;padding:14px 14px 13px}
 .ap-head{display:flex;align-items:center;gap:8px;margin-bottom:11px;flex-wrap:wrap;row-gap:6px}
 .ap-title{font-size:12.5px;font-weight:800;color:#1E3A66;letter-spacing:-.1px;display:flex;align-items:center;gap:6px}
@@ -4428,6 +4443,7 @@ function openModal(opts) {
     + (opts.subtitle
       ? '<div class="modal-head-text"><h3>' + (opts.titleHtml || esc(opts.title)) + '</h3><span class="modal-head-sub">' + esc(opts.subtitle) + '</span></div>'
       : '<h3>' + (opts.titleHtml || esc(opts.title)) + '</h3>')
+    + (opts.headExtra || '')
     + '<button class="icon-sm" data-action="close-modal" aria-label="닫기">' + icon('x', 18) + '</button></div>';
   root.innerHTML = '<div class="modal-backdrop">'
     + '<div class="modal ' + (opts.wide ? 'wide ' : '') + (opts.cls ? esc(opts.cls) : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">'
@@ -4438,10 +4454,21 @@ function openModal(opts) {
   document.body.classList.add('modal-open');
   /* 이미 들어 있던 긴 내용(수정 화면)도 열자마자 높이를 맞춘다 */
   autoGrowTextareas(root);
-  var first = root.querySelector('input:not([type=hidden]),textarea,select');
+  /* 헤더에 넣은 보조 입력(상태 드롭박스 등 data-no-autofocus)은 건너뛰고 본문 입력칸에 포커스를 준다 */
+  var first = root.querySelector('input:not([type=hidden]):not([data-no-autofocus]),textarea:not([data-no-autofocus]),select:not([data-no-autofocus])');
   if (first) {
     setTimeout(function () { try { first.focus(); } catch (e) { } }, 40);
   }
+}
+/* 헤더 상태 드롭박스의 색상 클래스를 고른 값에 맞춘다 */
+function paintHeadStatus(sel) {
+  if (!sel) return;
+  var wrap = sel.closest ? sel.closest('.hstatus') : null;
+  if (!wrap) return;
+  var v = str(sel.value);
+  if (!TASK_STATUS[v]) v = 'progress';
+  wrap.classList.remove('hstatus-progress', 'hstatus-waiting', 'hstatus-done');
+  wrap.classList.add('hstatus-' + v);
 }
 function closeModal() {
   var root = document.getElementById('modalRoot');
@@ -4786,10 +4813,14 @@ function openTaskModal(id, preset) {
   var dueDate = parseISO(dueVal);
   var recWeekday = rec && rec.type === 'weekly' ? rec.weekday : (dueDate ? dueDate.getDay() : 5);
   var recDay = rec && rec.type === 'monthly' ? rec.day : (isISODate(dueVal) ? Number(dueVal.slice(8, 10)) : 1);
+  /* 상태 드롭박스는 헤더(X 버튼 왼쪽)에 두고 form="taskForm"으로 저장값에 연결한다 */
+  var statusVal = TASK_STATUS[d.status] ? d.status : 'progress';
+  var headStatus = '<span class="hstatus hstatus-' + statusVal + '">'
+    + '<select name="status" form="taskForm" data-hstatus-sel data-no-autofocus class="hstatus-sel" aria-label="상태">'
+    + options([['progress', '진행 중'], ['waiting', '대기'], ['done', '완료']], statusVal) + '</select></span>';
   var body = '<form id="taskForm" class="modal-body" data-id="' + (t ? t.id : '') + '" novalidate><div class="form-grid">'
     + '<div class="f full"><label for="taskTitle">업무명 <span class="req">*</span></label>'
     + '<input id="taskTitle" name="title" maxlength="80" value="' + esc(d.title) + '" placeholder="예) A현장 지급요청서 작성"></div>'
-    + '<div class="f"><label>상태</label><select name="status">' + options([['progress', '진행 중'], ['waiting', '대기'], ['done', '완료']], d.status) + '</select></div>'
     + '<div class="f full"><label for="taskDue">마감일 <span class="opt">(비우면 오늘로 저장)</span></label>'
     + '<div class="due-row">'
     + '<input id="taskDue" type="date" name="due" value="' + esc(dueVal) + '">'
@@ -4824,7 +4855,7 @@ function openTaskModal(id, preset) {
     + icon('x', 12) + ' 메모 지우기</button></div>'
     + '<textarea id="taskNote" name="note" class="note-area" maxlength="1000" rows="2" placeholder="업무에 필요한 내용을 편하게 적어 두세요.&#10;예) 발주처 담당자 연락처, 준비 서류, 현장 상황, 협의 내용">' + esc(d.note) + '</textarea></div>'
     + '</div></form>';
-  openModal({ title: t ? '업무 수정' : '업무 등록', body: body, foot: formFoot(t ? '저장' : '등록', 'taskForm'), cls: 'appr-modal' });
+  openModal({ title: t ? '업무 수정' : '업무 등록', body: body, foot: formFoot(t ? '저장' : '등록', 'taskForm'), cls: 'appr-modal', headExtra: headStatus });
   var form = document.getElementById('taskForm');
   if (form) {
     updateRecurHint(form);
@@ -18207,6 +18238,8 @@ document.addEventListener('change', function (e) {
   var el = e.target;
   if (!el || el.nodeType !== 1) return;
   if (el.id === 'laborDayC') { laborDaySyncComp(); return; }
+  /* 업무 등록·수정 헤더의 상태 드롭박스 — 고른 상태에 맞춰 색을 바로 바꾼다 */
+  if (el.hasAttribute && el.hasAttribute('data-hstatus-sel')) { paintHeadStatus(el); return; }
   /* 반복 설정 — 고른 규칙의 입력칸만 보이고, 등록 중이면 마감일도 규칙 날짜로 맞춘다 */
   if (el.hasAttribute && el.hasAttribute('data-recur-kind')) { applyRecurUI(el.form, true); return; }
   if (el.name === 'recurWeekday' || el.name === 'recurDay') { applyRecurUI(el.form, true); return; }
