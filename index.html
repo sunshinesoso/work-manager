@@ -1293,11 +1293,14 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .vx-doc-done:hover{background:#DCFCE7;border-color:#86EFAC}
 .vx-doc-done:focus-visible{outline:none;border-color:#16A34A;box-shadow:0 0 0 3px rgba(22,163,74,.22)}
 .vx-doc-done .ck{font-size:10.5px;font-weight:900;color:#16A34A;line-height:1}
-.vx-doc-field{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.vx-doc-field input[type=date]{flex:1 1 150px;min-width:0;font-variant-numeric:tabular-nums}
-.vx-doc-field .vx-mini{height:32px;padding:0 10px;border:1px solid #DCE4EF;border-radius:9px;background:#fff;color:#475569;font-family:inherit;font-size:11.5px;font-weight:800;line-height:1;cursor:pointer;white-space:nowrap}
-.vx-doc-field .vx-mini:hover{border-color:#B9C6DA;background:#F8FAFC;color:#1E293B}
-.vx-doc-field .vx-mini:focus-visible{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.vx-doc-head{display:flex;align-items:center;justify-content:space-between;gap:6px;height:19px}
+.vx-doc-head label{margin:0}
+.vx-doc-btns{display:inline-flex;align-items:center;gap:4px}
+.vx-doc-btns .vx-mini{display:inline-flex;align-items:center;height:20px;padding:0 9px;border:1px solid #DCE4EF;border-radius:999px;background:#fff;color:#475569;font-family:inherit;font-size:10.5px;font-weight:800;line-height:1;cursor:pointer;white-space:nowrap}
+.vx-doc-btns .vx-mini:hover{border-color:#B9C6DA;background:#F8FAFC;color:#1E293B}
+.vx-doc-btns .vx-mini:focus-visible{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.vx-doc-btns .vx-mini.today{border-color:#BBD0F5;background:#EEF4FF;color:#1D4ED8}
+.vx-doc-btns .vx-mini.today:hover{border-color:#9CBDF7;background:#E4EDFF}
 /* 청구 진행중 열: 청구서를 올린 건만 주황 굵은 글씨, 나머지는 -(회색) */
 .vx-table-clean th.vx-bill-th{color:#B45309;cursor:pointer}
 .vx-table-clean .vx-bill-cell{text-align:right;white-space:nowrap}
@@ -1363,18 +1366,36 @@ tr.trv-drop-below{box-shadow:inset 0 -3px 0 #2563EB}
 .vx-preview{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;padding:12px 14px;border:1px solid #E3EAF4;border-radius:12px;background:#F7FAFF;font-size:12px;color:#475569}
 .vx-preview b{color:#0F1E36;font-weight:800;margin-left:3px}
 .vx-preview b.red{color:#DC2626}
+/* B안: 모달 제목 헤더 바로 아래 고정 요약 바 — 본문을 내려도 실시간 계산 결과가 항상 보인다 */
+.vx-preview.vx-sticky{position:sticky;top:0;z-index:3;flex:0 0 auto;gap:6px 16px;margin:0;padding:9px 22px;border:0;border-bottom:1px solid #E3EAF4;border-radius:0;background:#F4F8FF;font-size:12px;color:#475569}
+.vx-preview.vx-sticky b{font-variant-numeric:tabular-nums}
+@media (max-width:640px){.vx-preview.vx-sticky{padding:8px 16px;gap:5px 12px;font-size:11.5px}}
 /* 지급 내역: 차수마다 지급액 · 지급일 · 세금계산서 승인번호를 한 줄에 */
 .vx-pay-rows{grid-column:1/-1;display:flex;flex-direction:column;gap:10px}
 .vx-pay-row{padding:11px 12px 12px;border:1px solid #E9EEF5;border-radius:12px;background:#FBFCFE}
 .vx-pay-head{display:flex;align-items:center;gap:7px;margin-bottom:8px;font-size:11.5px;font-weight:800;color:#475569;line-height:1.2}
 .vx-pay-head b{font-size:11px;font-weight:800;color:#1D4ED8;background:#EEF4FF;border:1px solid #DCE7FB;border-radius:999px;padding:2px 8px;line-height:1.25;white-space:nowrap}
-.vx-pay-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.vx-pay-grid .f label{font-size:11.5px}
-.vx-pay-grid input[name^="tax"]{letter-spacing:-.1px;font-variant-numeric:tabular-nums}
+.vx-pay-tools{margin-left:auto;display:inline-flex;align-items:center;gap:8px;flex:0 0 auto}
+.vx-pay-sum{font-size:11.5px;font-weight:700;color:#64748B;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.vx-pay-sum .v{color:#0F1E36;font-weight:800;margin-left:3px}
+.vx-pay-add{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 9px 0 8px;border:1px solid #BBD0F5;border-radius:999px;background:#EEF4FF;color:#1D4ED8;font-family:inherit;font-size:10.5px;font-weight:800;line-height:1;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.vx-pay-add:hover{border-color:#9CBDF7;background:#E4EDFF}
+.vx-pay-add:focus-visible{outline:none;border-color:#2563EB;box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+.vx-pay-add .ic{display:block}
+.vx-pay-cols,.vx-pay-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 24px;gap:10px}
+.vx-pay-cols{margin-bottom:6px}
+.vx-pay-cols span{font-size:11.5px;font-weight:700;color:#475569;line-height:1.25}
+.vx-pay-lines{display:flex;flex-direction:column;gap:8px}
+.vx-pay-line{align-items:center}
+.vx-pay-line input[name^="tax"]{letter-spacing:-.1px;font-variant-numeric:tabular-nums}
+.vx-pay-x{display:flex;align-items:center;justify-content:center}
+.vx-pay-del{width:24px;height:24px;padding:0;border:1px solid #E7ECF3;border-radius:8px;background:#fff;color:#94A3B8;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:.15s}
+.vx-pay-del:hover{color:#DC2626;border-color:#F5C7C7;background:#FFF7F7}
+.vx-pay-del:focus-visible{outline:none;border-color:#F19A9A;box-shadow:0 0 0 3px rgba(220,38,38,.14)}
 .vx-legacy{grid-column:1/-1;margin-top:2px;padding:9px 12px;border:1px dashed #E2E8F0;border-radius:10px;background:#FCFCFD;font-size:11.5px;font-weight:700;color:#64748B;line-height:1.5}
 .vx-legacy b{color:#334155;font-weight:800;word-break:break-all}
 .vx-legacy span{display:block;font-size:11px;font-weight:600;color:#94A3B8;margin-top:2px}
-@media (max-width:640px){.vx-bar-right{margin-left:0;width:100%}.vx-bar .btn{flex:1 1 auto}.vx-pay-grid{grid-template-columns:1fr;gap:9px}.vx-pay-row{padding:10px 11px 11px}}
+@media (max-width:640px){.vx-bar-right{margin-left:0;width:100%}.vx-bar .btn{flex:1 1 auto}.vx-pay-cols{display:none}.vx-pay-line{grid-template-columns:1fr;gap:6px}.vx-pay-line>span:empty{display:none}.vx-pay-x{justify-content:flex-end}.vx-pay-row{padding:10px 11px 11px}}
 /* 데스크톱: 상태 칩 + 프로젝트 + 상호 + 검색을 한 줄에 나란히 */
 @media (min-width:1200px){
   .vx-filters{display:flex;flex-wrap:nowrap;align-items:flex-end;gap:10px}
@@ -1781,6 +1802,103 @@ body.prv-open{overflow:hidden}
   body.prv-printing .prv-page-label{display:none}
   body.prv-printing .prv-lay img,
   body.prv-printing .prv-grid td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ========== 업무 일괄 등록 모달 (2026-12-29) ========== */
+.modal.tb-modal{max-width:1180px}
+.tb-modal .modal-head{padding:13px 22px}
+.tb-modal .modal-body.tb-body{padding:10px 22px 8px;gap:7px}
+.tb-modal .tb-body>*{flex:0 0 auto}
+.tb-modal .modal-foot{padding:9px 22px 11px;align-items:center}
+.tb-modal .modal-head-sub{margin-top:1px;font-size:11px}
+.tb-tabs{margin-bottom:0;padding:3px}
+.tb-pane[hidden]{display:none}
+.tb-paste{display:flex;flex-direction:column;gap:4px}
+.tb-paste-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tb-paste-head b{font-size:12.5px;color:#0F1E36}
+.tb-paste-head .muted{font-size:11.5px;font-weight:700}
+.tb-paste-head .tb-cnt{margin-left:auto;font-size:11px;font-weight:800;color:#15803D;background:#E6F7EE;border:1px solid #BFE8D2;border-radius:7px;padding:2px 8px;white-space:nowrap}
+.tb-textarea{min-height:0;height:78px;padding:5px 11px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:10.5px;line-height:1.52;color:#334155;background:#FBFCFE;resize:vertical;white-space:pre;overflow:auto}
+.tb-opts{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;border:1px solid #E3E9F2;border-radius:12px;background:#F8FAFC;padding:6px 10px 7px}
+.tb-opt{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tb-opt>span{font-size:10.5px;font-weight:800;color:#64748B;letter-spacing:.2px}
+.tb-opt select,.tb-opt input{height:32px;border:1px solid #DCE4EF;border-radius:9px;padding:0 9px;font-family:inherit;font-size:12.5px;font-weight:700;color:#0F1E36;background:#fff;outline:none;box-sizing:border-box}
+.tb-opt select{appearance:auto;cursor:pointer}
+.tb-opt-fmt select{width:236px}
+.tb-opt-suf input{width:136px}
+.tb-opt-suf input::placeholder{color:#A3B0C2;font-weight:600}
+.tb-opt-st select{width:92px}
+.tb-opt-due input{width:132px}
+.tb-opt-own select{width:170px}
+.tb-check{display:flex;align-items:center;gap:7px;height:32px;padding:0 11px;border:1px solid #BFD3EF;border-radius:9px;background:#EEF4FE;font-size:12px;font-weight:800;color:#1D4ED8;cursor:pointer;white-space:nowrap;box-sizing:border-box}
+.tb-check.plain{border-color:#DCE4EF;background:#fff;color:#475569}
+.tb-check input{width:15px;height:15px;accent-color:#2563EB;margin:0}
+.tb-example{display:flex;align-items:center;gap:4px 6px;flex-wrap:wrap;font-size:11px;font-weight:700;color:#64748B;line-height:1.45;min-height:18px}
+.tb-example b{color:#1D4ED8;background:#EEF4FE;border:1px solid #D6E4FB;border-radius:6px;padding:2px 7px;font-weight:800}
+.tb-example .muted{font-weight:700}
+.tb-prev-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;border-top:0;padding-top:0}
+.tb-prev-head b{font-size:13px}
+.tb-chips{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tb-chips .badge{font-size:11px;padding:3px 8px;gap:3px}
+.tb-prev-head .tb-more{margin-left:auto;font-size:11px;font-weight:700;color:#94A3B8}
+.tb-preview{border:1px solid #E9EEF5;border-radius:12px;background:#fff;overflow:auto;max-height:min(43vh,360px)}
+.tb-table{width:100%;min-width:900px;table-layout:fixed;border-collapse:collapse}
+.tb-table th{padding:5px 10px;font-size:11px;color:#64748B;font-weight:800;background:#F8FAFC;border-bottom:1px solid #EDF1F6;text-align:left;white-space:nowrap;letter-spacing:.2px;position:sticky;top:0;z-index:1}
+.tb-table td{padding:2px 10px;border-bottom:1px solid #F1F5F9;font-size:12px;vertical-align:middle;color:#334155;height:30px;white-space:nowrap}
+.tb-table tbody tr:last-child td{border-bottom:0}
+.tb-table tr.tb-row-new td{background:#FFFCF6}
+.tb-table tr.tb-row-skip td{color:#94A3B8}
+.tb-table tr.tb-row-skip td .tb-title{color:#94A3B8}
+.tb-bdg{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:7px;gap:3px;display:inline-flex;align-items:center;white-space:nowrap;line-height:1.35;height:22px;box-sizing:border-box}
+.tb-bdg.green{background:#E6F7EE;color:#15803D}
+.tb-bdg.orange{background:#FEF3E2;color:#B45309;border:1px solid #F6DDB5}
+.tb-bdg.gray{background:#F1F5F9;color:#64748B;border:1px solid #E2E8F0}
+.tb-title{display:block;font-weight:800;color:#0F1E36;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-code{display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;font-weight:800;color:#1D4ED8;background:#EFF6FF;border:1px solid #DCE9FB;border-radius:6px;padding:1px 6px;letter-spacing:-.2px;font-variant-numeric:tabular-nums;line-height:1.45}
+.tb-cl{font-size:11.5px;font-weight:800;color:#334155;margin-left:4px;vertical-align:1px}
+.tb-vendor{display:block;font-weight:700;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-st{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 7px;border-radius:7px;background:#EAF1FE;color:#2563EB;font-size:11px;font-weight:800;white-space:nowrap}
+.tb-st.s-gray{background:#F1F4F9;color:#64748B}
+.tb-st.s-green{background:#E6F7EE;color:#15803D}
+.tb-link{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;height:22px;padding:0 7px;border-radius:7px;background:#ECFDF5;border:1px solid #BBF7D0;font-size:11px;font-weight:800;color:#0B6A5E;vertical-align:middle;box-sizing:border-box}
+.tb-link .ic{flex:0 0 auto;color:#12A08C}
+.tb-link span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-link.gray{background:#F8FAFC;border-color:#E2E8F0;color:#64748B}
+.tb-link.gray .ic{color:#94A3B8}
+.tb-newchip{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%;height:22px;padding:0 7px;border-radius:7px;border:1px dashed #E0A85C;background:#FFF8EE;color:#B45309;font-size:10.5px;font-weight:800;white-space:nowrap;box-sizing:border-box}
+.tb-newchip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb-empty{padding:22px 16px;text-align:center;color:#94A3B8;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.tb-foot-note{font-size:11.5px;font-weight:700;color:#64748B;margin-right:auto;display:flex;align-items:center;gap:6px}
+.tb-foot-note b{color:#0F1E36}
+/* 이미지 캡처 (AI 인식) 탭 */
+.tb-img-drop{border:1.5px dashed #C7D6EC;border-radius:14px;background:#F8FAFF;padding:14px 16px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;cursor:pointer;color:#334155;font-size:12px;line-height:1.5}
+.tb-img-drop:hover,.tb-img-drop.over{border-color:#2563EB;background:#EFF5FF}
+.tb-img-drop b{font-size:13px;color:#0F1E36}
+.tb-img-drop kbd{font-family:inherit;font-size:10.5px;font-weight:800;color:#1D4ED8;background:#EEF4FE;border:1px solid #D6E4FB;border-radius:5px;padding:1px 5px}
+.tb-img-card{display:flex;gap:10px;align-items:flex-start;margin-top:8px;border:1px solid #E3E9F2;border-radius:12px;background:#fff;padding:8px 10px}
+.tb-img-card img{display:block;max-width:190px;max-height:110px;border-radius:8px;border:1px solid #E9EEF5;object-fit:contain;background:#F8FAFC}
+.tb-img-info{flex:1;min-width:0;font-size:12px;font-weight:700;color:#334155;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.tb-img-info b{font-size:12px;color:#0F1E36;word-break:break-all}
+.tb-img-busy{display:flex;align-items:center;gap:5px;color:#1D4ED8;font-weight:800;font-size:11.5px}
+.tb-img-ok{display:flex;align-items:center;gap:5px;color:#15803D;font-weight:800;font-size:11.5px}
+.tb-img-err{display:flex;align-items:flex-start;gap:5px;color:#DC2626;font-weight:700;font-size:11.5px;line-height:1.5}
+.tb-key-note{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid #F3D6A8;border-radius:12px;background:#FFF8EC;padding:8px 11px;font-size:11.5px;font-weight:700;color:#7C4A03;line-height:1.5;margin-bottom:8px}
+.tb-key-note span{flex:1;min-width:200px}
+.tb-privacy{display:flex;align-items:center;gap:5px;margin-top:7px;font-size:11px;font-weight:700;color:#94A3B8;line-height:1.45}
+@media (max-width:900px){
+  .tb-table{min-width:820px}
+  .tb-opt-fmt select{width:200px}
+}
+@media (max-width:640px){
+  .tb-modal .modal-head{padding:11px 16px}
+  .tb-modal .modal-body.tb-body{padding:9px 16px 6px}
+  .tb-modal .modal-foot{padding:8px 16px 10px}
+  .tb-opt,.tb-opt select,.tb-opt input,.tb-opt-fmt select,.tb-opt-suf input,.tb-opt-st select,.tb-opt-due input,.tb-opt-own select{width:100%}
+  .tb-opt{flex:1 1 140px}
+  .tb-check{flex:1 1 auto;justify-content:center}
+  .tb-preview{max-height:46vh}
+  .tb-img-card{flex-direction:column}
+  .tb-img-card img{max-width:100%}
 }
 
 </style>
@@ -2298,6 +2416,8 @@ var ICONS = {
   download: '<path d="M12 3.4v11.4"/><path d="M7.6 10.6 12 15l4.4-4.4"/><path d="M4.2 20.6h15.6"/>',
   upload: '<path d="M12 15.2V3.8"/><path d="M7.6 8.2 12 3.8l4.4 4.4"/><path d="M4.2 20.6h15.6"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  image: '<rect x="3" y="4.5" width="18" height="15" rx="2.2"/><circle cx="8.4" cy="9.6" r="1.6"/><path d="M3.6 17l5-4.4 4 3.4 3.2-2.8 4.6 4"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   building: '<rect x="4" y="3" width="16" height="18" rx="1.6"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2M8 15h2M14 15h2"/><path d="M10 21v-3h4v3"/>',
   folder: '<path d="M3 7.4a2 2 0 0 1 2-2h3.8l2 2.1H19a2 2 0 0 1 2 2v8.9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.4Z"/>',
   filter: '<path d="M3 5h18l-7 8.2V20l-4 1.6v-8.4L3 5Z"/>',
@@ -3540,7 +3660,10 @@ function viewTasks() {
     ? '<span class="pill-count month-chip">' + icon('calendar', 12) + ' ' + esc(monthLabelFull(ui.task.month)) + ' 조회 중</span>'
     : '';
   return '<div class="view-head"><div class="view-head-text"><p class="view-sub">' + esc(headSub) + '</p>' + monthChip + '</div>'
-    + '<button class="btn btn-primary" data-action="new-task">' + icon('plus', 16) + ' 업무 등록</button></div>'
+    + '<div class="view-head-actions">'
+    + '<button class="btn btn-ghost" data-action="tb-open">' + icon('upload', 16) + ' 일괄 등록</button>'
+    + '<button class="btn btn-primary" data-action="new-task">' + icon('plus', 16) + ' 업무 등록</button>'
+    + '</div></div>'
     + taskQuickTabs()
     + toolbar
     + bulkBar('tasks', list.length)
@@ -4478,6 +4601,7 @@ function openModal(opts) {
   root.innerHTML = '<div class="modal-backdrop">'
     + '<div class="modal ' + (opts.wide ? 'wide ' : '') + (opts.cls ? esc(opts.cls) : '') + '" role="dialog" aria-modal="true" aria-label="' + esc(opts.title) + '">'
     + head
+    + (opts.afterHead || '')
     + opts.body
     + (opts.foot ? '<div class="modal-foot' + (opts.footCls ? ' ' + esc(opts.footCls) : '') + '">' + opts.foot + '</div>' : '')
     + '</div></div>';
@@ -13240,8 +13364,10 @@ function vxTaxLines(x) {
   x = x || {};
   var out = [];
   [['1차', x.tax1], ['2차', x.tax2], ['3차', x.tax3]].forEach(function (p) {
-    var v = vxText(p[1]);
-    if (v) out.push({ tag: p[0], text: v });
+    str(p[1]).replace(/\r/g, '').split('\n').forEach(function (line) {
+      var v = line.trim();
+      if (v) out.push({ tag: p[0], text: v });
+    });
   });
   if (!out.length) {
     var legacy = vxText(x.tax);
@@ -13281,6 +13407,7 @@ function vxDocLabel(v) {
 /* ---------------- 저장 / 정규화 ---------------- */
 function normVendorItem(x) {
   x = x || {};
+  var wr1 = vxRowsFromItem(x, 1), wr2 = vxRowsFromItem(x, 2), wr3 = vxRowsFromItem(x, 3);
   return {
     id: safeId(x.id, 'vp'),
     code: str(x.code).trim().slice(0, 40),
@@ -13291,20 +13418,23 @@ function normVendorItem(x) {
     pct1: vxPctFrac(x.pct1),
     pct2: vxPctFrac(x.pct2),
     pct3: vxPctFrac(x.pct3),
-    amt1: vxAmount(x.amt1),
-    amt2: vxAmount(x.amt2),
-    amt3: vxAmount(x.amt3),
-    date1: str(x.date1).replace(/\r/g, '').trim().slice(0, 80),
-    date2: str(x.date2).replace(/\r/g, '').trim().slice(0, 80),
-    date3: str(x.date3).replace(/\r/g, '').trim().slice(0, 80),
+    rows1: wr1,
+    rows2: wr2,
+    rows3: wr3,
+    amt1: vxRowsAmt(wr1),
+    amt2: vxRowsAmt(wr2),
+    amt3: vxRowsAmt(wr3),
+    date1: vxRowsJoin(wr1, 'date').slice(0, 200),
+    date2: vxRowsJoin(wr2, 'date').slice(0, 200),
+    date3: vxRowsJoin(wr3, 'date').slice(0, 200),
     billed: vxAmount(x.billed),
     submit: str(x.submit).trim().slice(0, 40),
     attach: str(x.attach).trim().slice(0, 40),
     tax: vxText(x.tax),
     taxInvoice: vxText(x.taxInvoice),
-    tax1: vxText(x.tax1),
-    tax2: vxText(x.tax2),
-    tax3: vxText(x.tax3),
+    tax1: vxRowsJoin(wr1, 'tax'),
+    tax2: vxRowsJoin(wr2, 'tax'),
+    tax3: vxRowsJoin(wr3, 'tax'),
     warrantyNo: str(x.warrantyNo).replace(/\r/g, '').trim().slice(0, 120),
     docReturnDate: vxIsoDate(x.docReturnDate),
     updated: str(x.updated).trim().slice(0, 30)
@@ -13728,7 +13858,7 @@ function viewVendor() {
     + '</div>'
     + '<p class="labor-note">· 2026공사(공사팀) 시트 구조를 그대로 옮겼습니다. 지급금액·지급율·잔액·청구후잔액·하자증권 표시는 입력값으로 자동 계산됩니다.<br>'
     + '· 총계약금과 지급액 칸에는 <b>30000000+20000000</b>, <b>50000000*1.1</b> 같은 식을 넣을 수 있고, 엑셀 내보내기에도 수식으로 들어갑니다.<br>'
-    + '· 행을 누르면 수정 창이 열립니다. 지급일은 여러 날짜를 줄바꿈으로 넣고, 세금계산서는 차수별 승인번호를 적습니다.<br>'
+    + '· 행을 누르면 수정 창이 열립니다. 지급은 차수별로 <b>+ 지급 추가</b>를 눌러 건마다 한 줄씩 적고, 세금계산서도 건별 승인번호를 적습니다.<br>'
     + '· 대금을 지급한 건은 <b>기지급액</b> 아래 <b>☐ 서류 회수</b>를 누르면 오늘 날짜로 회수일이 기록됩니다(지급일과는 별개 · 다시 누르면 수정·삭제).</p>';
   return html;
 }
@@ -13743,29 +13873,158 @@ function vxPctInput(v) {
   var p = vxPctFrac(v);
   return p == null ? '' : String(Math.round(p * 10000) / 100);
 }
-/* 지급 내역 한 차수 — 지급액 → 지급일 → 세금계산서(승인번호) 순서로 한 줄에 놓는다.
-   세금계산서는 금액이 아니라 승인번호라서 숫자·콤마 변환 없이 글자 그대로 다룬다. */
-function vxPayRow(no, label, i, d, amtPh, datePh) {
-  return '<div class="vx-pay-row">'
-    + '<div class="vx-pay-head"><b>' + no + '</b>' + label + '</div>'
-    + '<div class="vx-pay-grid">'
-    + '<div class="f"><label for="vxAmt' + i + '">지급액</label>'
-    + '<input id="vxAmt' + i + '" name="amt' + i + '" data-vx="1" value="' + esc(vxVal(d, 'amt' + i)) + '" placeholder="' + esc(amtPh) + '" autocomplete="off">'
-    + '<span class="vx-calc" data-vx-out="amt' + i + '"></span></div>'
-    + '<div class="f"><label for="vxDate' + i + '">지급일</label>'
-    + '<textarea id="vxDate' + i + '" name="date' + i + '" class="vx-date" rows="2" placeholder="' + datePh + '">' + esc(vxVal(d, 'date' + i)) + '</textarea></div>'
-    + '<div class="f"><label for="vxTax' + i + '">세금계산서 승인번호</label>'
-    + '<input id="vxTax' + i + '" name="tax' + i + '" type="text" maxlength="60" value="' + esc(vxVal(d, 'tax' + i)) + '" placeholder="예) 20261127-41000001-12345678" autocomplete="off" spellcheck="false">'
-    + '</div></div></div>';
+/* ---------- 지급 내역(건별 행) 도우미 ----------
+   저장은 rows1/rows2/rows3 = [{ amt, date, tax }, ...] 건별 배열로 하고,
+   예전 자료의 amt1("5500000+26840000") · date1("3/24\n8/20") · tax1 은 모달을 열 때 자동으로 건별 행으로 쪼갠다.
+   합계 계산용 amt1~3 · date1~3 · tax1~3 은 rows 에서 다시 계산해 넣어 표·엑셀·백업이 그대로 이어지게 한다. */
+function vxSplitAmtLines(v) {
+  if (v === null || v === undefined || v === '') return [];
+  if (typeof v === 'number') return isFinite(v) && v !== 0 ? [vxRound(v)] : [];
+  var out = [];
+  str(v).replace(/\r/g, '').split('\n').forEach(function (line) {
+    line = line.trim();
+    if (!line) return;
+    if (line.indexOf('+') >= 0) {
+      var parts = line.split('+').map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+      var plain = parts.length > 1 && parts.every(function (p) { return /^[\d,.\s]+$/.test(p); });
+      if (plain) { parts.forEach(function (p) { var n = vxAmount(p); if (n !== null) out.push(n); }); return; }
+    }
+    var val = vxAmount(line);
+    if (val !== null) out.push(val);
+  });
+  return out;
+}
+function vxSplitTextLines(v) {
+  return str(v).replace(/\r/g, '').split('\n').map(function (s) { return s.trim(); }).filter(function (s) { return !!s; });
+}
+function vxLegacyRows(amt, date, tax) {
+  var a = vxSplitAmtLines(amt), d = vxSplitTextLines(date), t = vxSplitTextLines(tax);
+  var n = Math.max(a.length, d.length, t.length, 1);
+  var out = [];
+  for (var k = 0; k < n; k++) out.push({ amt: (k < a.length ? a[k] : null), date: (d[k] || ''), tax: (t[k] || '') });
+  return out;
+}
+function vxNormPayRows(rows) {
+  var out = [];
+  arr(rows).forEach(function (r) {
+    r = r || {};
+    var amt = vxAmount(r.amt);
+    if (amt === 0) amt = null;
+    var date = str(r.date).replace(/\r/g, '').trim().slice(0, 40);
+    var tax = vxText(r.tax).slice(0, 60);
+    if (amt === null && !date && !tax) return;
+    out.push({ amt: amt, date: date, tax: tax });
+  });
+  return out;
+}
+function vxRowsAmt(rows) {
+  var any = false, total = 0;
+  arr(rows).forEach(function (r) { if (r && r.amt !== null && r.amt !== undefined && r.amt !== '') { any = true; total += vxNum(r.amt); } });
+  return any ? vxRound(total) : null;
+}
+function vxRowsJoin(rows, key) {
+  return arr(rows).map(function (r) { return str(r && r[key]).trim(); }).filter(function (s) { return !!s; }).join('\n');
+}
+function vxRowsFromItem(x, i) {
+  if (!x) return [];
+  var key = 'rows' + i;
+  if (arr(x[key]).length) return vxNormPayRows(x[key]);
+  return vxNormPayRows(vxLegacyRows(x['amt' + i], x['date' + i], x['tax' + i]));
+}
+function vxPayLineHTML(i, r, row) {
+  row = row || {};
+  var idp = 'vxPay' + i + '_' + r;
+  return '<div class="vx-pay-line" data-r="' + r + '">'
+    + '<div class="f"><input id="' + idp + 'Amt" name="amt' + i + '_' + r + '" data-vx="1" inputmode="text" value="' + esc(row.amt === null || row.amt === undefined ? '' : String(row.amt)) + '" placeholder="예) 30000000" autocomplete="off" aria-label="' + i + '차 지급액"></div>'
+    + '<div class="f"><input id="' + idp + 'Date" name="date' + i + '_' + r + '" type="text" maxlength="40" value="' + esc(str(row.date)) + '" placeholder="예) 3/2" autocomplete="off" aria-label="' + i + '차 지급일"></div>'
+    + '<div class="f"><input id="' + idp + 'Tax" name="tax' + i + '_' + r + '" type="text" maxlength="60" value="' + esc(vxText(row.tax)) + '" placeholder="예) 20261127-41000001-12345678" autocomplete="off" spellcheck="false" aria-label="' + i + '차 세금계산서 승인번호"></div>'
+    + (r > 1 ? '<div class="vx-pay-x"><button type="button" class="vx-pay-del" data-action="vendor-pay-del" aria-label="지급 줄 삭제" title="지급 줄 삭제">' + icon('x', 14) + '</button></div>' : '<span></span>')
+    + '</div>';
+}
+function vxPayCard(no, label, i, rows) {
+  rows = arr(rows);
+  if (!rows.length) rows = [{ amt: null, date: '', tax: '' }];
+  var sum = 0, any = false;
+  rows.forEach(function (r) { if (r.amt !== null && r.amt !== undefined && r.amt !== '') { any = true; sum += vxNum(r.amt); } });
+  return '<div class="vx-pay-row" data-i="' + i + '">'
+    + '<div class="vx-pay-head"><b>' + no + '</b>' + label
+    + '<span class="vx-pay-tools">'
+    + '<span class="vx-pay-sum" data-vx-sum="' + i + '"' + (any && sum !== 0 ? '' : ' style="display:none"') + '>합계<span class="v">' + vxWon(sum) + '</span></span>'
+    + '<button type="button" class="vx-pay-add" data-action="vendor-pay-add" data-i="' + i + '">' + icon('plus', 12) + ' 지급 추가</button>'
+    + '</span></div>'
+    + '<div class="vx-pay-cols"><span>지급액</span><span>지급일</span><span>세금계산서 승인번호</span><span></span></div>'
+    + '<div class="vx-pay-lines">' + rows.map(function (r, k) { return vxPayLineHTML(i, k + 1, r); }).join('') + '</div>'
+    + '</div>';
+}
+/* '+ 지급 추가' — 차수 카드 맨 아래에 빈 지급 줄을 하나 붙인다 */
+function vxPayAddLine(i) {
+  i = Number(i) || 1;
+  var form = document.getElementById('vendorForm');
+  if (!form) return;
+  var card = form.querySelector('.vx-pay-row[data-i="' + i + '"]');
+  var lines = card ? card.querySelector('.vx-pay-lines') : null;
+  if (!lines) return;
+  var exist = lines.querySelectorAll('.vx-pay-line'), maxR = 0;
+  for (var k = 0; k < exist.length; k++) maxR = Math.max(maxR, Number(exist[k].getAttribute('data-r')) || (k + 1));
+  var wrap = document.createElement('div');
+  wrap.innerHTML = vxPayLineHTML(i, maxR + 1, { amt: null, date: '', tax: '' });
+  var line = wrap.firstChild;
+  lines.appendChild(line);
+  vendorFormCalc(form);
+  var inp = line.querySelector('input[name^="amt"]');
+  if (inp) { try { inp.focus(); } catch (e) { } }
+}
+/* 추가된 줄 오른쪽 × — 기본 첫 줄은 지우지 않는다 */
+function vxPayDelLine(el) {
+  var line = el && el.closest ? el.closest('.vx-pay-line') : null;
+  var lines = line && line.parentNode ? line.parentNode : null;
+  if (!line || !lines) return;
+  if (lines.querySelectorAll('.vx-pay-line').length <= 1) return;
+  lines.removeChild(line);
+  var form = document.getElementById('vendorForm');
+  if (form) vendorFormCalc(form);
+}
+/* 폼에 적은 차수의 지급 건 읽기 — 화면에 보이는 줄 순서 그대로 */
+function vxCollectPayRows(form, i) {
+  var card = form && form.querySelector ? form.querySelector('.vx-pay-row[data-i="' + i + '"]') : null;
+  var lines = card ? card.querySelectorAll('.vx-pay-line') : [];
+  var out = [];
+  for (var k = 0; k < lines.length; k++) {
+    var a = lines[k].querySelector('input[name^="amt"]');
+    var d = lines[k].querySelector('input[name^="date"]');
+    var t = lines[k].querySelector('input[name^="tax"]');
+    out.push({ amt: a ? a.value : '', date: d ? d.value : '', tax: t ? t.value : '', name: a ? a.name : '' });
+  }
+  return out;
+}
+/* 차수 카드 합계 — 입력한 지급액을 모두 더해 카드 헤더와 요약 바를 다시 계산한다. 식이 틀린 칸은 빨갛게 표시 */
+function vxPayCardSum(form, i) {
+  var card = form && form.querySelector ? form.querySelector('.vx-pay-row[data-i="' + i + '"]') : null;
+  var ins = card ? card.querySelectorAll('input[name^="amt"]') : [];
+  var sum = 0, any = false, bad = false;
+  for (var k = 0; k < ins.length; k++) {
+    var raw = str(ins[k].value).trim();
+    var ok = !raw || isFinite(vxEval(raw));
+    if (ins[k].classList) ins[k].classList.toggle('invalid', !ok);
+    if (!raw) continue;
+    if (!ok) { bad = true; continue; }
+    any = true; sum += vxEval(raw);
+  }
+  var out = card ? card.querySelector('[data-vx-sum]') : null;
+  if (out) {
+    if (any && sum !== 0) { out.style.display = ''; out.innerHTML = '합계<span class="v">' + vxWon(sum) + '</span>'; }
+    else { out.style.display = 'none'; out.innerHTML = ''; }
+  }
+  return { sum: sum, any: any, bad: bad };
 }
 function openVendorModal(id) {
   var x = id ? vendorById(id) : null;
   if (id && !x) return;
   var d = x || {
     code: '', name: '', vendor: '', memo: '', contract: '', pct1: null, pct2: null, pct3: null,
-    amt1: '', amt2: '', amt3: '', date1: '', date2: '', date3: '',
     billed: '', submit: '', attach: '', tax: '', warrantyNo: '', updated: ''
   };
+  var payRows = { 1: vxRowsFromItem(x, 1), 2: vxRowsFromItem(x, 2), 3: vxRowsFromItem(x, 3) };
   var projects = vendorModalProjects();
   /* 값은 '공사코드||발주처명' 으로 담는다. 고르면 발주처명 칸에 발주처명이 들어간다. */
   var dCode = str(d.code).trim(), dName = str(d.name).trim();
@@ -13791,12 +14050,12 @@ function openVendorModal(id) {
     + '<input name="code" maxlength="40" value="' + esc(vxVal(d, 'code')) + '" placeholder="예) 202601001" autocomplete="off"></div>'
     + '<div class="f"><label>발주처명</label>'
     + '<input name="name" maxlength="120" value="' + esc(vxVal(d, 'name')) + '" placeholder="예) ○○농협" autocomplete="off"></div>'
-    + '<div class="f full"><label>상호(업체명)</label>'
+    + '<div class="f"><label>상호(업체명)</label>'
     + '<input name="vendor" list="vendorVendorList" maxlength="60" value="' + esc(vxVal(d, 'vendor')) + '" placeholder="예) ○○이엔지" autocomplete="off">'
     + '<datalist id="vendorVendorList">' + vendors.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist></div>'
 
     /* 업무 등록·수정의 신규 업체 입력으로 만든 건의 내역(선택) */
-    + '<div class="f full"><label>내역 (선택)</label>'
+    + '<div class="f"><label>내역 (선택)</label>'
     + '<input name="memo" maxlength="120" value="' + esc(vxVal(d, 'memo')) + '" placeholder="예) 배관 자재 및 시공" autocomplete="off"></div>'
 
     + '<div class="vx-sec">계약 금액</div>'
@@ -13815,9 +14074,9 @@ function openVendorModal(id) {
 
     + '<div class="vx-sec">지급 내역</div>'
     + '<div class="vx-pay-rows">'
-    + vxPayRow('1차', '계약금', 1, d, '예) 30000000+20000000', '예) 3/2&#10;5/10')
-    + vxPayRow('2차', '중도금', 2, d, '여러 번이면 30000000+30000000', '예) 7/10')
-    + vxPayRow('3차', '잔금', 3, d, '여러 번이면 10000000+10000000', '예) 9/20')
+    + vxPayCard('1차', '계약금', 1, payRows[1])
+    + vxPayCard('2차', '중도금', 2, payRows[2])
+    + vxPayCard('3차', '잔금', 3, payRows[3])
     + '</div>'
     + (x && vxText(x.tax) ? '<div class="vx-legacy">이전 자료의 세금계산서 값: <b>' + esc(vxText(x.tax)) + '</b><span>지급 차수별 승인번호로 옮겨 적어 주세요. 이 값은 저장해도 그대로 보존됩니다.</span></div>' : '')
 
@@ -13829,20 +14088,27 @@ function openVendorModal(id) {
     + '<input name="submit" maxlength="40" value="' + esc(vxVal(d, 'submit')) + '" placeholder="예) 완료 / 11/4" autocomplete="off"></div>'
     + '<div class="f"><label>첨부서류</label>'
     + '<input name="attach" maxlength="40" value="' + esc(vxVal(d, 'attach')) + '" placeholder="예) ○ / ⅹ" autocomplete="off"></div>'
-    + '<div class="f full"><label for="vxDocDate">서류 회수일</label>'
-    + '<div class="vx-doc-field">'
-    + '<input id="vxDocDate" name="docReturnDate" type="date" value="' + esc(vxIsoDate(d.docReturnDate)) + '">'
-    + '<button type="button" class="vx-mini" data-action="vendor-doc-today">오늘</button>'
+    + '<div class="f"><div class="vx-doc-head"><label for="vxDocDate">서류 회수일</label>'
+    + '<span class="vx-doc-btns">'
+    + '<button type="button" class="vx-mini today" data-action="vendor-doc-today">오늘</button>'
     + '<button type="button" class="vx-mini" data-action="vendor-doc-clear">지우기</button>'
-    + '</div>'
+    + '</span></div>'
+    + '<input id="vxDocDate" name="docReturnDate" type="date" value="' + esc(vxIsoDate(d.docReturnDate)) + '">'
     + '<span class="hint">업체 대금을 지급한 뒤 서류를 돌려받은 날입니다. 지급일과는 따로 적고, 비워 두어도 됩니다.</span></div>'
     + '<div class="f full"><label>하자증권번호 (천만원 초과)</label>'
     + '<input name="warrantyNo" maxlength="120" value="' + esc(vxVal(d, 'warrantyNo')) + '" placeholder="예) ○○보증 000-000-000000000000" autocomplete="off">'
     + '<span class="hint">총계약금이 1,100만원을 넘으면 하자증권 표시가 자동으로 계산됩니다. (○ 미제출 · ● 번호 입력됨 · ⅹ 해당 없음)</span></div>'
     + '</div>'
-    + '<div class="vx-preview" id="vendorPreview"></div>'
     + '</form>';
-  openModal({ title: x ? '업체 결제 수정' : '업체 결제 추가', body: body, foot: formFoot(x ? '저장' : '추가', 'vendorForm'), wide: true });
+  /* B안: 지급금액·지급율·잔액·청구후잔액·하자증권 요약은 제목 헤더 바로 아래 고정 바에 둔다.
+     하단 버튼은 추가/저장만 두고 닫기는 헤더 X 버튼으로 한다. */
+  openModal({
+    title: x ? '업체 결제 수정' : '업체 결제 추가',
+    body: body,
+    afterHead: '<div class="vx-preview vx-sticky" id="vendorPreview" aria-live="polite"></div>',
+    foot: '<button type="submit" form="vendorForm" class="btn btn-primary">' + esc(x ? '저장' : '추가') + '</button>',
+    wide: true
+  });
   var form = document.getElementById('vendorForm');
   if (form) vendorFormCalc(form);
 }
@@ -13851,9 +14117,11 @@ function vendorFormCalc(form) {
   if (!form || !form.elements) return;
   function g(n) { var el = form.elements[n]; return el ? el.value : ''; }
   var pct1 = vxPctFrac(g('pct1')), pct2 = vxPctFrac(g('pct2')), pct3 = vxPctFrac(g('pct3'));
+  var ps = { 1: vxPayCardSum(form, 1), 2: vxPayCardSum(form, 2), 3: vxPayCardSum(form, 3) };
   var tmp = {
     contract: g('contract'), pct1: pct1, pct2: pct2, pct3: pct3,
-    amt1: g('amt1'), amt2: g('amt2'), amt3: g('amt3'), billed: g('billed'), warrantyNo: g('warrantyNo')
+    amt1: (ps[1].any ? ps[1].sum : ''), amt2: (ps[2].any ? ps[2].sum : ''), amt3: (ps[3].any ? ps[3].sum : ''),
+    billed: g('billed'), warrantyNo: g('warrantyNo')
   };
   var c = vendorCalc(tmp);
   function setOut(key, text, bad) {
@@ -13868,9 +14136,6 @@ function vendorFormCalc(form) {
     setOut(key, '= ' + vxWon(n));
   }
   moneyOut('contract', g('contract'), c.D);
-  moneyOut('amt1', g('amt1'), c.K);
-  moneyOut('amt2', g('amt2'), c.M);
-  moneyOut('amt3', g('amt3'), c.O);
   moneyOut('billed', g('billed'), c.T);
   var pl = [['pct1', c.E], ['pct2', c.G], ['pct3', c.I]];
   pl.forEach(function (p) {
@@ -13928,11 +14193,23 @@ function saveVendorForm(form) {
   var id = form.getAttribute('data-id');
   var name = fv(form, 'name'), vname = fv(form, 'vendor');
   if (!name && !vname) return fieldError(form, 'name', '발주처명이나 상호를 입력해 주세요.');
-  var checks = [['contract', '총계약금'], ['amt1', '계약금 지급액'], ['amt2', '중도금 지급액'], ['amt3', '잔금 지급액'], ['billed', '청구건']];
+  var checks = [['contract', '총계약금'], ['billed', '청구건']];
   for (var i = 0; i < checks.length; i++) {
     var raw = fv(form, checks[i][0]);
     if (raw && !isFinite(vxEval(raw))) return fieldError(form, checks[i][0], checks[i][1] + '을 숫자나 더하기·곱하기 식으로 입력해 주세요.');
   }
+  /* 건별 지급 행 — 차수마다 줄 순서대로 읽어 rows1~3 에 담고, 합계·지급일·승인번호 요약도 함께 맞춘다 */
+  var payLabels = { 1: '계약금 지급액', 2: '중도금 지급액', 3: '잔금 지급액' };
+  var rowsBy = {};
+  for (var pi = 1; pi <= 3; pi++) {
+    var collected = vxCollectPayRows(form, pi);
+    for (var pk = 0; pk < collected.length; pk++) {
+      var av = str(collected[pk].amt).trim();
+      if (av && !isFinite(vxEval(av))) return fieldError(form, collected[pk].name, payLabels[pi] + '을 숫자나 더하기·곱하기 식으로 입력해 주세요.');
+    }
+    rowsBy[pi] = vxNormPayRows(collected);
+  }
+  var rows1 = rowsBy[1], rows2 = rowsBy[2], rows3 = rowsBy[3];
   var payload = {
     code: fv(form, 'code'),
     name: name,
@@ -13942,18 +14219,13 @@ function saveVendorForm(form) {
     pct1: vxPctFrac(fv(form, 'pct1')),
     pct2: vxPctFrac(fv(form, 'pct2')),
     pct3: vxPctFrac(fv(form, 'pct3')),
-    amt1: vxAmount(fv(form, 'amt1')),
-    amt2: vxAmount(fv(form, 'amt2')),
-    amt3: vxAmount(fv(form, 'amt3')),
-    date1: fv(form, 'date1'),
-    date2: fv(form, 'date2'),
-    date3: fv(form, 'date3'),
+    rows1: rows1, rows2: rows2, rows3: rows3,
+    amt1: vxRowsAmt(rows1), amt2: vxRowsAmt(rows2), amt3: vxRowsAmt(rows3),
+    date1: vxRowsJoin(rows1, 'date'), date2: vxRowsJoin(rows2, 'date'), date3: vxRowsJoin(rows3, 'date'),
     billed: vxAmount(fv(form, 'billed')),
     submit: fv(form, 'submit'),
     attach: fv(form, 'attach'),
-    tax1: vxText(fv(form, 'tax1')),
-    tax2: vxText(fv(form, 'tax2')),
-    tax3: vxText(fv(form, 'tax3')),
+    tax1: vxRowsJoin(rows1, 'tax'), tax2: vxRowsJoin(rows2, 'tax'), tax3: vxRowsJoin(rows3, 'tax'),
     warrantyNo: fv(form, 'warrantyNo'),
     docReturnDate: vxIsoDate(fv(form, 'docReturnDate')),
     updated: vxToday()
@@ -15294,6 +15566,619 @@ function pxApplyNow() {
   if (st.linked) parts.push('현장 연결 ' + st.linked + '건');
   toast('프로젝트를 일괄 등록했습니다. (' + parts.join(' · ') + ')');
   return st;
+}
+
+/* =========================================================
+   업무관리 · 업무 일괄 등록 (ERP 표 붙여넣기 / 엑셀·CSV / 이미지 캡처 AI)
+   ========================================================= */
+var tbBulk = null;
+var TB_FMT_OPTIONS = [
+  ['vendor-work-suffix', '{업체명} {공종} {접미사} (기본)'],
+  ['bracket-work-client', '[업체명] 공종 - 발주처'],
+  ['work-client', '공종 - 발주처'],
+  ['project-vendor', '프로젝트명 - 업체명']
+];
+function tbNewState() {
+  tbBulk = {
+    tab: 'paste', text: '', rows: [], plan: [], todo: 0,
+    fileName: '',
+    imgName: '', imgUrl: '', imgBusy: false, imgErr: '', imgMsg: '',
+    fmt: 'vendor-work-suffix', suffix: '', status: 'progress', due: '', owner: 'auto', link: true, create: false
+  };
+  return tbBulk;
+}
+function tbOpen() { tbNewState(); tbRenderModal(); }
+/* 법인 표기(주식회사·(주)·㈜·유한회사 등)를 빼고 깔끔한 업체명만 남긴다 */
+function tbCleanCompany(v) {
+  var s = str(v).replace(/㈜|\(주\)|（주）|주식회사|유한회사|\(유\)|（유）|\(사\)/g, ' ');
+  return s.replace(/\s+/g, ' ').trim();
+}
+/* ERP 공사 열: '202612006 알곡영농-기계설비공사-26년 전략작물...' → 코드/발주처/공종/프로젝트명 */
+function tbCodeMatch(cell) {
+  var m = /^(\d{3,})\s+(.+)$/.exec(str(cell).trim());
+  if (!m) return null;
+  if (!/[가-힣A-Za-z]/.test(m[2])) return null;
+  return { code: m[1], rest: m[2].trim() };
+}
+function tbSplitProjectCell(code, rest) {
+  var k1 = pxSepAt(rest);
+  var client = k1 >= 0 ? rest.slice(0, k1).trim() : rest.trim();
+  var after = k1 >= 0 ? rest.slice(k1 + 1).trim() : '';
+  var k2 = pxSepAt(after);
+  var work = k2 >= 0 ? after.slice(0, k2).trim() : after.trim();
+  var project = k2 >= 0 ? after.slice(k2 + 1).trim() : '';
+  return { code: code, client: client, work: work, project: project };
+}
+function tbIsFlagCell(v) {
+  v = str(v).trim();
+  return !v || /^(krw|usd|jpy|cny|원|엔|달러)$/i.test(v) || /과세|면세|포함|미포함/.test(v) || /^[\d,.\s%-]+$/.test(v);
+}
+function tbIsHeaderRow(cells) {
+  var hits = 0;
+  arr(cells).forEach(function (c) {
+    if (/^(업체|업체명|거래처|거래처명|상호|공급업체|공급사|사업자|사업자명|공사코드|공사명|현장|현장명|프로젝트|프로젝트명|품목|품목명|적요|내용|담당|담당자|작성자|통화|과세|부가세|수량|단위|금액|합계)$/.test(str(c).replace(/\s+/g, '').trim())) hits++;
+  });
+  return hits >= 2;
+}
+/* 표(행×칸) → 업무 후보 행. 업체명·담당자·공사코드(발주처-공종-프로젝트명) 열을 이름과 모양으로 찾는다 */
+function tbParseTableRows(table) {
+  var rows = [];
+  arr(table).forEach(function (r) {
+    var cells = arr(r).map(function (c) { return str(c).replace(/\s+/g, ' ').trim(); });
+    if (cells.some(function (c) { return !!c; })) rows.push(cells);
+  });
+  if (!rows.length) return [];
+  var header = null, start = 0;
+  if (tbIsHeaderRow(rows[0])) { header = rows[0]; start = 1; }
+  var body = rows.slice(start);
+  if (!body.length) return [];
+  var hVendor = -1, hOwner = -1, hProj = -1;
+  if (header) {
+    header.forEach(function (h, i) {
+      var k = str(h).replace(/\s+/g, '');
+      if (hVendor < 0 && /^(업체|업체명|거래처|거래처명|상호|공급업체|공급사|사업자|사업자명)$/.test(k)) hVendor = i;
+      if (hOwner < 0 && /담당|작성자|사원|성명|기안자/.test(k)) hOwner = i;
+      if (hProj < 0 && /공사코드|공사명|현장명|프로젝트|품목|적요|코드/.test(k)) hProj = i;
+    });
+  }
+  function projIdxOf(cells) {
+    for (var i = cells.length - 1; i >= 0; i--) if (tbCodeMatch(cells[i])) return i;
+    return -1;
+  }
+  var projIdx = hProj;
+  if (projIdx < 0 || !body.some(function (c) { return !!tbCodeMatch(c[projIdx]); })) {
+    projIdx = -1;
+    for (var b = 0; b < body.length; b++) { var pj = projIdxOf(body[b]); if (pj >= 0) { projIdx = pj; break; } }
+  }
+  if (projIdx < 0) return [];
+  var vendorIdx = hVendor;
+  if (vendorIdx < 0) {
+    var probe = body[0] || [];
+    for (var vi = 0; vi < probe.length && vi !== projIdx; vi++) {
+      if (tbIsFlagCell(probe[vi])) continue;
+      vendorIdx = vi; break;
+    }
+  }
+  var ownerIdx = hOwner;
+  if (ownerIdx < 0) {
+    var width = body[0] ? body[0].length : 0;
+    for (var oc = width - 1; oc >= 0; oc--) {
+      if (oc === projIdx || oc === vendorIdx) continue;
+      var vals = [], okCol = true;
+      for (var br = 0; br < body.length; br++) {
+        var vv = str(body[br][oc]).trim();
+        if (!vv) { okCol = false; break; }
+        if (/^[가-힣]{2,4}$/.test(vv) && !/과세|면세|포함|합계|소계|원/.test(vv)) { if (vals.indexOf(vv) < 0) vals.push(vv); }
+        else { okCol = false; break; }
+      }
+      if (okCol && vals.length === 1) { ownerIdx = oc; break; }
+    }
+  }
+  var out = [];
+  body.forEach(function (cells) {
+    var cm = tbCodeMatch(cells[projIdx]);
+    if (!cm) return;
+    var pc = tbSplitProjectCell(cm.code, cm.rest);
+    out.push({
+      vendor: vendorIdx >= 0 ? str(cells[vendorIdx]).trim() : '',
+      owner: ownerIdx >= 0 ? str(cells[ownerIdx]).trim() : '',
+      code: pc.code, client: pc.client, work: pc.work, project: pc.project
+    });
+  });
+  return out;
+}
+/* 붙여넣은 글 → 표 행: 탭 구분 우선 → 2칸 이상 공백 → CSV */
+function tbParseTable(text) {
+  var s = str(text).replace(/\r/g, '').replace(/^\uFEFF/, '');
+  if (!s.trim()) return [];
+  var lines = s.split('\n').filter(function (l) { return !!l.trim(); });
+  var table = [];
+  if (lines.some(function (l) { return l.indexOf('\t') >= 0; })) {
+    lines.forEach(function (l) { table.push(l.split('\t').map(function (c) { return c.trim(); })); });
+  } else if (lines.some(function (l) { return /\s{2,}/.test(l.trim()); })) {
+    lines.forEach(function (l) { table.push(l.trim().split(/\s{2,}/).map(function (c) { return c.trim(); })); });
+  } else if (lines.some(function (l) { return l.indexOf(',') >= 0; })) {
+    table = pxParseCsv(s);
+  } else {
+    table = lines.map(function (l) { return [l.trim()]; });
+  }
+  return tbParseTableRows(table);
+}
+/* AI가 읽은 행을 붙여넣기 탭과 같은 모양(탭 구분)의 글로 되돌린다 */
+function tbRowsToTsv(rows) {
+  return arr(rows).map(function (r) {
+    var tail = r.code + ' ' + [r.client, r.work, r.project].filter(function (x) { return !!x; }).join('-');
+    return [r.vendor || '', '', '', '', '', r.owner || '', tail].join('\t');
+  }).join('\n');
+}
+/* 업무명 형식 — 기본: {업체명} {공종} {접미사} (주식회사·(주) 등 법인 표기는 자동 제거) */
+function tbRowTitle(r, opt) {
+  var vendor = tbCleanCompany(r.vendor);
+  var work = str(r.work).trim();
+  var client = str(r.client).trim();
+  var project = str(r.project).trim();
+  var suffix = str(opt.suffix).replace(/\s+/g, ' ').trim();
+  var base = '';
+  if (opt.fmt === 'bracket-work-client') base = '[' + vendor + '] ' + work + ' - ' + client;
+  else if (opt.fmt === 'work-client') base = work + ' - ' + client;
+  else if (opt.fmt === 'project-vendor') base = project + ' - ' + vendor;
+  else base = [vendor, work].filter(function (x) { return !!x; }).join(' ');
+  base = base.replace(/\s+/g, ' ').trim().replace(/^\[\s*\]\s*/, '').replace(/\s+-\s*$/, '').replace(/^-\s+/, '').trim();
+  if (suffix) base += (base ? ' ' : '') + suffix;
+  return base.replace(/\s+/g, ' ').trim().slice(0, 120);
+}
+function tbDupKey(title, pkey) { return nameKey(title) + '|' + str(pkey); }
+/* 줄마다 업무 1건 계획 — 같은 업무명 + 같은 프로젝트면 '이미 등록 · 건너뜀' */
+function tbPlanRows() {
+  var st = tbBulk;
+  var out = [];
+  if (!st) return out;
+  var existing = {};
+  arr(db.tasks).forEach(function (t) { existing[tbDupKey(t.title, str(t.projectId).trim() || 'none')] = true; });
+  var seen = {};
+  arr(st.rows).forEach(function (r, idx) {
+    var title = tbRowTitle(r, st);
+    var code = str(r.code).trim();
+    var p = st.link ? projectByNo(code, db) : null;
+    var mode = 'auto', projId = '', projName = '';
+    if (!title) mode = 'invalid';
+    else if (!st.link) mode = 'nolink';
+    else if (p) { mode = 'auto'; projId = p.id; projName = str(p.name).trim() || str(p.client).trim() || str(p.no).trim(); }
+    else if (st.create) { mode = 'new'; projId = 'new:' + code; projName = str(r.project).trim() || str(r.work).trim() || str(r.client).trim(); }
+    else mode = 'candidate';
+    var pkey = projId || (st.link && code ? ('code:' + code) : 'none');
+    var dk = tbDupKey(title, pkey);
+    if (mode !== 'invalid' && (existing[dk] || seen[dk])) mode = 'dup';
+    if (mode !== 'invalid' && mode !== 'dup') seen[dk] = true;
+    out.push({
+      idx: idx, mode: mode, title: title, code: code, client: str(r.client).trim(), work: str(r.work).trim(),
+      project: str(r.project).trim(), vendor: str(r.vendor).trim(), owner: str(r.owner).trim(),
+      projectId: p ? p.id : '', projectName: projName, status: st.status
+    });
+  });
+  return out;
+}
+function tbTodoCount(plan) {
+  var n = 0;
+  arr(plan).forEach(function (r) { if (r.mode === 'auto' || r.mode === 'new' || r.mode === 'nolink') n += 1; });
+  return n;
+}
+function tbStatusChip(status) {
+  var st = TASK_STATUS[status] || TASK_STATUS.progress;
+  var cls = st.cls === 'gray' ? ' s-gray' : (st.cls === 'green' ? ' s-green' : '');
+  return '<span class="tb-st' + cls + '">' + esc(st.label) + '</span>';
+}
+function tbModeBadge(r) {
+  if (r.mode === 'auto') return '<span class="tb-bdg green">' + icon('link', 12) + ' 자동 연결</span>';
+  if (r.mode === 'new') return '<span class="tb-bdg orange">' + icon('plus', 12) + ' 새 프로젝트 생성</span>';
+  if (r.mode === 'candidate') return '<span class="tb-bdg orange">' + icon('plus', 12) + ' 새 프로젝트 후보</span>';
+  if (r.mode === 'dup') return '<span class="tb-bdg gray">' + icon('check', 12) + ' 이미 등록 · 건너뜀</span>';
+  if (r.mode === 'nolink') return '<span class="tb-bdg gray">연결 안 함</span>';
+  return '<span class="tb-bdg gray">건너뜀</span>';
+}
+function tbPreviewHTML(plan) {
+  if (!arr(plan).length) {
+    return '<div class="tb-empty">' + icon('info', 16) + ' ERP 표를 붙여넣거나 엑셀·CSV·캡처 이미지를 올리면 업무명과 프로젝트 연결을 여기에 미리 보여 줍니다.</div>';
+  }
+  var trs = plan.slice(0, 300).map(function (r) {
+    var cls = r.mode === 'new' || r.mode === 'candidate' ? 'tb-row-new' : (r.mode === 'dup' || r.mode === 'invalid' ? 'tb-row-skip' : '');
+    var link = '<span class="muted">-</span>';
+    if (r.mode === 'auto' || r.mode === 'dup') {
+      if (r.projectName) link = '<span class="tb-link' + (r.mode === 'dup' ? ' gray' : '') + '" title="' + esc(r.projectName) + '">' + icon('link', 12) + '<span>' + esc(r.projectName) + '</span></span>';
+    } else if (r.mode === 'new') {
+      link = '<span class="tb-newchip" title="공사코드 ' + esc(r.code) + ' 프로젝트를 새로 만듭니다">' + icon('plus', 11) + '<span>새로 생성 · ' + esc(r.projectName || r.code) + '</span></span>';
+    } else if (r.mode === 'candidate') {
+      link = '<span class="tb-newchip" title="공사코드 ' + esc(r.code) + ' 프로젝트가 아직 없습니다">' + icon('plus', 11) + '<span>미등록 · 새 프로젝트 후보</span></span>';
+    }
+    return '<tr' + (cls ? ' class="' + cls + '"' : '') + '>'
+      + '<td>' + tbModeBadge(r) + '</td>'
+      + '<td><span class="tb-title" title="' + esc(r.title) + '">' + (esc(r.title) || '<span class="muted">업무명 없음</span>') + '</span></td>'
+      + '<td><span class="tb-code">' + esc(r.code) + '</span><span class="tb-cl">' + esc(r.client) + '</span></td>'
+      + '<td><span class="tb-vendor" title="' + esc(r.vendor) + '">' + (esc(r.vendor) || '<span class="muted">-</span>') + '</span></td>'
+      + '<td>' + tbStatusChip(r.status) + '</td>'
+      + '<td>' + link + '</td></tr>';
+  }).join('');
+  var more = plan.length > 300 ? '<div class="tb-empty">앞 300건만 표시합니다. (전체 ' + plan.length + '건)</div>' : '';
+  return '<table class="tb-table">'
+    + '<colgroup><col style="width:156px"><col><col style="width:170px"><col style="width:150px"><col style="width:74px"><col style="width:240px"></colgroup>'
+    + '<thead><tr><th>구분</th><th>업무명</th><th>공사코드 · 발주처</th><th>업체</th><th>상태</th><th>연결 프로젝트</th></tr></thead>'
+    + '<tbody>' + trs + '</tbody></table>' + more;
+}
+function tbChipsHTML(plan) {
+  var c = { auto: 0, new: 0, candidate: 0, dup: 0, nolink: 0, invalid: 0 };
+  arr(plan).forEach(function (r) { c[r.mode] = (c[r.mode] || 0) + 1; });
+  var html = '<span class="badge gray">전체 ' + plan.length + '건</span>'
+    + '<span class="badge green">' + icon('link', 11) + ' 자동 연결 ' + c.auto + '건</span>'
+    + '<span class="badge orange">' + icon('plus', 11) + ' 새 프로젝트 ' + (c.new + c.candidate) + '건' + (c.candidate ? ' (후보 ' + c.candidate + ')' : '') + '</span>'
+    + '<span class="badge gray">이미 등록 ' + c.dup + '건</span>';
+  if (c.nolink) html += '<span class="badge gray">연결 안 함 ' + c.nolink + '건</span>';
+  return html;
+}
+function tbExampleHTML(plan) {
+  var st = tbBulk || {};
+  var sample = '';
+  if (arr(plan).length && plan[0].title) sample = plan[0].title;
+  else if (st.fmt === 'project-vendor') sample = '○○농협 물류창고 신축 - ○○이엔지';
+  else if (st.fmt === 'work-client') sample = '기계설비공사 - ○○농협';
+  else if (st.fmt === 'bracket-work-client') sample = '[○○이엔지] 기계설비공사 - ○○농협';
+  else sample = '○○이엔지 기계설비공사' + (str(st.suffix).trim() ? ' ' + str(st.suffix).trim() : ' 품의서');
+  return '업무명 예시 <b>' + esc(sample) + '</b><span class="muted">· 주식회사·(주)·㈜ 등 법인 표기는 자동으로 뺍니다 · 공사코드가 같은 줄은 한 프로젝트로 묶입니다</span>';
+}
+function tbOptsHTML(st) {
+  var me = str(db.user.name).trim() || '현나영';
+  return '<div class="tb-opts">'
+    + '<label class="tb-opt tb-opt-fmt"><span>업무명 형식</span><select id="tbFmt" data-no-autofocus>'
+    + TB_FMT_OPTIONS.map(function (p) { return '<option value="' + p[0] + '"' + (st.fmt === p[0] ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('')
+    + '</select></label>'
+    + '<label class="tb-opt tb-opt-suf"><span>접미사 (선택)</span><input id="tbSuffix" type="text" maxlength="30" value="' + esc(st.suffix) + '" placeholder="예: 품의서, 결제 요청" autocomplete="off" data-no-autofocus></label>'
+    + '<label class="tb-opt tb-opt-st"><span>상태</span><select id="tbStatus" data-no-autofocus>' + options([['progress', '진행 중'], ['waiting', '대기'], ['done', '완료']], st.status) + '</select></label>'
+    + '<label class="tb-opt tb-opt-due"><span>마감일 (선택 · 일괄)</span><input id="tbDue" type="date" value="' + esc(isISODate(st.due) ? st.due : '') + '" data-no-autofocus></label>'
+    + '<label class="tb-opt tb-opt-own"><span>담당자</span><select id="tbOwner" data-no-autofocus>' + options([['auto', '자동 인식 (ERP 담당자)'], ['none', '기록 안 함']], st.owner) + '</select></label>'
+    + '<label class="tb-check"><input type="checkbox" id="tbOptLink"' + (st.link ? ' checked' : '') + '><span>프로젝트 자동 연결</span></label>'
+    + '<label class="tb-check plain"><input type="checkbox" id="tbOptCreate"' + (st.create ? ' checked' : '') + '><span>미등록 코드 새 프로젝트 자동 생성</span></label>'
+    + '</div>';
+}
+function tbPastePane(st) {
+  return '<div class="tb-pane tb-paste" data-tb-pane="paste"' + (st.tab === 'paste' ? '' : ' hidden') + '>'
+    + '<div class="tb-paste-head"><b>ERP 표를 복사해 그대로 붙여넣으세요</b>'
+    + '<span class="muted">업체명 · 과세 · 담당자 · 공사코드 발주처-공종-프로젝트명 열을 이름과 모양으로 찾아 자동으로 나눕니다.</span>'
+    + '<span class="tb-cnt" id="tbCount">' + (st.rows.length ? (st.rows.length + '줄 인식 · ' + st.rows.length + '건') : '0줄 인식') + '</span></div>'
+    + '<textarea id="tbText" class="px-textarea tb-textarea" rows="3" spellcheck="false" placeholder="여기에 ERP 표를 붙여넣으세요 (Ctrl+V)&#10;예) ○○이엔지	KRW	1.000	매입과세	부가세미포함	담당자	202601001 ○○농협-기계설비공사-○○농협 물류창고 신축">' + esc(st.text) + '</textarea>'
+    + '</div>';
+}
+function tbFilePane(st) {
+  return '<div class="tb-pane" data-tb-pane="file"' + (st.tab === 'file' ? '' : ' hidden') + '>'
+    + '<div class="px-drop" id="tbDrop" data-action="tb-pick-file" role="button" tabindex="0" aria-label="엑셀 또는 CSV 파일 선택">'
+    + icon('upload', 22)
+    + '<b>엑셀(.xlsx)·CSV 파일을 끌어다 놓거나 눌러서 선택하세요</b>'
+    + '<span class="muted">ERP에서 내려받은 표를 올리면 같은 방식으로 업체명 · 담당자 · 공사코드(발주처-공종-프로젝트명)를 읽어 미리보기로 보여 줍니다.</span>'
+    + '</div>'
+    + '<div id="tbFileInfo" class="px-file-info">' + esc(st.fileName ? (st.fileName + ' · ' + st.rows.length + '건 불러옴') : '아직 올린 파일이 없습니다.') + '</div>'
+    + '<input type="file" id="tbFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden data-no-autofocus>'
+    + '</div>';
+}
+function tbImgPaneHTML() {
+  var st = tbBulk;
+  if (!st) return '';
+  var html = '';
+  if (!aiGeminiReady()) {
+    html += '<div class="tb-key-note">' + icon('alert', 15)
+      + '<span><b>Gemini API 키가 아직 없습니다.</b> 설정 › 영수증 AI 의 키 칸에 붙여 넣으면 캡처 이미지에서 ERP 표를 읽을 수 있습니다.</span>'
+      + '<button type="button" class="btn btn-primary btn-sm" data-action="tb-goto-settings">설정에서 API 키 입력하기</button></div>';
+  }
+  html += '<div class="tb-img-drop" id="tbImgDrop" data-action="tb-pick-image" role="button" tabindex="0" aria-label="캡처 이미지 선택">'
+    + icon('image', 22)
+    + '<b>ERP 표를 캡처한 이미지를 끌어다 놓거나 눌러서 선택하세요</b>'
+    + '<span class="muted">이 탭에서 <kbd>Ctrl</kbd>+<kbd>V</kbd> 로 캡처한 이미지를 바로 붙여넣을 수도 있습니다.</span>'
+    + '</div>';
+  if (st.imgUrl) {
+    html += '<div class="tb-img-card">'
+      + '<img src="' + esc(st.imgUrl) + '" alt="ERP 표 캡처 미리보기">'
+      + '<div class="tb-img-info"><b>' + esc(st.imgName || '붙여넣은 캡처') + '</b>'
+      + (st.imgBusy ? '<div class="tb-img-busy">' + icon('refresh', 14) + ' Gemini가 표를 읽는 중입니다…</div>'
+        : (st.imgMsg ? '<div class="tb-img-ok">' + icon('check-circle', 14) + esc(st.imgMsg) + '</div>' : ''))
+      + (st.imgErr ? '<div class="tb-img-err">' + icon('alert', 14) + '<span>' + esc(st.imgErr) + '</span></div>' : '')
+      + (!st.imgBusy && aiGeminiReady() ? '<button type="button" class="btn btn-ghost btn-sm" data-action="tb-retry-image">' + icon('refresh', 13) + ' 다시 읽기</button>' : '')
+      + '</div></div>';
+  }
+  html += '<div class="tb-privacy">' + icon('lock', 12) + ' 캡처 1장만 Gemini API로 전송하며, 등록하는 업무·프로젝트 데이터는 이 브라우저(localStorage)에만 저장됩니다.</div>'
+    + '<input type="file" id="tbImgFile" accept="image/*" hidden data-no-autofocus>';
+  return html;
+}
+function tbPaintImgPane() {
+  var box = document.getElementById('tbImgPane');
+  if (!box || !tbBulk) return;
+  box.innerHTML = tbImgPaneHTML();
+  tbBindDrop();
+}
+function tbBody() {
+  var st = tbBulk || tbNewState();
+  var tab = st.tab;
+  return '<div class="modal-body px-modal tb-body" style="gap:7px">'
+    + '<div class="labor-tabs px-tabs tb-tabs" role="tablist">'
+    + '<button type="button" role="tab" class="labor-tab' + (tab === 'paste' ? ' on' : '') + '" aria-selected="' + (tab === 'paste') + '" data-action="tb-tab" data-tab="paste">표 붙여넣기 (ERP·엑셀)</button>'
+    + '<button type="button" role="tab" class="labor-tab' + (tab === 'file' ? ' on' : '') + '" aria-selected="' + (tab === 'file') + '" data-action="tb-tab" data-tab="file">엑셀·CSV 업로드</button>'
+    + '<button type="button" role="tab" class="labor-tab' + (tab === 'image' ? ' on' : '') + '" aria-selected="' + (tab === 'image') + '" data-action="tb-tab" data-tab="image">' + icon('image', 15) + ' 이미지 캡처 (AI 인식)</button>'
+    + '</div>'
+    + tbPastePane(st)
+    + tbFilePane(st)
+    + '<div class="tb-pane" data-tb-pane="image"' + (tab === 'image' ? '' : ' hidden') + '><div id="tbImgPane">' + tbImgPaneHTML() + '</div></div>'
+    + tbOptsHTML(st)
+    + '<div class="tb-example" id="tbExample"></div>'
+    + '<div class="px-preview-head tb-prev-head"><b>미리보기</b><span id="tbChips" class="tb-chips"></span><span class="tb-more" id="tbMore"></span></div>'
+    + '<div id="tbPreview" class="tb-preview"></div>'
+    + '</div>';
+}
+function tbFoot() {
+  return '<span class="tb-foot-note">' + icon('info', 13) + ' 취소해도 기존 프로젝트·업무는 바뀌지 않습니다</span>'
+    + '<button type="button" class="btn btn-ghost" data-action="close-modal">취소</button>'
+    + '<button type="button" class="btn btn-primary" id="tbApplyBtn" data-action="tb-apply">0건 일괄 등록</button>';
+}
+function tbRefresh() {
+  if (!tbBulk) return;
+  var plan = tbPlanRows();
+  tbBulk.plan = plan;
+  tbBulk.todo = tbTodoCount(plan);
+  var chips = document.getElementById('tbChips');
+  if (chips) chips.innerHTML = tbChipsHTML(plan);
+  var more = document.getElementById('tbMore');
+  if (more) more.textContent = plan.length ? ('줄마다 업무 1건 · ' + (tbBulk.todo ? tbBulk.todo + '건 신규 등록' : '등록할 업무 없음')) : '';
+  var prev = document.getElementById('tbPreview');
+  if (prev) prev.innerHTML = tbPreviewHTML(plan);
+  var ex = document.getElementById('tbExample');
+  if (ex) ex.innerHTML = tbExampleHTML(plan);
+  var btn = document.getElementById('tbApplyBtn');
+  if (btn) { btn.textContent = tbBulk.todo + '건 일괄 등록'; btn.disabled = !tbBulk.todo; }
+  var cnt = document.getElementById('tbCount');
+  if (cnt) cnt.textContent = tbBulk.rows.length ? (tbBulk.rows.length + '줄 인식 · ' + tbBulk.rows.length + '건') : '0줄 인식';
+  var fi = document.getElementById('tbFileInfo');
+  if (fi) fi.textContent = tbBulk.fileName ? (tbBulk.fileName + ' · ' + tbBulk.rows.length + '건 불러옴') : '아직 올린 파일이 없습니다.';
+}
+function tbRenderModal() {
+  if (!tbBulk) tbNewState();
+  openModal({
+    title: '업무 일괄 등록',
+    subtitle: 'ERP·엑셀 표를 붙여넣으면 업무명과 프로젝트를 자동으로 나눠 미리보기로 보여 줍니다',
+    cls: 'tb-modal',
+    body: tbBody(),
+    foot: tbFoot()
+  });
+  tbBindDrop();
+  tbRefresh();
+}
+function tbBindDrop() {
+  [['tbDrop', tbLoadFile], ['tbImgDrop', tbHandleImage]].forEach(function (p) {
+    var drop = document.getElementById(p[0]);
+    if (!drop || drop.getAttribute('data-bound') === '1') return;
+    drop.setAttribute('data-bound', '1');
+    ['dragenter', 'dragover'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (ev) {
+      drop.addEventListener(ev, function (e) { e.preventDefault(); if (ev === 'drop') drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function (e) {
+      var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length ? e.dataTransfer.files[0] : null;
+      if (f) p[1](f);
+    });
+  });
+}
+function tbSwitchTab(tab) {
+  if (!tbBulk) return;
+  tbBulk.tab = tab === 'file' ? 'file' : (tab === 'image' ? 'image' : 'paste');
+  tbRenderModal();
+}
+/* 엑셀(.xlsx) · CSV → 첫 시트 표 [ [칸, ...], ... ] (pxReadXlsxTable · pxParseCsv 재사용) */
+function tbReadFileTable(file) {
+  var name = str(file && file.name).toLowerCase();
+  var isCsv = /\.csv$/.test(name) || /csv|text\/plain/.test(str(file && file.type));
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () { resolve(reader.result); };
+    reader.onerror = function () { reject(new Error('파일을 읽지 못했습니다.')); };
+    reader.readAsArrayBuffer(file);
+  }).then(function (buf) {
+    if (isCsv) return pxParseCsv(pxDecodeText(buf));
+    return pxReadXlsxTable(buf);
+  });
+}
+function tbLoadFile(file) {
+  if (!file) return;
+  var name = str(file.name).toLowerCase();
+  if (!/\.(xlsx|csv)$/.test(name)) { toast('엑셀(.xlsx) 또는 CSV 파일만 올릴 수 있습니다.', 'alert'); return; }
+  toast('파일에서 표를 읽는 중입니다...');
+  tbReadFileTable(file).then(function (table) {
+    if (!tbBulk) return;
+    var rows = tbParseTableRows(table);
+    tbBulk.fileName = file.name;
+    tbBulk.tab = 'file';
+    tbBulk.rows = rows;
+    tbBulk.text = '';
+    tbRenderModal();
+    toast(rows.length ? (rows.length + '줄을 읽었습니다. 미리보기를 확인해 주세요.') : '파일에서 ERP 표(공사코드 발주처-공종-프로젝트명)를 찾지 못했습니다.', rows.length ? '' : 'alert');
+  }).catch(function (e) { toast('파일을 읽지 못했습니다: ' + ((e && e.message) || e), 'alert'); });
+}
+/* 이미지 캡처 — 파일 선택·드래그·Ctrl+V 모두 여기로 모인다 */
+function tbHandleImage(file) {
+  if (!file) return;
+  if (!/^image\//.test(str(file.type))) { toast('이미지 파일만 올릴 수 있습니다.', 'alert'); return; }
+  if (Number(file.size) > 12 * 1024 * 1024) { toast('이미지가 너무 큽니다. 12MB 이하로 올려 주세요.', 'alert'); return; }
+  var reader = new FileReader();
+  reader.onload = function () {
+    if (!tbBulk) return;
+    tbBulk.imgName = file.name || '붙여넣은 캡처';
+    tbBulk.imgUrl = str(reader.result);
+    tbBulk.imgErr = ''; tbBulk.imgMsg = '';
+    tbBulk.tab = 'image';
+    tbRenderModal();
+    tbRecognizeImage(tbBulk.imgUrl);
+  };
+  reader.onerror = function () { toast('이미지를 읽지 못했습니다.', 'alert'); };
+  reader.readAsDataURL(file);
+}
+/* AI 응답 → 표 행 배열 → 같은 파서(tbParseTableRows)로 ERP 행으로 나눈다 */
+function tbParseAiRows(text) {
+  var s = str(text).trim();
+  if (!s) return [];
+  s = s.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+  var parsed = null;
+  try { parsed = JSON.parse(s); } catch (e) { parsed = null; }
+  if (parsed === null) {
+    var oi = s.indexOf('{'), oj = s.lastIndexOf('}');
+    var ai = s.indexOf('['), aj = s.lastIndexOf(']');
+    var cand = [];
+    if (oi >= 0 && oj > oi) cand.push(s.slice(oi, oj + 1));
+    if (ai >= 0 && aj > ai) cand.push(s.slice(ai, aj + 1));
+    for (var i = 0; i < cand.length && parsed === null; i++) { try { parsed = JSON.parse(cand[i]); } catch (e2) { parsed = null; } }
+  }
+  var list = null;
+  if (Array.isArray(parsed)) list = parsed;
+  else if (parsed && typeof parsed === 'object') {
+    ['rows', 'table', 'data', 'items', 'result'].forEach(function (k) { if (!list && Array.isArray(parsed[k])) list = parsed[k]; });
+  }
+  if (!list) return [];
+  var table = list.map(function (r) {
+    if (Array.isArray(r)) return r.map(function (c) { return str(c); });
+    if (r && typeof r === 'object') return Object.keys(r).map(function (k) { return str(r[k]); });
+    return [str(r)];
+  });
+  return tbParseTableRows(table);
+}
+/* 이미지 캡처 1장 → Gemini API (출장비 정산서와 같은 키·모델 후보·호출 방식) */
+function tbRecognizeImage(dataUrl) {
+  if (!tbBulk) return;
+  if (!aiGeminiReady()) {
+    tbBulk.imgBusy = false;
+    tbBulk.imgErr = 'Gemini API 키가 없습니다. 설정 › 영수증 AI 에서 키를 넣으면 캡처 인식을 쓸 수 있습니다.';
+    tbPaintImgPane(); return;
+  }
+  var b64 = str(dataUrl).split(',')[1] || '';
+  if (!b64) { tbBulk.imgBusy = false; tbBulk.imgErr = '이미지를 준비하지 못했습니다.'; tbPaintImgPane(); return; }
+  var mime = 'image/jpeg';
+  var mm = /^data:([^;,]+)/.exec(dataUrl);
+  if (mm && /^image\//.test(mm[1])) mime = mm[1];
+  tbBulk.imgBusy = true; tbBulk.imgErr = ''; tbBulk.imgMsg = '';
+  tbPaintImgPane();
+  var prompt = 'You read an image of a Korean construction ERP table (a spreadsheet screenshot or photo). '
+    + 'Return JSON only, with this shape: {"rows": [[...], [...]]} — one inner array per data row in the table, left to right, each cell as a plain string exactly as printed. '
+    + 'Skip the header row, totals/subtotal rows and empty rows. '
+    + 'Keep codes and numbers exactly as printed, including leading zeros and commas. '
+    + 'Do not add, guess, translate or reformat any value; if a cell is unreadable use "". '
+    + 'The last column of each row usually looks like "code client-work-project name" (for example a 9-digit code, a space, then text joined by hyphens) — copy that whole cell exactly as one string. '
+    + 'If the image is not a table, return {"rows": []}. No text outside the JSON.';
+  var body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: mime, data: b64 } }] }],
+    generationConfig: { temperature: 0.1, response_mime_type: 'application/json' }
+  };
+  var models = aiGeminiModelsToTry();
+  var lastErr = null;
+  function attempt(i) {
+    if (i >= models.length) return Promise.reject(lastErr || new Error('Gemini API 호출에 실패했습니다. 설정에서 키와 모델명을 확인해 주세요.'));
+    var model = models[i];
+    var url = AI_GEMINI_API + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(str(aiCfg.geminiKey).trim());
+    return aiFetchUrl(url, body, 180000).then(function (res) {
+      if (!res.ok) {
+        var apiMsg = str(res.json && res.json.error && res.json.error.message);
+        var err = new Error(aiGeminiErrText(res.status, res.json, res.text.slice(0, 180)));
+        err.status = res.status;
+        if (aiGeminiModelGone(res.status, apiMsg)) { lastErr = err; return attempt(i + 1); }
+        throw err;
+      }
+      var cand = arr(res.json && res.json.candidates)[0] || {};
+      var text = arr(cand.content && cand.content.parts).map(function (p) { return str(p && p.text); }).join('');
+      if (!text) {
+        var fin = str(cand.finishReason).toUpperCase();
+        if (fin === 'SAFETY' || fin === 'PROHIBITED_CONTENT' || fin === 'BLOCKLIST') throw new Error('Gemini가 이 사진을 읽지 않았습니다 (안전 정책). 다른 사진으로 시도해 주세요.');
+        if (fin === 'MAX_TOKENS') throw new Error('Gemini 답변이 길어져 잘렸습니다. 표를 나눠서 올려 주세요.');
+        throw new Error('Gemini가 빈 답변을 보냈습니다' + (fin ? ' (' + fin + ')' : '') + '. 사진을 다시 찍어 보세요.');
+      }
+      if (aiCfg.geminiModel !== model) { aiCfg.geminiModel = model; aiSaveCfg(); }
+      if (aiState.status !== 'ok') { aiState.status = 'ok'; aiPaintBadges(); }
+      return text;
+    }, function (netErr) {
+      var e2 = new Error(aiGeminiNetErrText(netErr));
+      e2.status = 0;
+      throw e2;
+    });
+  }
+  attempt(0).then(function (text) {
+    if (!tbBulk) return;
+    var rows = tbParseAiRows(text);
+    tbBulk.imgBusy = false;
+    if (!rows.length) {
+      tbBulk.imgErr = '사진에서 ERP 표 행을 찾지 못했습니다. 표 부분만 크게 캡처해서 다시 시도해 주세요.';
+      tbBulk.rows = [];
+      tbPaintImgPane(); tbRefresh();
+      return;
+    }
+    tbBulk.rows = rows;
+    tbBulk.text = tbRowsToTsv(rows);
+    tbBulk.imgMsg = rows.length + '줄을 읽었습니다. 아래 미리보기를 확인해 주세요.';
+    tbPaintImgPane();
+    tbRefresh();
+    toast(rows.length + '줄을 인식했습니다. 미리보기를 확인해 주세요.');
+  }).catch(function (e) {
+    if (!tbBulk) return;
+    tbBulk.imgBusy = false;
+    tbBulk.imgErr = (e && e.message) || 'Gemini API 호출에 실패했습니다.';
+    tbPaintImgPane();
+  });
+}
+function tbApplyNow() {
+  if (!tbBulk) return null;
+  var plan = arr(tbBulk.plan);
+  var todo = plan.filter(function (r) { return r.mode === 'auto' || r.mode === 'new' || r.mode === 'nolink'; });
+  if (!todo.length) { toast('등록할 업무가 없습니다. 미리보기의 구분을 확인해 주세요.', 'alert'); return null; }
+  var opt = { status: TASK_STATUS[tbBulk.status] ? tbBulk.status : 'progress', due: isISODate(tbBulk.due) ? tbBulk.due : '', owner: tbBulk.owner };
+  var createdProjects = 0, createdTasks = 0, createdSites = 0;
+  todo.forEach(function (r) {
+    var p = null;
+    if (r.mode === 'auto') p = byId(db.projects, r.projectId);
+    else if (r.mode === 'new') {
+      var beforeSites = arr(db.sites).length;
+      var np = normProject({ no: r.code, client: r.client, name: r.project || r.work || r.client, status: 'active' });
+      np.id = uid('prj');
+      np.createdAt = new Date().toISOString();
+      var site = ensureSiteForClient(r.client || r.project, { projectName: np.name }, db);
+      if (site) { np.siteId = site.id; if (arr(db.sites).length > beforeSites) createdSites += 1; }
+      db.projects.push(np);
+      createdProjects += 1;
+      p = np;
+    }
+    var siteId = '';
+    if (p) {
+      siteId = str(p.siteId).trim();
+      if (!siteId) { var s0 = siteByName(p.client || r.client); if (s0) siteId = s0.id; }
+    }
+    var owner = '';
+    if (opt.owner !== 'none') owner = str(r.owner).trim() || str(db.user.name).trim() || '현나영';
+    var nt = normTask({
+      title: r.title,
+      type: 'company',
+      status: opt.status,
+      due: opt.due,
+      dueTime: opt.due ? TASK_DEFAULT_DUE_TIME : '',
+      siteId: siteId,
+      projectId: p ? p.id : '',
+      note: owner ? '담당: ' + owner : '',
+      approval: { stage: 'none' },
+      recurrence: null,
+      vendorLink: {}
+    });
+    nt.id = uid('task');
+    nt.createdAt = new Date().toISOString();
+    if (nt.status === 'done') nt.completedAt = nowStamp();
+    db.tasks.push(nt);
+    createdTasks += 1;
+  });
+  saveDB();
+  closeModal();
+  ui.task = { q: '', status: 'all', site: 'all', month: 'all', approval: 'all', dueToday: false, sort: 'none', dir: 'asc' };
+  ui.view = 'tasks';
+  render();
+  try { window.scrollTo(0, 0); } catch (e) { }
+  toast('업무 ' + createdTasks + '건을 일괄 등록했습니다.' + (createdProjects ? (' 새 프로젝트 ' + createdProjects + '개' + (createdSites ? ' · 현장 ' + createdSites + '곳' : '') + '도 함께 등록했습니다.') : ''));
+  return { tasks: createdTasks, projects: createdProjects };
 }
 
 /* =========================================================
@@ -18331,6 +19216,13 @@ document.addEventListener('click', function (e) {
     case 'px-tab': pxSwitchTab(el.getAttribute('data-tab')); break;
     case 'px-pick': pxPickFile(); break;
     case 'px-apply': pxApplyNow(); break;
+    case 'tb-open': tbOpen(); break;
+    case 'tb-tab': tbSwitchTab(el.getAttribute('data-tab')); break;
+    case 'tb-pick-file': { var tbf = document.getElementById('tbFile'); if (tbf) tbf.click(); break; }
+    case 'tb-pick-image': { var tbi = document.getElementById('tbImgFile'); if (tbi) tbi.click(); break; }
+    case 'tb-retry-image': if (tbBulk && tbBulk.imgUrl) tbRecognizeImage(tbBulk.imgUrl); break;
+    case 'tb-apply': tbApplyNow(); break;
+    case 'tb-goto-settings': aiGotoSettings(); break;
     case 'rcv-open': rcvOpen(); break;
     case 'rcv-pick': rcvPickFiles(); break;
     case 'rcv-apply': rcvApplyNow(); break;
@@ -18464,6 +19356,8 @@ document.addEventListener('click', function (e) {
     case 'vendor-doc-edit': vendorDocEdit(id, e); break;
     case 'vendor-doc-today': { var vd1 = document.getElementById('vxDocDate'); if (vd1) vd1.value = vxToday(); break; }
     case 'vendor-doc-clear': { var vd2 = document.getElementById('vxDocDate'); if (vd2) vd2.value = ''; break; }
+    case 'vendor-pay-add': vxPayAddLine(el.getAttribute('data-i')); break;
+    case 'vendor-pay-del': vxPayDelLine(el); break;
     case 'vendor-dup': vendorDuplicate(id); break;
     case 'vendor-del': vendorDelete(id); break;
     case 'vendor-seed': vendorLoadSeed(); break;
@@ -18574,6 +19468,22 @@ document.addEventListener('change', function (e) {
     el.value = '';
     return;
   }
+  if (el.id === 'tbFile') {
+    if (el.files && el.files[0]) tbLoadFile(el.files[0]);
+    el.value = '';
+    return;
+  }
+  if (el.id === 'tbImgFile') {
+    if (el.files && el.files[0]) tbHandleImage(el.files[0]);
+    el.value = '';
+    return;
+  }
+  if (tbBulk && el.id === 'tbFmt') { tbBulk.fmt = el.value; tbRefresh(); return; }
+  if (tbBulk && el.id === 'tbStatus') { tbBulk.status = TASK_STATUS[el.value] ? el.value : 'progress'; tbRefresh(); return; }
+  if (tbBulk && el.id === 'tbOwner') { tbBulk.owner = el.value === 'none' ? 'none' : 'auto'; tbRefresh(); return; }
+  if (tbBulk && el.id === 'tbDue') { tbBulk.due = isISODate(el.value) ? el.value : ''; tbRefresh(); return; }
+  if (tbBulk && el.id === 'tbOptLink') { tbBulk.link = !!el.checked; tbRefresh(); return; }
+  if (tbBulk && el.id === 'tbOptCreate') { tbBulk.create = !!el.checked; tbRefresh(); return; }
   if (el.id === 'rcvFile') {
     if (el.files && el.files.length) rcvAddFiles(el.files);
     el.value = '';
@@ -18798,6 +19708,8 @@ document.addEventListener('input', function (e) {
     return;
   }
   if (el.id === 'pxText') { pxSyncText(el.value); return; }
+  if (el.id === 'tbText' && tbBulk) { tbBulk.text = el.value; tbBulk.rows = tbParseTable(el.value); tbRefresh(); return; }
+  if (el.id === 'tbSuffix' && tbBulk) { tbBulk.suffix = el.value; tbRefresh(); return; }
   if (el.id === 'projectNo') { projectNoRefresh(el); return; }
   if (el.id === 'globalSearch') { renderSearchPop(el.value); return; }
   if (el.id === 'vendorSearch') {
@@ -18877,6 +19789,21 @@ document.addEventListener('submit', function (e) {
   if (form.id === 'laborDayForm') { e.preventDefault(); saveLaborDayForm(form); return; }
   if (form.id === 'laborLogForm') { e.preventDefault(); saveLaborLogForm(form); return; }
   if (form.id === 'vendorForm') { e.preventDefault(); saveVendorForm(form); return; }
+});
+/* 업무 일괄 등록 — 이미지 캡처 탭에서 Ctrl+V 하면 클립보드의 이미지를 바로 읽는다 */
+document.addEventListener('paste', function (e) {
+  if (!tbBulk) return;
+  var modal = document.querySelector('.modal.tb-modal');
+  if (!modal || tbBulk.tab !== 'image') return;
+  var cd = e.clipboardData || window.clipboardData;
+  if (!cd) return;
+  var items = cd.items || [], file = null;
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].kind === 'file' && /^image\//.test(items[i].type)) { file = items[i].getAsFile(); break; }
+  }
+  if (!file) return;
+  e.preventDefault();
+  tbHandleImage(file);
 });
 /* 작업일보 작업내용 : 포커스하면 '- ', Enter 마다 새 줄 '- ' */
 document.addEventListener('input', function (e) {
