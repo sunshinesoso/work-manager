@@ -3605,6 +3605,32 @@ function monthFilterOptions() {
   keys.sort();
   return keys.reverse();
 }
+function taskToolbarExtraHtml(list) {
+  var monthActive = ui.task.month !== 'all';
+  return (ui.task.q || ui.task.status !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive || ui.task.dueToday
+      ? '<button class="link" data-action="reset-task-filter">필터 초기화</button>' : '')
+    + '<div class="spacer"></div>'
+    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건'
+    + (taskSortLabel() ? ' · ' + taskSortLabel() : '') + '</span>';
+}
+function taskResultsHtml(list) {
+  var monthActive = ui.task.month !== 'all';
+  if (!db.tasks.length) {
+    return emptyState('clipboard', '등록된 업무가 없습니다', '첫 업무를 등록하면 대시보드와 캘린더에 자동으로 반영됩니다.', '업무 등록', 'new-task');
+  }
+  if (!list.length) {
+    return monthActive
+      ? emptyState('calendar', monthLabelFull(ui.task.month) + '에 해당하는 업무가 없습니다', '다른 월을 선택하거나 월 필터를 전체 월로 바꿔 보세요.', '', '')
+      : emptyState('search', '조건에 맞는 업무가 없습니다', '검색어나 필터를 바꿔서 다시 찾아보세요.', '', '');
+  }
+  return '<div class="table-scroll"><table class="table"><thead><tr>'
+    + '<th class="sel-cell">' + bulkSelectAllBox('tasks') + '</th>'
+    + '<th style="min-width:220px">업무명</th><th>현장</th>'
+    + taskSortHead('project', '프로젝트')
+    + taskSortHead('due', '마감일')
+    + '<th>상태</th><th style="text-align:right">관리</th>'
+    + '</tr></thead><tbody>' + list.map(taskTableRow).join('') + '</tbody></table></div>';
+}
 function viewTasks() {
   var list = filteredTasks();
   pruneSel('tasks', list.map(function (t) { return t.id; }));
@@ -3625,28 +3651,8 @@ function viewTasks() {
     + options([['all', '전체 결재'], ['ing', '결재 중'], ['write', '작성완료'], ['director', '이사 결재중'], ['vp', '부사장 결재중'], ['ceo', '대표 결재중'], ['handoff', '관리팀 전달']], ui.task.approval)
     + '</select>'
     + '<select data-filter="task.site" aria-label="현장 필터">' + options(sitePairs, ui.task.site) + '</select>'
-    + (ui.task.q || ui.task.status !== 'all' || ui.task.site !== 'all' || (ui.task.approval || 'all') !== 'all' || monthActive || ui.task.dueToday
-      ? '<button class="link" data-action="reset-task-filter">필터 초기화</button>' : '')
-    + '<div class="spacer"></div>'
-    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.tasks.length + '건'
-    + (taskSortLabel() ? ' · ' + taskSortLabel() : '') + '</span>'
+    + '<span id="taskToolbarExtra" style="display:contents">' + taskToolbarExtraHtml(list) + '</span>'
     + '</div>';
-  var body;
-  if (!db.tasks.length) {
-    body = emptyState('clipboard', '등록된 업무가 없습니다', '첫 업무를 등록하면 대시보드와 캘린더에 자동으로 반영됩니다.', '업무 등록', 'new-task');
-  } else if (!list.length) {
-    body = monthActive
-      ? emptyState('calendar', monthLabelFull(ui.task.month) + '에 해당하는 업무가 없습니다', '다른 월을 선택하거나 월 필터를 전체 월로 바꿔 보세요.', '', '')
-      : emptyState('search', '조건에 맞는 업무가 없습니다', '검색어나 필터를 바꿔서 다시 찾아보세요.', '', '');
-  } else {
-    body = '<div class="table-scroll"><table class="table"><thead><tr>'
-      + '<th class="sel-cell">' + bulkSelectAllBox('tasks') + '</th>'
-      + '<th style="min-width:220px">업무명</th><th>현장</th>'
-      + taskSortHead('project', '프로젝트')
-      + taskSortHead('due', '마감일')
-      + '<th>상태</th><th style="text-align:right">관리</th>'
-      + '</tr></thead><tbody>' + list.map(taskTableRow).join('') + '</tbody></table></div>';
-  }
   var headSub;
   if (monthActive) {
     var mm = monthTaskStats(ui.task.month);
@@ -3667,7 +3673,7 @@ function viewTasks() {
     + taskQuickTabs()
     + toolbar
     + bulkBar('tasks', list.length)
-    + '<div class="table-card">' + body + '</div>';
+    + '<div class="table-card" id="taskResults">' + taskResultsHtml(list) + '</div>';
 }
 function taskTableRow(t) {
   var due = '<span class="muted">-</span>';
@@ -3795,54 +3801,62 @@ function projectSortHead() {
     + ' aria-sort="' + (on ? (desc ? 'descending' : 'ascending') : 'none') + '">공사코드<span class="sort-ind">'
     + icon(desc ? 'chevron-down' : 'chevron-up', 12) + '</span></th>';
 }
-function viewProjects() {
-  var list = filteredProjects();
-  pruneSel('projects', list.map(function (p) { return p.id; }));
+function projectToolbarExtraHtml(list) {
+  var filtering = !!ui.project.q.trim() || ui.project.status !== 'all';
+  return (filtering ? '<button class="link" data-action="reset-project-filter">필터 초기화</button>' : '')
+    + '<div class="spacer"></div>'
+    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.projects.length + '개</span>';
+}
+function projectHeadSubHtml(list) {
   var activeN = 0, doneN = 0;
   db.projects.forEach(function (p) {
     if (p.status === 'done') doneN++;
     else if (p.status === 'active') activeN++;
   });
   var filtering = !!ui.project.q.trim() || ui.project.status !== 'all';
-  var toolbar = '<div class="toolbar">'
-    + '<div class="search-box">' + icon('search', 16)
-    + '<input id="projectSearch" type="search" placeholder="공사코드·발주처·프로젝트명·현장 검색" value="' + esc(ui.project.q) + '" aria-label="프로젝트 검색"></div>'
-    + '<select data-filter="project.status" aria-label="프로젝트 상태 필터">' + options(PROJECT_STATUS_FILTERS, ui.project.status) + '</select>'
-    + (filtering ? '<button class="link" data-action="reset-project-filter">필터 초기화</button>' : '')
-    + '<div class="spacer"></div>'
-    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.projects.length + '개</span>'
-    + '</div>';
-  var body;
+  return '전체 ' + db.projects.length + '개 프로젝트 · 진행중 ' + activeN + ' · 완료 ' + doneN
+    + ' · 연결된 업무 ' + db.tasks.filter(function (t) { return t.projectId; }).length + '건'
+    + (filtering ? ' · ' + list.length + '개 표시' : '');
+}
+function projectResultsHtml(list) {
   if (!db.projects.length) {
-    body = '<div class="card">' + emptyState('layers', '등록된 프로젝트가 없습니다', '프로젝트를 등록하면 계약일·착공일·준공일과 연결 업무를 한눈에 볼 수 있습니다.', '프로젝트 등록', 'new-project') + '</div>';
-  } else if (!list.length) {
-    body = '<div class="card">' + emptyState('search', '조건에 맞는 프로젝트가 없습니다', '검색어나 상태 필터를 바꿔서 다시 찾아보세요.', '', '') + '</div>';
-  } else if (ui.projectView.mode === 'card') {
-    body = '<div class="grid">' + list.map(projectCard).join('') + '</div>';
-  } else {
-    body = '<div class="table-card"><div class="table-scroll"><table class="table projects"><thead><tr>'
-      + '<th class="sel-cell">' + bulkSelectAllBox('projects') + '</th>'
-      + projectSortHead()
-      + '<th style="min-width:150px">발주처 / 현장</th><th style="min-width:200px">프로젝트명</th>'
-      + '<th>계약일</th><th>착공일</th><th>준공일</th><th>상태</th><th>연결 업무</th><th style="text-align:right">관리</th>'
-      + '</tr></thead><tbody>' + list.map(projectRow).join('') + '</tbody></table></div></div>';
+    return '<div class="card" id="projectResults">' + emptyState('layers', '등록된 프로젝트가 없습니다', '프로젝트를 등록하면 계약일·착공일·준공일과 연결 업무를 한눈에 볼 수 있습니다.', '프로젝트 등록', 'new-project') + '</div>';
   }
+  if (!list.length) {
+    return '<div class="card" id="projectResults">' + emptyState('search', '조건에 맞는 프로젝트가 없습니다', '검색어나 상태 필터를 바꿔서 다시 찾아보세요.', '', '') + '</div>';
+  }
+  if (ui.projectView.mode === 'card') {
+    return '<div class="grid" id="projectResults">' + list.map(projectCard).join('') + '</div>';
+  }
+  return '<div class="table-card" id="projectResults"><div class="table-scroll"><table class="table projects"><thead><tr>'
+    + '<th class="sel-cell">' + bulkSelectAllBox('projects') + '</th>'
+    + projectSortHead()
+    + '<th style="min-width:150px">발주처 / 현장</th><th style="min-width:200px">프로젝트명</th>'
+    + '<th>계약일</th><th>착공일</th><th>준공일</th><th>상태</th><th>연결 업무</th><th style="text-align:right">관리</th>'
+    + '</tr></thead><tbody>' + list.map(projectRow).join('') + '</tbody></table></div></div>';
+}
+function viewProjects() {
+  var list = filteredProjects();
+  pruneSel('projects', list.map(function (p) { return p.id; }));
   var toggle = '<div class="view-toggle" role="group" aria-label="보기 방식">'
     + '<button type="button" data-action="project-view" data-mode="list" aria-pressed="' + (ui.projectView.mode !== 'card') + '">'
     + icon('list-view', 14) + ' 목록형</button>'
     + '<button type="button" data-action="project-view" data-mode="card" aria-pressed="' + (ui.projectView.mode === 'card') + '">'
     + icon('grid-view', 14) + ' 카드형</button>'
     + '</div>';
-  var sub = '전체 ' + db.projects.length + '개 프로젝트 · 진행중 ' + activeN + ' · 완료 ' + doneN
-    + ' · 연결된 업무 ' + db.tasks.filter(function (t) { return t.projectId; }).length + '건'
-    + (filtering ? ' · ' + list.length + '개 표시' : '');
-  return '<div class="view-head"><p class="view-sub">' + sub + '</p>'
+  var toolbar = '<div class="toolbar">'
+    + '<div class="search-box">' + icon('search', 16)
+    + '<input id="projectSearch" type="search" placeholder="공사코드·발주처·프로젝트명·현장 검색" value="' + esc(ui.project.q) + '" aria-label="프로젝트 검색"></div>'
+    + '<select data-filter="project.status" aria-label="프로젝트 상태 필터">' + options(PROJECT_STATUS_FILTERS, ui.project.status) + '</select>'
+    + '<span id="projectToolbarExtra" style="display:contents">' + projectToolbarExtraHtml(list) + '</span>'
+    + '</div>';
+  return '<div class="view-head"><p class="view-sub" id="projectSub">' + projectHeadSubHtml(list) + '</p>'
     + '<div class="view-head-actions">' + toggle
     + '<button class="btn btn-ghost" data-action="px-open">' + icon('upload', 16) + ' 일괄 등록</button>'
     + '<button class="btn btn-primary" data-action="new-project">' + icon('plus', 16) + ' 프로젝트 등록</button></div></div>'
     + toolbar
     + bulkBar('projects', list.length)
-    + body;
+    + projectResultsHtml(list);
 }
 /* 발주처와 현장: 같으면 발주처 한 줄, 다르면 발주처 아래에 현장을 함께 */
 function projectClientSite(p) {
@@ -3967,6 +3981,24 @@ function filteredDocs() {
     return a.createdAt < b.createdAt ? 1 : -1;
   });
 }
+function docToolbarExtraHtml(list) {
+  return (ui.doc.q || ui.doc.site !== 'all' || ui.doc.cat !== 'all' || ui.doc.status !== 'all'
+      ? '<button class="link" data-action="reset-doc-filter">필터 초기화</button>' : '')
+    + '<div class="spacer"></div>'
+    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.docs.length + '건</span>';
+}
+function docResultsHtml(list) {
+  if (!db.docs.length) {
+    return emptyState('file', '등록된 문서가 없습니다', '지급요청서·기성청구서·안전서류를 등록하고 제출 상태를 관리해 보세요.', '문서 등록', 'new-doc');
+  }
+  if (!list.length) {
+    return emptyState('search', '조건에 맞는 문서가 없습니다', '검색어나 필터를 바꿔서 다시 찾아보세요.', '', '');
+  }
+  return '<div class="table-scroll"><table class="table"><thead><tr>'
+    + '<th class="sel-cell">' + bulkSelectAllBox('docs') + '</th>'
+    + '<th style="min-width:220px">문서명</th><th>현장</th><th>분류</th><th>마감일</th><th>제출상태</th><th style="min-width:160px">메모</th><th style="text-align:right">관리</th>'
+    + '</tr></thead><tbody>' + list.map(docTableRow).join('') + '</tbody></table></div>';
+}
 function viewDocs() {
   var list = filteredDocs();
   pruneSel('docs', list.map(function (d) { return d.id; }));
@@ -3980,28 +4012,14 @@ function viewDocs() {
     + '<select data-filter="doc.status" aria-label="제출상태 필터">'
     + options([['all', '전체 상태'], ['writing', '작성중'], ['submitted', '제출완료'], ['fix', '보완필요']], ui.doc.status)
     + '</select>'
-    + (ui.doc.q || ui.doc.site !== 'all' || ui.doc.cat !== 'all' || ui.doc.status !== 'all'
-      ? '<button class="link" data-action="reset-doc-filter">필터 초기화</button>' : '')
-    + '<div class="spacer"></div>'
-    + '<span class="muted" style="font-size:12px;font-weight:700">' + list.length + ' / ' + db.docs.length + '건</span>'
+    + '<span id="docToolbarExtra" style="display:contents">' + docToolbarExtraHtml(list) + '</span>'
     + '</div>';
-  var body;
-  if (!db.docs.length) {
-    body = emptyState('file', '등록된 문서가 없습니다', '지급요청서·기성청구서·안전서류를 등록하고 제출 상태를 관리해 보세요.', '문서 등록', 'new-doc');
-  } else if (!list.length) {
-    body = emptyState('search', '조건에 맞는 문서가 없습니다', '검색어나 필터를 바꿔서 다시 찾아보세요.', '', '');
-  } else {
-    body = '<div class="table-scroll"><table class="table"><thead><tr>'
-      + '<th class="sel-cell">' + bulkSelectAllBox('docs') + '</th>'
-      + '<th style="min-width:220px">문서명</th><th>현장</th><th>분류</th><th>마감일</th><th>제출상태</th><th style="min-width:160px">메모</th><th style="text-align:right">관리</th>'
-      + '</tr></thead><tbody>' + list.map(docTableRow).join('') + '</tbody></table></div>';
-  }
   var ds = docStats();
   return '<div class="view-head"><p class="view-sub">전체 ' + ds.total + '건 · 제출완료 ' + ds.submitted + '건 · 보완필요 ' + ds.fix + '건</p>'
     + '<button class="btn btn-primary" data-action="new-doc">' + icon('plus', 16) + ' 문서 등록</button></div>'
     + toolbar
     + bulkBar('docs', list.length)
-    + '<div class="table-card">' + body + '</div>';
+    + '<div class="table-card" id="docResults">' + docResultsHtml(list) + '</div>';
 }
 function docTableRow(d) {
   var due = '<span class="muted">-</span>';
@@ -4379,6 +4397,8 @@ function render() {
   else root.innerHTML = viewDashboard();
   syncBulkUI();
   syncLaborBulkUI();
+  searchShown.id = '';
+  searchShown.q = null;
   if (root.classList) {
     root.classList.remove('view-anim');
     void root.offsetWidth;
@@ -7016,8 +7036,7 @@ function toggleLaborWorkerDb() {
     if (diff) { try { window.scrollBy(0, diff); } catch (e) { } }
   }
 }
-function laborWorkerCard(m) {
-  var collapsed = !!ui.laborWorkerCollapsed;
+function laborWorkerFiltered() {
   var q = str(ui.laborWorkerQ).trim().toLowerCase();
   var list = labor.workers.map(function (w, i) { return { w: w, no: i + 1 }; });
   if (q) {
@@ -7035,6 +7054,13 @@ function laborWorkerCard(m) {
       return c || (a.no - b.no);
     });
   }
+  return { q: q, list: list };
+}
+function laborWorkerSubHtml(f, m) {
+  return '전체 ' + labor.workers.length + '명' + (f.q ? ' · 검색 ' + f.list.length + '명' : '') + ' · 이번 달 ' + m.rows.length + '명';
+}
+function laborWorkerBodyHtml(f) {
+  var list = f.list;
   var rows = list.map(function (x) {
     var w = x.w;
     var inMonth = !!laborMonthRow(w.id);
@@ -7061,9 +7087,18 @@ function laborWorkerCard(m) {
       : '<div class="table-wrap"><table class="labor-table" style="min-width:1040px"><thead><tr>'
         + '<th style="width:38px"></th><th>No.</th>' + laborWorkerSortHead() + '<th>주민등록번호</th><th>휴대전화</th><th>주소</th><th>은행</th><th>계좌번호</th><th>예금주</th><th class="num">노임단가</th><th></th>'
         + '</tr></thead><tbody>' + rows + '</tbody></table></div>');
+  return '<div class="bulk-wrap">' + laborBulkBar('workers', labor.workers.length, [
+      { action: 'labor-add-selected', label: '이번 달 출근부에 추가', cls: 'btn-bulk-done', icon: 'plus' },
+      { action: 'labor-bulk-del', label: '일괄 삭제', cls: 'btn-bulk-del', icon: 'trash' }
+    ]) + '</div>'
+    + body;
+}
+function laborWorkerCard(m) {
+  var collapsed = !!ui.laborWorkerCollapsed;
+  var f = laborWorkerFiltered();
   return '<div class="card labor-sec' + (collapsed ? ' is-collapsed' : '') + '">'
     + '<div class="labor-sec-head" id="laborWorkerHead"><h3>' + icon('users', 17) + ' 근로자 인적사항 DB</h3>'
-    + '<span class="sub">전체 ' + labor.workers.length + '명' + (q ? ' · 검색 ' + list.length + '명' : '') + ' · 이번 달 ' + m.rows.length + '명</span>'
+    + '<span class="sub" id="laborWorkerSub">' + laborWorkerSubHtml(f, m) + '</span>'
     + (collapsed ? '' : '<input class="labor-db-search" type="search" id="laborWorkerSearch" value="' + esc(ui.laborWorkerQ || '') + '" placeholder="성명·전화·주소 검색" aria-label="근로자 인적사항 검색" autocomplete="off">')
     + (collapsed ? '' : '<button class="btn btn-ghost btn-sm" data-action="labor-import-workers">' + icon('upload', 14) + ' 엑셀 불러오기</button>')
     + (collapsed ? '' : '<input type="file" id="laborWorkerImportFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>')
@@ -7073,11 +7108,7 @@ function laborWorkerCard(m) {
     + icon(collapsed ? 'chevron-down' : 'chevron-up', 14) + ' ' + (collapsed ? '펼치기' : '접기') + '</button>'
     + (collapsed ? '' : '<button class="btn btn-primary btn-sm" data-action="labor-new-worker">' + icon('plus', 14) + ' 근로자 추가</button>')
     + '</div>'
-    + (collapsed ? '' : '<div id="laborWorkerBody"><div class="bulk-wrap">' + laborBulkBar('workers', labor.workers.length, [
-      { action: 'labor-add-selected', label: '이번 달 출근부에 추가', cls: 'btn-bulk-done', icon: 'plus' },
-      { action: 'labor-bulk-del', label: '일괄 삭제', cls: 'btn-bulk-del', icon: 'trash' }
-    ]) + '</div>'
-    + body + '</div>') + '</div>';
+    + (collapsed ? '' : '<div id="laborWorkerBody">' + laborWorkerBodyHtml(f) + '</div>') + '</div>';
 }
 function laborAttendanceCard(m) {
   var dim = laborDaysInMonth(ui.laborMonth);
@@ -13684,7 +13715,7 @@ function vendorStatusChips() {
   var counts = vendorStatusCounts(vendorBaseList());
   var allOn = !sel.length;
   var def = vendorIsDefaultStatus();
-  var html = '<div class="vx-status">'
+  var html = '<div class="vx-status" id="vxStatusWrap">'
     + '<span class="vx-status-label" id="vxStatusLabel">상태 필터 <em>' + (allOn ? '전체 보기' : def ? '지급 완료 숨김' : sel.length + '개 선택') + '</em></span>'
     + '<div class="vx-chips" role="group" aria-labelledby="vxStatusLabel" aria-label="상태 필터 (여러 개 동시 선택)">'
     + '<button type="button" class="vx-chip all' + (allOn ? ' on' : '') + '" data-action="vendor-status-all" aria-pressed="' + (allOn ? 'true' : 'false') + '">전체 <span class="n">' + counts.all + '</span></button>';
@@ -13824,8 +13855,28 @@ function vendorTable(list) {
     + '<td class="vx-rate-cell vx-foot-rate">' + vxRate(t.rate) + '</td>'
     + '<td></td></tr></tfoot></table></div>';
 }
-function viewVendor() {
+function vendorKpisHtml(t) {
+  return '<div class="labor-kpis vx-kpis" id="vxKpis">'
+    + vxKpiMoney('총 계약금', t.D)
+    + vxKpiMoney('총 지급금액', t.Q, 'vx-kpi-blue')
+    + vxKpiMoney('총 미지급 잔액', t.S, t.S > 0.5 ? 'vx-kpi-red' : '')
+    + vxKpiMoney('청구건 합계', t.T)
+    + vxKpiMoney('청구후잔액', t.V)
+    + vxKpiCard('평균 지급율', vxRate(t.rate), '', 'vx-kpi-green', '총 지급금액 ÷ 총 계약금')
+    + vxKpiCard('전체 / 미지급', t.count + ' / ' + t.unpaid, '건', '', '전체 ' + t.count + '건 중 미지급 잔액이 있는 건 ' + t.unpaid + '건')
+    + '</div>';
+}
+function vendorFilterNoteHtml(t, all) {
   var f = vendorFilterState();
+  return '<div class="vx-filter-note" id="vxFilterNote">'
+    + (f.q || f.project !== 'all' || f.vendor !== 'all' || vendorStatusSelected().length
+      ? '전체 ' + all.count + '건 중 ' + t.count + '건 표시 · 총 계약금 ' + vxWon(t.D) + ' / 지급 ' + vxWon(t.Q) + ' / 잔액 ' + vxWon(t.S)
+        + (vendorStatusSelected().length ? ' · 상태 ' + vendorStatusSelected().map(function (k) { return VENDOR_STATUS[k].label; }).join(' + ') : '')
+        + ' <button class="link" type="button" data-action="vendor-reset-filter">필터 초기화</button>'
+      : (vendor.items.length ? '전체 ' + all.count + '건 · 총 계약금 ' + vxWon(all.D) + ' · 지급 ' + vxWon(all.Q) + ' · 잔액 ' + vxWon(all.S) : '아직 불러온 내역이 없습니다.'))
+    + '</div>';
+}
+function viewVendor() {
   var list = vendorFiltered();
   var t = vendorTotals(list);
   var all = vendorTotals(vendor.items);
@@ -13838,23 +13889,11 @@ function viewVendor() {
     + '<button class="btn btn-ghost" data-action="vendor-export">' + icon('download', 15) + ' 엑셀 내보내기</button>'
     + '<button class="btn btn-ghost" data-action="vendor-csv">' + icon('download', 15) + ' CSV 다운로드</button>'
     + '</div></div>'
-    + '<div class="labor-kpis vx-kpis">'
-    + vxKpiMoney('총 계약금', t.D)
-    + vxKpiMoney('총 지급금액', t.Q, 'vx-kpi-blue')
-    + vxKpiMoney('총 미지급 잔액', t.S, t.S > 0.5 ? 'vx-kpi-red' : '')
-    + vxKpiMoney('청구건 합계', t.T)
-    + vxKpiMoney('청구후잔액', t.V)
-    + vxKpiCard('평균 지급율', vxRate(t.rate), '', 'vx-kpi-green', '총 지급금액 ÷ 총 계약금')
-    + vxKpiCard('전체 / 미지급', t.count + ' / ' + t.unpaid, '건', '', '전체 ' + t.count + '건 중 미지급 잔액이 있는 건 ' + t.unpaid + '건')
-    + '</div>'
+    + vendorKpisHtml(t)
     + '<div class="table-card">'
     + vendorFilters()
-    + (f.q || f.project !== 'all' || f.vendor !== 'all' || vendorStatusSelected().length
-      ? '<div class="vx-filter-note">전체 ' + all.count + '건 중 ' + t.count + '건 표시 · 총 계약금 ' + vxWon(t.D) + ' / 지급 ' + vxWon(t.Q) + ' / 잔액 ' + vxWon(t.S)
-        + (vendorStatusSelected().length ? ' · 상태 ' + vendorStatusSelected().map(function (k) { return VENDOR_STATUS[k].label; }).join(' + ') : '')
-        + ' <button class="link" type="button" data-action="vendor-reset-filter">필터 초기화</button></div>'
-      : '<div class="vx-filter-note">' + (vendor.items.length ? '전체 ' + all.count + '건 · 총 계약금 ' + vxWon(all.D) + ' · 지급 ' + vxWon(all.Q) + ' · 잔액 ' + vxWon(all.S) : '아직 불러온 내역이 없습니다.') + '</div>')
-    + vendorTable(list)
+    + vendorFilterNoteHtml(t, all)
+    + '<div id="vxTableWrap">' + vendorTable(list) + '</div>'
     + '</div>'
     + '<p class="labor-note">· 2026공사(공사팀) 시트 구조를 그대로 옮겼습니다. 지급금액·지급율·잔액·청구후잔액·하자증권 표시는 입력값으로 자동 계산됩니다.<br>'
     + '· 총계약금과 지급액 칸에는 <b>30000000+20000000</b>, <b>50000000*1.1</b> 같은 식을 넣을 수 있고, 엑셀 내보내기에도 수식으로 들어갑니다.<br>'
@@ -15083,6 +15122,110 @@ function applyFilter(path, value) {
   else if (parts[0] === 'doc') ui.doc[parts[1]] = value;
   render();
 }
+/* ------------------------- 검색창 (한글 조합 유지 · 결과 영역만 갱신) -------------------------
+   검색어를 칠 때마다 render()로 화면 전체를 다시 그리면 <input> 노드가 새로 만들어져
+   한글 IME 조합이 끊기고(대 → 대 하 ㄴ) 화면이 깜빡인다.
+   그래서 검색창과 필터 줄은 그대로 두고 결과 영역(표·건수·요약)만 바꿔 끼운다. */
+var SEARCH_INPUT_IDS = { vendorSearch: 1, taskSearch: 1, projectSearch: 1, docSearch: 1, laborWorkerSearch: 1 };
+var searchComposingId = '';
+var searchShown = { id: '', q: null };
+
+function setSearchQueryState(el) {
+  if (!el || !el.id) return;
+  if (el.id === 'vendorSearch') vendorFilterState().q = el.value;
+  else if (el.id === 'taskSearch') ui.task.q = el.value;
+  else if (el.id === 'projectSearch') ui.project.q = el.value;
+  else if (el.id === 'docSearch') ui.doc.q = el.value;
+  else if (el.id === 'laborWorkerSearch') ui.laborWorkerQ = el.value;
+}
+function syncStickyAfterPartial() {
+  if (window.syncStickyScrollbars) { try { window.syncStickyScrollbars(); } catch (e) { } }
+}
+function refreshTaskResults() {
+  var list = filteredTasks();
+  pruneSel('tasks', list.map(function (t) { return t.id; }));
+  var ex = document.getElementById('taskToolbarExtra');
+  if (ex) ex.outerHTML = '<span id="taskToolbarExtra" style="display:contents">' + taskToolbarExtraHtml(list) + '</span>';
+  var bb = document.querySelector('[data-bulk-root="tasks"]');
+  if (bb) bb.outerHTML = bulkBar('tasks', list.length);
+  var res = document.getElementById('taskResults');
+  if (res) res.outerHTML = '<div class="table-card" id="taskResults">' + taskResultsHtml(list) + '</div>';
+  syncBulkUI();
+  syncStickyAfterPartial();
+}
+function refreshProjectResults() {
+  var list = filteredProjects();
+  pruneSel('projects', list.map(function (p) { return p.id; }));
+  var sub = document.getElementById('projectSub');
+  if (sub) sub.textContent = projectHeadSubHtml(list);
+  var ex = document.getElementById('projectToolbarExtra');
+  if (ex) ex.outerHTML = '<span id="projectToolbarExtra" style="display:contents">' + projectToolbarExtraHtml(list) + '</span>';
+  var bb = document.querySelector('[data-bulk-root="projects"]');
+  if (bb) bb.outerHTML = bulkBar('projects', list.length);
+  var res = document.getElementById('projectResults');
+  if (res) res.outerHTML = projectResultsHtml(list);
+  syncBulkUI();
+  syncStickyAfterPartial();
+}
+function refreshDocResults() {
+  var list = filteredDocs();
+  pruneSel('docs', list.map(function (d) { return d.id; }));
+  var ex = document.getElementById('docToolbarExtra');
+  if (ex) ex.outerHTML = '<span id="docToolbarExtra" style="display:contents">' + docToolbarExtraHtml(list) + '</span>';
+  var bb = document.querySelector('[data-bulk-root="docs"]');
+  if (bb) bb.outerHTML = bulkBar('docs', list.length);
+  var res = document.getElementById('docResults');
+  if (res) res.outerHTML = '<div class="table-card" id="docResults">' + docResultsHtml(list) + '</div>';
+  syncBulkUI();
+  syncStickyAfterPartial();
+}
+function refreshVendorResults() {
+  var list = vendorFiltered();
+  var t = vendorTotals(list);
+  var all = vendorTotals(vendor.items);
+  var kp = document.getElementById('vxKpis');
+  if (kp) kp.outerHTML = vendorKpisHtml(t);
+  var sw = document.getElementById('vxStatusWrap');
+  if (sw) sw.outerHTML = vendorStatusChips();
+  var note = document.getElementById('vxFilterNote');
+  if (note) note.outerHTML = vendorFilterNoteHtml(t, all);
+  var tw = document.getElementById('vxTableWrap');
+  if (tw) tw.innerHTML = vendorTable(list);
+  syncStickyAfterPartial();
+}
+function refreshLaborWorkerResults() {
+  var m = laborMonth();
+  var f = laborWorkerFiltered();
+  var sub = document.getElementById('laborWorkerSub');
+  if (sub) sub.textContent = laborWorkerSubHtml(f, m);
+  var bodyEl = document.getElementById('laborWorkerBody');
+  if (bodyEl) bodyEl.innerHTML = laborWorkerBodyHtml(f);
+  syncLaborBulkUI();
+  syncStickyAfterPartial();
+}
+function refreshSearchResults(id) {
+  var el = document.getElementById(id);
+  var q = el ? el.value : '';
+  if (searchShown.id === id && searchShown.q === q) return;
+  searchShown.id = id; searchShown.q = q;
+  if (id === 'vendorSearch' && document.getElementById('vxTableWrap')) refreshVendorResults();
+  else if (id === 'taskSearch' && document.getElementById('taskResults')) refreshTaskResults();
+  else if (id === 'projectSearch' && document.getElementById('projectResults')) refreshProjectResults();
+  else if (id === 'docSearch' && document.getElementById('docResults')) refreshDocResults();
+  else if (id === 'laborWorkerSearch' && document.getElementById('laborWorkerSub')) refreshLaborWorkerResults();
+  else { searchShown.id = ''; searchShown.q = null; render(); }
+}
+document.addEventListener('compositionstart', function (e) {
+  var t = e.target;
+  if (t && t.id && SEARCH_INPUT_IDS[t.id]) searchComposingId = t.id;
+});
+document.addEventListener('compositionend', function (e) {
+  var t = e.target;
+  if (!t || !t.id || !SEARCH_INPUT_IDS[t.id]) return;
+  if (searchComposingId === t.id) searchComposingId = '';
+  setSearchQueryState(t);
+  refreshSearchResults(t.id);
+});
 function rerenderKeepingFocus(inputId, pos) {
   render();
   var el = document.getElementById(inputId);
@@ -19712,35 +19855,11 @@ document.addEventListener('input', function (e) {
   if (el.id === 'tbSuffix' && tbBulk) { tbBulk.suffix = el.value; tbRefresh(); return; }
   if (el.id === 'projectNo') { projectNoRefresh(el); return; }
   if (el.id === 'globalSearch') { renderSearchPop(el.value); return; }
-  if (el.id === 'vendorSearch') {
-    var vfs = vendorFilterState();
-    vfs.q = el.value;
-    clearTimeout(ui.searchTimer);
-    ui.searchTimer = setTimeout(function () { rerenderKeepingFocus('vendorSearch', el.value.length); }, 220);
-    return;
-  }
-  if (el.id === 'taskSearch') {
-    ui.task.q = el.value;
-    clearTimeout(ui.searchTimer);
-    ui.searchTimer = setTimeout(function () { rerenderKeepingFocus('taskSearch', el.value.length); }, 220);
-    return;
-  }
-  if (el.id === 'projectSearch') {
-    ui.project.q = el.value;
-    clearTimeout(ui.searchTimer);
-    ui.searchTimer = setTimeout(function () { rerenderKeepingFocus('projectSearch', el.value.length); }, 220);
-    return;
-  }
-  if (el.id === 'docSearch') {
-    ui.doc.q = el.value;
-    clearTimeout(ui.searchTimer);
-    ui.searchTimer = setTimeout(function () { rerenderKeepingFocus('docSearch', el.value.length); }, 220);
-    return;
-  }
-  if (el.id === 'laborWorkerSearch') {
-    ui.laborWorkerQ = el.value;
-    clearTimeout(ui.searchTimer);
-    ui.searchTimer = setTimeout(function () { rerenderKeepingFocus('laborWorkerSearch', el.value.length); }, 220);
+  if (SEARCH_INPUT_IDS[el.id]) {
+    setSearchQueryState(el);
+    /* 한글 조합(IME) 중에는 결과 갱신을 잠시 미룬다 — 입력창은 건드리지 않고, 조합이 끝나면 compositionend 가 갱신한다 */
+    if (searchComposingId === el.id || e.isComposing || e.keyCode === 229) return;
+    refreshSearchResults(el.id);
     return;
   }
   /* 작업일자를 고쳐 쓰면 숨은 날짜(정렬·기간 조회)도 함께 맞춘다 */
